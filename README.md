@@ -1,2 +1,67 @@
-# routepathopt
-Offline simulator for selective model routing in agentic workflows. Find which stages should vary and when an extra execution path pays for itself.
+# RoutePathOpt
+
+**Which stage earns a second model?** RoutePathOpt is a private, offline Python package for choosing model assignments in small sequential workflows. It finds the lowest cost per accepted answer under your assumptions and shows what changes if each stage must stay fixed.
+
+[Worked example](docs/WALKTHROUGH.md) · [Input reference](docs/CONFIGURATION.md) · [Algorithm](docs/ALGORITHM.md) · [Tests](docs/EVALUATION.md) · [Sprint backlog](docs/BACKLOG.md)
+
+## One workload, two decisions
+
+An analyst needs either a routine card spending summary or an investigation into the groups driving a change. In this fictional example, planning always needs Capable. Only investigations require it for analysis. Small can draft both.
+
+| Monthly requests | Best fixed | Best two paths, including $80 upkeep | Recommendation |
+|---:|---:|---:|---|
+| 10,000 | $900 | $740 | Switch only at analysis |
+| 2,000 | $180 | $212 | Stay fixed |
+
+These are synthetic arithmetic fixtures. No provider calls, model downloads or credentials are needed. The simulator assumes an observable request type. It has no evidence of real model quality.
+
+```mermaid
+flowchart LR
+  P["Plan · Capable"] --> R["Routine · analyse with Small"]
+  P --> C["Complex · analyse with Capable"]
+  R --> D["Draft · Small"]
+  C --> D
+```
+
+## Run from a clean checkout
+
+Use Python 3.10 or newer. The repository is private. Start from an authorised checkout. There is no public package release.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+python -m unittest discover -s tests -v
+routepathopt simulate --config examples/card_portfolio.json
+mkdir -p results
+routepathopt optimise --config examples/card_portfolio.json --compare 2000 \
+  --output results/report.json --policy results/proposal.json
+```
+
+The build uses setuptools. If its build dependencies are already installed, use `python -m pip install --no-build-isolation --no-deps .` offline. To skip installation entirely, use `PYTHONPATH=src python3 -m routepathopt optimise --config examples/card_portfolio.json`. For Windows, activate with `.venv\Scripts\activate` and put the final command on one line.
+
+Read `recommendation`, `stage_analysis`, `break_even` and `comparison` in the report. The policy file contains only the first scenario and must be a new file. The report can be overwritten. A proposal never activates an application.
+
+```python
+from routepathopt import load_config, optimise
+
+case = load_config("examples/card_portfolio.json")
+report = optimise(case)
+assert report["recommendation"]["monthly_usd"] == 740
+assert report["decision"] == "selective"
+assert optimise(case, volume=2000)["decision"] == "fixed"
+```
+
+## Try a failure
+
+```sh
+routepathopt optimise --config examples/no_coverage.json
+```
+
+Expect exit 2, an infeasible decision, a null policy and failed latency checks. No compliant investigation fits in 600 ms. Invalid inputs also exit 2 with a diagnostic on stderr. Start any integration by checking the exit code.
+
+## Where it fits
+
+The [Routing Assessment Framework](https://chethan-space.vercel.app/frameworks/routing-assessment-framework) compares strategies and asks whether a pilot is worth funding. RoutePathOpt searches across multiple stages and quantifies the cost of removing each choice. The two tools use separate input formats. See [the economics article](https://chethan-space.vercel.app/insights/when-is-a-second-model-worth-it).
+
+The MVP compares single models, fixed specialists and variable assignments. Selection is exact only inside the specified finite search. Live inference, automatic classification, parallel branches, production deployment and continuous learning are outside this release. See [architecture and decisions](docs/ARCHITECTURE.md) and [related work](docs/RESEARCH.md).

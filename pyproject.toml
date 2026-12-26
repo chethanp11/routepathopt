@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "routepathopt"
+version = "0.1.0"
+description = "Offline selective model routing for small sequential workflows"
+requires-python = ">=3.10"
+readme = "README.md"
+dependencies = []
+classifiers = ["Private :: Do Not Upload"]
+
+[project.scripts]
+routepathopt = "routepathopt.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
