@@ -67,3 +67,55 @@ def reassess(profile, terms):
                         reasons=["paired quality passed and net improvement exceeds minimum"],
                         proposal=report["policy"])
     return snapshot
+
+
+def verify_routes(policy, report, side):
+    from .resolver import _validate
+    _validate(policy)
+    stages = report["stages"]
+    routes = {g: [items[s] for s in stages] for g, items in policy["routes"].items()}
+    if (stages != policy["stages"] or routes != report["comparison"]["designs"][side]
+            or any(policy["models"][model]["revision"] != report["catalogue"][model]["revision"]
+                   for path in routes.values() for model in path)):
+        raise ValueError("Policy differs from assessed design")
+
+
+def write_review(active, request, output, *, active_pin, request_pin):
+    """Publish a complete, new record atomically in an independent directory."""
+    import json
+    import os
+    import tempfile
+    from pathlib import Path
+    from .simulation import _unique
+
+    def read(path, expected):
+        value = json.loads(path.read_text(encoding="utf8"), object_pairs_hook=_unique)
+        if digest(value) != expected:
+            raise ValueError("Snapshot changed")
+        return value
+
+    a, b = (Path(p).resolve(strict=True) for p in (active,request))
+    dest = Path(output)
+    if dest.parent.resolve(strict=True) in (a.parent,b.parent) or dest.is_symlink():
+        raise ValueError("Use a separate reports directory")
+    current = read(a,active_pin)
+    inputs = read(b,request_pin)
+    fields(inputs, ["profile","terms","version"])
+    if label(inputs["version"]) != current["version"]:
+        raise ValueError("Wrong incumbent")
+    report = reassess(inputs["profile"],inputs["terms"])
+    if "comparison" in report:
+        verify_routes(current,report,"incumbent")
+    result = dict(report, active_pin=active_pin, request_pin=request_pin, previous=current["version"])
+    tmp = tempfile.NamedTemporaryFile(dir=dest.parent,delete=False)
+    try:
+        with tmp:
+            tmp.write(json.dumps(result,sort_keys=True,allow_nan=False).encode())
+            tmp.flush()
+            os.fsync(tmp.fileno())
+        read(a,active_pin)
+        read(b,request_pin)
+        os.link(tmp.name,dest)
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
+    return result
