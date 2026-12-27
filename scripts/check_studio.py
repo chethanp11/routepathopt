@@ -5,6 +5,7 @@ import subprocess
 import sys
 import os
 import tempfile
+import time
 
 from playwright.sync_api import sync_playwright
 from routepathopt.studio import setup
@@ -24,7 +25,11 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as out:
             p.wait_for_function('document.querySelector("#status").textContent.indexOf("Checking")!==0')
         def save(key):
             print("Export", width, f.name, key, flush=True)
-            with p.expect_download() as download: click(key)
+            # Fourteen exports are exercised per viewport. Pace user actions to
+            # avoid a burst of ten or more downloads in a one-second window.
+            time.sleep(0.2)
+            with p.expect_download() as download:
+                click(key)
             path=Path(out)/key
             download.value.save_as(path)
             return path
@@ -65,9 +70,17 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as out:
             upload(bad)
             assert p.locator("#source").input_value()==source
         print(width,29,flush=True)
-        for f in Path("examples").glob("*.json"):
+        tie = json.loads(source)
+        tie["costs"]["extra_path"] = 240
+        tie["max_paths"] = 2
+        tie["models"]["Small"]["usd"] = 0.01
+        tie_path = Path(out) / "exact_tie.json"
+        tie_path.write_text(json.dumps(tie))
+        for f in [*sorted(Path("examples").glob("*.json")), tie_path]:
             upload(f.read_text())
             solve()
+            if f == tie_path:
+                assert p.locator("#status").inner_text().startswith("fixed")
             if f.stem=="handoff": assert "no volume advantage" in p.locator("#results").inner_text()
             if f.stem=="no_coverage":
                 assert p.locator("#proposal").is_disabled()
