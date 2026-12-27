@@ -22,3 +22,43 @@ def policy(report, side):
                         for k,v in report["comparison"]["designs"][side].items()},
                 recovery={"explain":dict(reserve="R",repeatable=True,max_attempts=2,
                                          deadline_ms=100,failures=["outage","timeout"])})
+
+
+def inputs():
+    from routepathopt.reassessment import reassess
+    from routepathopt.resolver import digest
+    from routepathopt.comparison import freeze_comparison
+    profile, t = example(), terms()
+    report = reassess(profile,t)
+    previous = policy(report,"incumbent")
+    approval = dict(schema="approval/1",status="approved",version="v1",input_pin=previous["input_pin"],
+                    policy_digest=digest(previous),approved_by="controller",valid_from=0,valid_until=12000)
+    replay = example()
+    c = replay.pop("comparison")
+    for case in c["spec"]["cases"]:
+        case["id"] = "new-"+case["id"]
+    results = {"new-"+k:v for k,v in c["recordings"]["results"].items()}
+    replay["comparison"] = dict(spec=c["spec"],recordings=dict(results=results,
+                                 pin=freeze_comparison(replay,**c["spec"])["pin"]))
+    limits = dict(cohorts={g:dict(max_usd=.08,max_losses=0) for g in previous["routes"]},
+                  calls=70,spend_usd=2,duration_ms=6000,exposure=3,seed="study1",percent=50,
+                  grader_usd=.01,recovery_ms=1000)
+    return dict(profile=profile,terms=t,report=report,previous=previous,
+                trust=dict(approval=approval,trusted_digest=digest(approval),version="v1",
+                           input_pin=previous["input_pin"]),candidate=policy(report,"candidate"),
+                author="builder",now=10,until=10000,reason="matched",limits=limits,replay=replay)
+
+
+def step(r,state,now,**override):
+    role = {"reviewed":"reviewer","retired":"operator"}.get(state,"approver")
+    args = dict(expected=r.state,event=state,actor=role,role=role,now=now,reason="checked",
+                pin=r.pin,evidence=r.evidence)
+    r.advance(state,**dict(args,**override))
+
+
+def approved(data):
+    from routepathopt.release import Release
+    r = Release(**data)
+    step(r,"reviewed",20)
+    step(r,"approved",30)
+    return r
