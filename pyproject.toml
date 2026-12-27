@@ -1,13 +1,15 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "routepathopt"
 version = "0.1.0"
-description = "Offline selective model routing for small sequential workflows"
+description = "Compare model assignments, quality and cost across agent workflow stages offline"
 requires-python = ">=3.10"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = []
 classifiers = ["Programming Language :: Python :: 3"]
 [project.optional-dependencies]
@@ -15,7 +17,10 @@ studio = ["playwright>=1.45"]
 
 [project.urls]
 Repository = "https://github.com/chethanp11/routepathopt"
-Documentation = "https://chethan-space.vercel.app/projects/routepathopt"
+Documentation = "https://github.com/chethanp11/routepathopt#documentation"
+Homepage = "https://chethan-space.vercel.app/projects/routepathopt"
+Issues = "https://github.com/chethanp11/routepathopt/issues"
+Changelog = "https://github.com/chethanp11/routepathopt/blob/main/CHANGELOG.md"
 
 [project.scripts]
 routepathopt = "routepathopt.__main__:main"

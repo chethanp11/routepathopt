@@ -1,4 +1,18 @@
-# Sprint backlog
+# Delivery history and roadmap
+
+[Documentation](../README.md#documentation) · [Changelog](../CHANGELOG.md) · [Product backlog](https://github.com/chethanp11/routepathopt/issues/11)
+
+The three delivery sprints completed 29 development stories. This page records that milestone. For current work see [open issues](https://github.com/chethanp11/routepathopt/issues?q=is%3Aissue+is%3Aopen).
+
+## Delivery evidence
+
+| Milestone | Reproduce | Verified build |
+|---|---|---|
+| Evidence and selection | [Evaluation](EVALUATION.md) | [Sprint 1 checks](https://github.com/chethanp11/routepathopt/actions/runs/52055051240) |
+| Measurement and quality | [Profiling](PROFILING.md) | [Sprint 2 checks](https://github.com/chethanp11/routepathopt/actions/runs/52058585897) |
+| Independent review and recovery | [Sandbox exercise](LIFECYCLE.md) | [Sprint 3 checks](https://github.com/chethanp11/routepathopt/actions/runs/52060172004) |
+
+## Story groups
 
 Use [GitHub Issues](https://github.com/chethanp11/routepathopt/issues?q=is%3Aissue) for live status, acceptance criteria and dependencies. The original ten sprint goals below remain traceable review groups. The delivery plan covers the original 25 open stories and four additional profiling and quality stories. Planning issues are counted separately.
 
@@ -10,9 +24,13 @@ Use [GitHub Issues](https://github.com/chethanp11/routepathopt/issues?q=is%3Aiss
 
 [Run the delivery sprint 3 walkthrough](LIFECYCLE.md) to check the proposal, replay, controlled trial, rollback and cost bridge.
 
-The bridge is limited to the existing companion contract. Changes to RouteCostCheck itself are separate. The schedule targets a tested package and sandbox walkthrough. Registry publication and live rollout remain independent decisions.
+The bridge is limited to the existing companion contract. Changes to RouteCostCheck itself are separate. The delivered scope covers the package and its sandbox walkthrough. Registry publication and live rollout remain independent decisions.
 
-| Sprint | Release | Sprint goal | Review evidence |
+## Original planning milestones
+
+The labels below preserve the original planning sequence. Check the [package metadata](../pyproject.toml) for the actual version.
+
+| Sprint | Planning label | Sprint goal | Review evidence |
 |---|---|---|---|
 | [1](https://github.com/chethanp11/routepathopt/issues/1) | 0.1 | Model workflows and baselines | Demonstrate the card portfolio and a coverage failure |
 | [2](https://github.com/chethanp11/routepathopt/issues/2) | 0.1 | Find and explain the exact routing policy | Reproduce the $740 vs $900 and $212 vs $180 fixtures in clean-start tests |

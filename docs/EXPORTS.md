@@ -1,17 +1,48 @@
-# Local monitoring exports
+# Import local monitoring exports
 
-Pass a sanitised dictionary with schema and rows to routepathopt.exports.map_export. Only explicit subsets are supported. No SDK, endpoint, payload text, error strings or credentials are used. The /1 suffix identifies this package's projection, not a vendor release. Supply the registry, catalogue, tariffs and as_of from the [native importer](EVALUATION.md#local-trace-projection-v1) and an explicit mapping from each leaf ID to approved native identifiers, stage and model revisions, split, origin, status, attempt and charge_source (bill, estimate or unknown). Supply grades and human effort separately where observed. Mark bill only for authoritative bills. A tariff plus a reported charge yields one charge with any calculable difference flagged separately.
+[Documentation](../README.md#documentation) · [Native trace format](EVALUATION.md#local-trace-projection-v1) · [Change review](RETEST.md)
 
-Each trace has one root. Parent containers carry no charge. Times are offset-aware ISO strings converted to UTC relative milliseconds from the root. Only explicit token_stream and last_token plus observed first-token timing can establish generation speed. Unknown counts, times, costs and grades remain null. Unsupported columns fail closed. Do not include raw prompts or output fields.
+Use exported observations to see where traffic, cost or performance changed. A trace describes the route that ran. It cannot establish the outcome of an untried route.
+
+## Prepare a local projection
+
+1. Remove prompt and output content, credentials and error strings. Allow only the columns in the table below and the linked fixtures. Extra columns fail validation.
+2. Supply a dictionary with `schema` and `rows`. The suffix `/1` identifies the RoutePathOpt projection format. There is no SDK or remote connection.
+3. Call [map_export](../src/routepathopt/exports.py) with `mapping`, `catalogue`, `tariffs`, `approved` and `as_of`. Map each leaf ID to approved native IDs, stage and deployment revisions, split, origin, status, attempt and charge source.
+4. Inspect missing evidence and cost differences before combining windows. Keep the original export and private mapping outside the repository.
+
+| Field | Langfuse | LangSmith |
+|---|---|---|
+| Schema | `langfuse-observations-v2/1` | `langsmith-runs/1` |
+| Trace, parent and row | `traceId`, `parentObservationId`, `id` | `trace_id`, `parent_run_id`, `id` |
+| Container and chargeable leaves | `SPAN` with `GENERATION` or `TOOL` | `chain` with `llm` or `tool` |
+| Deployment | `providedModelName` | `model_name` |
+| Start, first token and end | `startTime`, `completionStartTime`, `endTime` | `start_time`, `first_token_time`, `end_time` |
+| Charge in USD | `costDetails.total` or `totalCost` | `total_cost` |
+| Failure | `level` | Boolean `error` |
+
+Use one root per trace. Parent containers carry no charge. Supply offset-aware ISO timestamps. The importer converts them to UTC milliseconds relative to the root. Generation speed needs explicit stream information, first-token timing and last-token evidence.
+
+Use `bill` for authoritative charges, `estimate` for a projection and `unknown` when unsupported. Never add a reported total to the calculated tariff. Inspect the difference separately. Preserve missing usage, time, costs and grades as null. Supply observed grades and human effort separately when required.
 
 ## Langfuse
 
-Use langfuse-observations-v2/1 with the [ObservationV2](https://js.reference.langfuse.com/%2F/interfaces/_langfuse_core.ObservationV2.html) subset in [this fixture](../tests/test_langfuse.py). Join traceId, parentObservationId and id. SPAN is a container. GENERATION and TOOL are billable leaves. Match providedModelName to deployment. Map startTime, completionStartTime, endTime, level, usageDetails and costDetails.total or totalCost. Supply gross input including disjoint cache_read_input_tokens and cache_creation_input_tokens plus output and other counts. Normalise provider-specific usage semantics before import. A total is never added to component prices.
+Follow the [tested projection](../tests/test_langfuse.py) of [ObservationV2](https://js.reference.langfuse.com/%2F/interfaces/_langfuse_core.ObservationV2.html). Normalise `usageDetails.input` to gross input including disjoint `cache_read_input_tokens` and `cache_creation_input_tokens`. Supply `output` and `other` only where known.
 
 ## LangSmith
 
-Use langsmith-runs/1 with a local projection of [run records](https://docs.langchain.com/langsmith/smith-api/run/read-run). Join trace_id, parent_run_id and id. A chain contains llm and tool leaves. Map start_time, end_time, first_token_time, model_name, prompt_tokens (gross), completion_tokens, prompt_tokens_details.cache_read and cache_creation, and total_cost in USD. Supply other_units in the mapping only if known. Replace error content with a Boolean before export. A single binary feedback_stats.accepted observation (n=1, avg=0 or 1) supplies the final grade. Missing or aggregated feedback stays unknown unless independently mapped. See [equivalence and conflict tests](../tests/test_langsmith.py).
+Use the [tested local subset](../tests/test_langsmith.py) of [run records](https://docs.langchain.com/langsmith/smith-api/run/read-run). Supply gross `prompt_tokens`, `completion_tokens` and `prompt_tokens_details` with `cache_read` and `cache_creation`. Supply `other_units` in the mapping only where known.
+
+A single binary `feedback_stats.accepted` observation with `n=1` and `avg` of 0 or 1 can supply the final grade. Missing or aggregated feedback stays unknown unless independently mapped.
 
 ## Compare traffic windows
 
-Pass two complete imports to drift.drift with workflow, split, two ordered inclusive UTC date windows, minimum cases per cohort and absolute thresholds for all METRICS. Select one observed deployment per case. The [example](../tests/test_drift.py) compares cohort shares separately from within-cohort acceptance, dispatch and review cost per case, p95 latency, gross tokens per case, mean measured decode speed and requests per calendar day. Only whole cases within a window count. Unknown measurements and sparse groups have no supported delta. Observed unavailability is an event signal, not a capacity guarantee. Tariff fingerprints, deployment and stage versions are reported separately from usage. Missing price evidence cannot explain a spend change. No automatic policy changes occur.
+Pass two complete imports to [drift](../src/routepathopt/drift.py). Supply the workflow, split, two ordered inclusive UTC date windows, minimum cases per cohort and absolute thresholds for every metric. Select one observed deployment per case. Count only whole cases within a window.
+
+| Question | Evidence to inspect |
+|---|---|
+| Did the workload change? | Requests per calendar day and cohort share |
+| Did a group perform differently? | Within-cohort acceptance, dispatch and review cost per case, p95 latency, gross tokens per case and mean measured decode speed |
+| Did the operating assumptions change? | Tariff fingerprints, stage versions and deployment revisions |
+
+Sparse groups and unknown measurements cannot support a delta. Observed unavailability is an event signal. Missing prices cannot explain a spending change. Review the [drift tests](../tests/test_drift.py) before starting a [reassessment](RETEST.md).

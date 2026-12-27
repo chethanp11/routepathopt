@@ -1,10 +1,11 @@
 """Local distribution rehearsal. Supply a separately built RouteCostCheck wheel."""
 import email
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import subprocess
 import sys
 import tempfile
+import tarfile
 import zipfile
 
 python = sys.executable
@@ -14,6 +15,10 @@ with tempfile.TemporaryDirectory() as root:
     subprocess.run([python, "-c", "import sys, setuptools.build_meta as b; b.build_sdist(sys.argv[1])",
                     root], check=True)
     archive, = out.glob("*.tar.gz")
+    licence = Path("LICENSE").read_bytes()
+    with tarfile.open(archive) as source:
+        notice, = [p for p in source.getmembers() if p.name.endswith("/LICENSE")]
+        assert source.extractfile(notice).read() == licence
     subprocess.run([python,"-m","pip","wheel","--no-index","--no-cache-dir","--no-deps",
                     "--no-build-isolation","-w",root,str(archive)],check=True)
     wheel, = out.glob("routepathopt*.whl")
@@ -26,8 +31,14 @@ with tempfile.TemporaryDirectory() as root:
         assert m["Requires-Python"] == ">=3.10"
         assert {u.split(", ")[1] for u in m.get_all("Project-URL")} == {
             "https://github.com/chethanp11/routepathopt",
+            "https://github.com/chethanp11/routepathopt#documentation",
+            "https://github.com/chethanp11/routepathopt/issues",
+            "https://github.com/chethanp11/routepathopt/blob/main/CHANGELOG.md",
             "https://chethan-space.vercel.app/projects/routepathopt"}
-        print(m["Version"], "Licence:", m["License-Expression"] or "owner decision pending")
+        assert m["License-Expression"] == "MIT"
+        assert m.get_all("License-File") == ["LICENSE"]
+        assert z.read(str(PurePosixPath(meta).parent / "licenses" / "LICENSE")) == licence
+        print(m["Version"], "Licence:", m["License-Expression"])
     subprocess.run([python,"-m","venv",str(out/"venv")],check=True)
     scripts=out/"venv"/("Scripts" if sys.platform=="win32" else "bin")
 

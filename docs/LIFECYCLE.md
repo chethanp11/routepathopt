@@ -1,5 +1,7 @@
 # From a routing decision to a rollback rehearsal
 
+[Documentation](../README.md#documentation) · [Run](#run-from-a-clean-checkout) · [Authority](#decision-and-authority) · [Recovery](#failure-sequence) · [Compatibility](#compatibility-and-troubleshooting)
+
 Use this exercise to decide whether a workflow change merits an independently reviewed trial. All data and roles are synthetic. The package never connects to a provider, authorises a real expense or changes production traffic.
 
 ## Run from a clean checkout
@@ -16,6 +18,17 @@ python -m unittest discover -s tests -q
 ```
 
 On Windows use `.venv\Scripts\activate`. Keep the checkout for the example scripts and inputs. The installed library uses the standard library alone. For a second clean environment with both packages, build the pinned companion wheel and run [the distribution rehearsal](ARCHITECTURE.md#release-rehearsal). CI runs the same walkthrough from the installed wheel on both Python versions.
+
+## Read the rehearsal output
+
+| JSON field | Expected observation | Why it matters |
+|---|---|---|
+| `empty`, `missing_people`, `fallback` | Missing fields, an absent hourly rate and a projected price | Distinguishes missing evidence from a known zero |
+| `decision`, `net_usd` | Replace, with $98 net over three months | Includes the cost of changing the policy |
+| `blocked` | A separate replay fails on the standard cohort score | Tests the rejection path alongside the successful run |
+| `states` | Proposed through active, then rolled back | Verifies independent decisions and reversal |
+| `ledger` | Separate incumbent, shadow, canary, grading and recovery amounts | Allows each charge to be reconciled once |
+| `incidents` | Measured local timing for outage and quality loss | Compare runs only in equivalent environments |
 
 ## What to inspect
 
@@ -49,14 +62,27 @@ flowchart TD
 
 Use [the runnable fixture](../scripts/check_lifecycle.py) for exact parameter shapes. All IDs must be opaque. Supply current timestamps in one millisecond time base, and monotonic nanoseconds for incident measurements. Treat pins as integrity checks. Obtain trust independently.
 
-| Interface | Contract |
-|---|---|
-| `reassess(profile, terms)` | Use `all-in` paired charges for dispatch, repeats, correction, review and routing. Declare recurring fees for each side. Supply additional test fees, hours, hourly cost, migration, horizon and minimum gain once. Keep on a tie or regression. Replace only above the minimum. Set retire_path to an incumbent sequence absent from every proposed cohort to retire it. Unresolved costs, exclusions, projections or inconclusive quality require more evidence. |
-| `write_review(active, request, output, ...)` | Supply canonical JSON digests and an input object with version, profile and terms. Use read-only files and a separate trusted local reports directory with hard-link support. Publication fails on an existing name or alias. On interruption, check the destination against the pins and rerun to a fresh name. A staging file is never a report. |
-| `Release(...)` | Recompute the review, verify both routes and the prior trusted approval, and freeze terms, evidence versions, expiry, replay and limits. The author proposes. A different reviewer reviews. A third actor approves. Each transition requires the expected state, unique event, actor, role, time, reason, exact pin and evidence digest. Read history for the chain. |
-| `Release.replay` | Use unique disjoint case IDs with the original protocol, selection, prices, prompts and rubric. Freeze limits for each cohort, including mean candidate USD/request and maximum lost cases. Inspect critical errors, coverage, p95 latency, paired scores, acceptance and net value. A passing gate leaves the version approved. |
-| `sandbox.Trial` | After explicit trial approval, begin reserves model calls and one grading call. Finish settles the unique ID once and retains output hashes only. Shadow serves the incumbent. Canary assignment uses seed and case ID within a percentage and absolute cap. Approve expansion and activation separately after healthy, fully settled evidence. An operator can retire the active version. |
-| `Release.rollback` | An operator stops exposure even after expiry. The same incident returns its original receipt. Inspect the current trial snapshot for later completions. New generated requests use the trusted prior policy or priced, compatible reserves within the remaining limits. A failed check holds the request. |
+| Interface | Authority | Evidence to preserve |
+|---|---|---|
+| `reassess` | Propose a change | Matched cases, constraints, scope and transition costs |
+| `write_review` | Write one new report | Input digests, active version and proposal |
+| `Release` | Record a separate reviewer and approver | Actor, role, timestamp, reason, prior state and evidence digest |
+| `Release.replay` | Block or clear the next decision | Disjoint cases and cohort results |
+| `sandbox.Trial` | Simulate explicitly approved exposure | Reservations, settled charges and output hashes |
+| `Release.rollback` | Stop exposure and check recovery | Original incident receipt and latest settlement ledger |
+
+### Reassessment and report files
+
+- **Compare full costs.** For `reassess(profile, terms)`, use `all-in` paired charges for dispatch, repeats, correction, review and routing. Declare recurring fees for each side. Supply additional test fees, hours, hourly cost, migration, horizon and minimum gain once.
+- **Read the decision.** Keep on a tie or regression. Replace only above the minimum. To retire a route, set `retire_path` to an incumbent sequence absent from every proposed cohort. Unresolved costs, exclusions, projections or inconclusive quality require more evidence.
+- **Preserve the incumbent.** For `write_review(active, request, output, ...)`, supply canonical JSON digests and an input object with version, profile and terms. Use read-only inputs and a separate trusted reports directory with hard-link support. Existing names and aliases fail. After an interruption check the destination against the pins and rerun to a fresh name. A staging file is never a report.
+
+### Independent decisions
+
+1. **Freeze the proposal.** The release recomputes the review and verifies both routes and prior approval. Terms, evidence versions, expiry, replay and limits are fixed. The author proposes, another actor reviews and a third approves. Each transition checks the expected state, unique event and exact pin. Inspect `history` for the decision chain.
+2. **Replay the candidate.** Use disjoint IDs with the original protocol, selection, prices, prompts and rubric. Freeze cohort limits including mean candidate USD per request and maximum lost cases. Inspect critical errors, coverage, p95 latency, paired scores, acceptance and net value. A passing gate leaves the version approved.
+3. **Control exposure.** After trial approval, `begin` reserves model calls and one grading call. `finish` settles each unique ID once. Shadow serves the incumbent. Canary assignment uses a seed and case ID within percentage and absolute caps. Expansion and activation each need approval after healthy, fully settled evidence. An operator can retire the active version.
+4. **Contain failures.** An operator can stop exposure even after expiry. Repeating an incident returns its original receipt. Inspect the current trial snapshot for later completions. Use the trusted prior policy or priced, compatible reserves within the remaining limits. Hold the request if no safe route exists.
 
 ### Failure sequence
 

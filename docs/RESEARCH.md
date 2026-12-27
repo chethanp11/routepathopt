@@ -1,6 +1,20 @@
 # Research question and limits
 
+[Documentation](../README.md#documentation) · [Run the benchmark](EVALUATION.md#paired-offline-benchmark) · [Search assumptions](ALGORITHM.md#limits)
+
 How much value remains if we restrict variation to a small number of stages and charge for keeping those choices tested?
+
+## How to challenge the hypothesis
+
+| Test | Compare | What could reverse the result? |
+|---|---|---|
+| [Path count](#how-much-does-a-second-path-buy) | Fixed specialists, two paths and unrestricted search | The workload mix or ongoing qualification cost |
+| [Uncertainty](#matched-uncertainty-review) | Candidate and incumbent on the same cases | Too little paired evidence in one cohort |
+| [Classification](#classification-errors) | Reference groups and observable labels | Misrouted cases that erase the apparent saving |
+
+These exercises use synthetic inputs. Reproduce the paired comparison with your own cases before drawing a business conclusion.
+
+## Related work
 
 - [LLMSelector](https://arxiv.org/abs/2502.14815) explores model assignment within compound systems.
 - [AgentOpt](https://github.com/AgentOptimizer/agentopt) evaluates complete model assignments against end-to-end tasks under evaluation budgets.
@@ -8,7 +22,7 @@ How much value remains if we restrict variation to a small number of stages and 
 - [StageRoute](https://arxiv.org/abs/2506.17254) addresses model deployment and routing under resource constraints.
 - [Off-policy Bandits with Deficient Support](https://arxiv.org/abs/2006.09438) explains why logs from a restricted policy leave alternative actions uncertain.
 
-The hypothesis is that joint accounting for variable stages, shared handoffs and recurring qualification work can change which policy is worth operating. The MVP illustrates the mechanism. It provides no claim of research priority or measured savings.
+The hypothesis is that joint accounting for variable stages, shared handoffs and recurring qualification work can change which policy is worth operating. The synthetic benchmark illustrates the mechanism. It provides no claim of research priority or measured savings.
 
 For future comparisons on measured workloads, freeze workload partitions first. Fit routing rules only to observable signals. Compare single, fixed, independent stage, unrestricted and capped policies on the same held-out requests. Include classification errors and evaluation spend. Report variable cost benefit capture only when the unrestricted policy beats fixed under common quality and coverage requirements. Treat 95% as a hypothesis. Report total net benefit and lost cases separately.
 

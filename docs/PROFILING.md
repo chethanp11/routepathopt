@@ -1,8 +1,35 @@
-# Measure before comparing
+# Measure stage usage and compare final outputs
 
-Start from an [assessment profile](ASSESSMENT.md). Call routepathopt.profiling.profile_plan(profile, cases, prompts=versions). Provide opaque selection case IDs, their cohorts and split, plus prompt versions by stage. Use only preapproved data. The plan enumerates eligible prefixes in canonical workflow order. A cell includes cohort, stage, model revision and preceding choices. Prefix sharing prevents billing a common prefix for every suffix. Deterministic steps use declared per-call charges and elapsed time. The runner owns local state and prompt assembly by case and prefix. Never store content or secrets in an assessment.
+[Documentation](../README.md#documentation) · [Assessment inputs](ASSESSMENT.md) · [Runnable example](../scripts/check_selection.py)
 
-For local recordings, pass collect(profile, plan, recordings=by_job_id). Map each job ID to an attempt with revision, date, status and available metering fields. Preserve the job mapping when exporting measurements. For a synthetic trial also provide caps by model (tariff, input_cap, output_cap, other_cap), max_calls and max_usd when planning. These are safety bounds. No token estimate is needed for the forecast. Inspect plan["trial"] with its priced ceiling. Only after separate consent pass the exact trial plan ID as approval, opt_in=True, a capped adapter and local credential to collect. The adapter receives the case key, cohort, prefix, prompt revision and attempt as well as the capped call. It must enforce limits and must never auto-retry. Use the [offline example](../tests/test_profiling.py).
+## Reproduce the quality gate
+
+```sh
+python scripts/check_selection.py
+```
+
+| Synthetic run | Final score in the affected group | Forecast monthly difference | Qualified saving |
+|---|---|---:|---:|
+| Matching quality | 90 on both paths | $66 | $66 |
+| Lower score | Incumbent 90, candidate 89 | $66 | Withheld |
+
+Both runs have the same pass rate. Inspect the score comparison for each group before interpreting the difference in cost. The script supplies synthetic attempt records. In a real assessment, obtain observed usage and elapsed times from your test harness.
+
+## Collect usage by stage
+
+| Source | What it supplies |
+|---|---|
+| Workflow owner | Model revisions, eligible routes, prompt versions, representative cases and test limits |
+| Test instrumentation | Attempt ID, status, elapsed time, observed token categories and authoritative bills when available |
+| Price and grading evidence | Applicable tariffs for unbilled usage, grading rules and blinded final scores |
+
+Start from an [assessment profile](ASSESSMENT.md). Call `routepathopt.profiling.profile_plan(profile, cases, prompts=versions)`. Provide opaque selection case IDs, their cohorts and split, plus prompt versions by stage. Use only preapproved data. The plan enumerates eligible prefixes in canonical workflow order. A cell includes cohort, stage, model revision and preceding choices. Prefix sharing prevents billing a common prefix for every suffix. Deterministic steps use declared per-call charges and elapsed time. The runner owns local state and prompt assembly by case and prefix. Never store content or secrets in an assessment.
+
+For local recordings, pass `collect(profile, plan, recordings=by_job_id)`. Map each job ID to an attempt with revision, date, status and available metering fields. Preserve the job mapping when exporting measurements.
+
+### Optional capped trial
+
+For a synthetic trial also provide caps by model (tariff, input_cap, output_cap, other_cap), max_calls and max_usd when planning. These are safety bounds. No token estimate is needed for the forecast. Inspect plan["trial"] with its priced ceiling. Only after separate consent pass the exact trial plan ID as approval, opt_in=True, a capped adapter and local credential to collect. The adapter receives the case key, cohort, prefix, prompt revision and attempt as well as the capped call. It must enforce limits and must never auto-retry. Use the [offline example](../tests/test_profiling.py).
 
 The output retains attempt records, empirical samples, means, missing counts and revision pins. Missing usage stays unknown. Capture provider telemetry directly. No local tokenizer is assumed. The plan covers explicitly declared graph attempts including retries. Review untested cells after any interruption.
 
@@ -20,11 +47,11 @@ Run benchmark_frozen(plan, runner=offline_double) or pass recordings with the pl
 
 ## Decide at matched quality
 
-Use comparison.review(profile, plan, recordings=...) or supply comparison with spec and recordings under the assessment JSON. The assess command, API and Studio run the same check. [Runnable examples](../tests/test_quality.py) include a regression at 98.4% versus 100%. The unvalidated optimisation result remains a selection forecast. Its proposed policy cannot be consumed as a runtime approval.
+Use `comparison.review(profile, plan, recordings=...)` or supply comparison with spec and recordings under the assessment JSON. The assess command, API and Studio run the same check. [Runnable examples](../tests/test_quality.py) include a regression at 98.4% versus 100%. The unvalidated optimisation result remains a selection forecast. Its proposed policy cannot be consumed as a runtime approval.
 
 Use absolute final-output rubric scores and Boolean acceptance. The default margin is zero for both. Freeze confidence, minimum independent cases, draws, seed and higher/lower direction. An optional tolerance requires approval ID, matching scope, score units and acceptance fraction. It is labelled an authorised trade-off. Users must verify the approval externally. For each true cohort, compute candidate minus incumbent paired improvements with the appropriate direction. Resample pairs with replacement using the pinned seed and take the one-sided lower percentile. A worse point estimate outside the margin retains the incumbent. A bound below the margin, incomplete data or insufficient observations cannot establish the improvement. Also check absolute acceptance, coverage, critical error and empirical p95 limits on the candidate. Bootstrap intervals are pointwise and can collapse on identical observations. Independent representative cases and adequate tail support are essential.
 
-Supply non-overlapping per-case dispatch, retry, correction, review and applicable routing charges in USD. Include tool calls and user-priced effort in these totals. The declared monthly_usd amounts must cover all remaining operating costs and any allocated one-off work over the same scope. Record the monthly amounts even for explicit zero. This comparison uses the declared scope instead of adding the selection forecast a second time. Only validated_savings_usd signifies a qualified saving. Review the per-case records returned by benchmark_frozen and all exclusions. A tied spend keeps the incumbent. Never use the evaluation set to pick a different winner.
+Supply non-overlapping per-case dispatch, retry, correction, review and applicable routing charges in USD. Include tool calls and user-priced effort in these totals. The declared monthly_usd amounts must cover all remaining operating costs and any allocated one-off work over the same scope. Record the monthly amounts even for explicit zero. This comparison uses the declared scope instead of adding the selection forecast a second time. Only `validated_savings_usd` signifies a qualified saving. Review the per-case records returned by benchmark_frozen and all exclusions. A tied spend keeps the incumbent. Never use the evaluation set to pick a different winner.
 
 ```mermaid
 flowchart TD

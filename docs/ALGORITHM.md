@@ -1,8 +1,20 @@
-# Exact policy selection
+# How RoutePathOpt selects paths
 
-[Architecture](ARCHITECTURE.md) · [Input reference](CONFIGURATION.md) · [Implementation](../src/routepathopt/optimise.py)
+[Documentation](../README.md#documentation) · [Worked example](WALKTHROUGH.md) · [Architecture](ARCHITECTURE.md) · [Input reference](CONFIGURATION.md) · [Implementation](../src/routepathopt/optimise.py)
+
+## Choose a search method
+
+| Method | When to use it | What the result supports |
+|---|---|---|
+| Exact | The eligible space fits the [limits](#limits) | The cheapest feasible mapping under the supplied assumptions |
+| Beam | You need to explore a larger space with a budget | A candidate among the mappings searched. Inspect [evidence status](CONFIGURATION.md#reading-incomplete-searches) before comparing it with a baseline. |
+| Stage lock | You want to remove a model choice | The cost of fixing one stage while allowing all others to change |
+
+A **path** is an ordered sequence of assignments. A **policy** maps every observable request group to a path. A **baseline** is a competing policy evaluated under the same constraints.
 
 ## Search
+
+The exact sequential solver follows these steps.
 
 1. Read ordered stages and prequalified models. Apply per-cohort restrictions and known outages. A declared reserve enters only after all allowed primaries for that stage are unavailable.
 2. Enumerate the Cartesian product within each cohort. Use a whole-path outcome override if one exists, otherwise use the cohort default. Add stage durations and expected extra delay. Remove paths missing any service limit or producing zero accepted answers.

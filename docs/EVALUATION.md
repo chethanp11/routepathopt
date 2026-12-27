@@ -1,6 +1,19 @@
 # Reproducing the checks
 
-[Home](../README.md) · [Tests](../tests/test_routepathopt.py) · [Example](WALKTHROUGH.md)
+[Documentation](../README.md#documentation) · [Tests](../tests/test_routepathopt.py) · [Example](WALKTHROUGH.md)
+
+## Pick a check
+
+| Question | Reproduction |
+|---|---|
+| Is the calculation correct? | [Baseline checks](#baseline-checks) and [paired benchmarks](#paired-offline-benchmark) |
+| Did the handoff or the evidence change? | [Handoff failure](#replay-a-handoff-failure) and [experiment pins](#pin-the-experiment-before-reusing-evidence) |
+| Can an evaluation exceed its budget? | [Spend limits](#bound-evaluation-spend) and [trial boundary](#optional-trial-boundary) |
+| Do the observations cover both workflows? | [Trace contract](#local-trace-projection-v1), [coverage](#evidence-coverage) and [matched replay](#matched-frozen-replay) |
+| Does routing still pay with incorrect labels? | [Evidence decision](#rehearse-the-evidence-decision) |
+| Can a reviewer stop a bad change? | [Independent replay and recovery](LIFECYCLE.md) |
+
+## Baseline checks
 
 Run `python -m unittest discover -s tests -v` after installing the package. The offline suite requires no service accounts or keys. CI runs the installed distribution on Python 3.10 and 3.12.
 
@@ -113,7 +126,7 @@ flowchart TD
 ```
 
 A replay is separate from the optimiser. It cannot change a policy or
-trigger calls. Paired benchmarking and evaluation spend limits are still pending.
+trigger calls. For a new comparison, [set the spend limit](#bound-evaluation-spend) before running the [paired benchmark](#paired-offline-benchmark).
 
 ## Bound evaluation spend
 

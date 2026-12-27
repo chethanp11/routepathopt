@@ -1,85 +1,41 @@
-# RoutePathOpt – Routing Path Optimizer
+# RoutePathOpt
 
-**Which stage earns a second model?** RoutePathOpt is an offline Python package for choosing model assignments in small sequences and branching workflows. Exact search finds the lowest cost per accepted answer under your assumptions and shows what changes if each stage must stay fixed.
+**Routing Path Optimizer for agent workflows**
 
-[Interactive walkthrough](https://chethan-space.vercel.app/projects/routepathopt) · [Worked example](docs/WALKTHROUGH.md) · [Input reference](docs/CONFIGURATION.md) · [Algorithm](docs/ALGORITHM.md) · [Tests](docs/EVALUATION.md) · [Sprint backlog](docs/BACKLOG.md)
+[![Offline checks](https://github.com/chethanp11/routepathopt/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/chethanp11/routepathopt/actions/workflows/test.yml) · **Python 3.10+** · [MIT licence](LICENSE) · [Documentation](#documentation) · [Contribute](CONTRIBUTING.md)
 
-## Two Python packages for model routing
+Which stage of a workflow needs a stronger model? When does the extra cost of routing outweigh the saving?
 
-| Question | Package | Result |
-| --- | --- | --- |
-| Is routing worth a pilot? | [RouteCostCheck](https://github.com/chethanp11/routecostcheck) (`routecostcheck`) | Compare one model, fixed specialists and selective routing on cost, quality and payback. |
-| Where should models change? | **RoutePathOpt** (`routepathopt`) | Identify the lowest-cost eligible paths and the impact of keeping each stage fixed. |
+RoutePathOpt compares a single model, a fixed sequence of specialists and a small set of alternative paths. It shows **which model to use at each stage**, what each choice costs per accepted answer and when to stay with the current workflow.
 
-## Assess your own workflow
+[Try the interactive walkthrough](https://chethan-space.vercel.app/projects/routepathopt) · [Run the example](#quick-start) · [Assess your workflow](docs/ASSESSMENT.md) · [Rehearse a change](docs/LIFECYCLE.md)
 
-After [installation](#run-from-a-clean-checkout), run `routepathopt assess --config my-profile.json` or call `routepathopt.assess("my-profile.json")`. Studio opens with an empty assessment. Use the [profile guide and flow diagram](docs/ASSESSMENT.md) to specify your deployments, eligibility, outcomes, workload, limits and prices. A missing rate can leave timing visible while blocking a recommendation. Policy thresholds always come from you.
+## One stage changes the decision
 
-Inspect **stage_analysis** for each model choice, **metering** for recorded calls and **economics** for supplemental setup and running costs. The path search compares workflow cost per accepted answer. Extra operating costs can change which design has lower total spend. A proposal never activates routing.
-
-To try the format offline, run `routepathopt assess --config docs/assessment.json`. This [synthetic four-stage example](docs/assessment.json) uses two deployment IDs. Keep its example label until you have replaced the sample inputs. The separate benchmark command replays only the bundled synthetic cards.
-
-## Do the savings survive a matched quality test?
-
-You can measure token usage during a test without estimating tokens per stage. Supply your deployments, representative selection cases and prices. The [profiling guide](docs/PROFILING.md) explains how to use recorded attempts or a capped synthetic runner and how to freeze the actual no-routing workflow before testing the candidate.
-
-Run `python scripts/check_selection.py` after installation. The same synthetic cost difference appears twice. Matching final-output scores qualify a $66 monthly saving. A one-point drop for routine work with the same pass rate retains the incumbent and withholds the saving. Use `comparison.validated_savings_usd` for a matched result. The ordinary scenario forecast is a shortlist only.
-
-| To do this | Start here |
-|---|---|
-| Import approved local Langfuse or LangSmith projections and compare windows | [Trace evidence](docs/EXPORTS.md) |
-| Rehearse an externally approved route or reserve | [Resolver and fault checks](docs/RESOLUTION.md) |
-| Inspect tariff changes, affected tests and ongoing costs | [Retest planning](docs/RETEST.md) |
-| Reassess a proposal, replay it, rehearse a trial and restore the previous policy | [End-to-end sandbox guide](docs/LIFECYCLE.md) |
-
-## Would the selected paths survive real routing errors?
-
-Run `python scripts/review_evidence.py` from an installed checkout. In this synthetic comparison of 100 requests, six investigations routed as routine reverse the apparent saving. Missing evidence can also change the conclusion. Use the [rehearsal and arithmetic](docs/EVALUATION.md#rehearse-the-evidence-decision), [data flow](docs/ARCHITECTURE.md#from-evidence-to-a-review-decision) and [paired review rules](docs/RESEARCH.md#matched-uncertainty-review) to inspect how it works.
-
-The new checks are Python APIs. Use them after selecting paths. Supply your own evaluation rules, sanitised trace projection, frozen responses and prices. The [optional trial boundary](docs/EVALUATION.md#optional-trial-boundary) defaults to a dry run. The walkthrough runs entirely offline.
-
-## One workload, two decisions
-
-An analyst needs either a routine card spending summary or an investigation into the groups driving a change. In this example, both requests need Capable for planning. Only investigations require it for analysis. Small can draft both.
-
-| Monthly requests | Best fixed | Best two paths, including $80 upkeep | Recommendation |
-|---:|---:|---:|---|
-| 10,000 | $900 | $740 | Switch only at analysis |
-| 2,000 | $180 | $212 | Stay fixed |
-
-These are synthetic arithmetic fixtures. No provider calls, model downloads or credentials are needed. The simulator assumes an observable request type. It has no evidence of real model quality.
+A card portfolio team prepares routine summaries and investigates unusual changes. Both tasks need the same planning and drafting steps. Only the analysis step benefits from a different model.
 
 ```mermaid
 flowchart LR
-  P["Plan · Capable"] --> R["Routine · analyse with Small"]
-  P --> C["Complex · analyse with Capable"]
-  R --> D["Draft · Small"]
-  C --> D
+    P["Plan · Capable"] --> Q{"Request type"}
+    Q -->|Routine| A["Analyse · Small"]
+    Q -->|Investigation| B["Analyse · Capable"]
+    A --> D["Draft · Small"]
+    B --> D
 ```
 
-## How many paths are worth maintaining?
+| Monthly requests | Best fixed sequence | Two paths including upkeep | Decision |
+|---:|---:|---:|---|
+| 10,000 | $900 | $740 | Vary analysis and save $160 |
+| 2,000 | $180 | $212 | Keep the fixed sequence and save $32 |
 
-Run `routepathopt benchmark` after installation. In the bundled synthetic
-workload, two paths capture 96% of the variable savings and a third saves
-only another $20 per month after upkeep. Change the mix with
-`routepathopt benchmark --scenario counterexample` and the same two-path
-limit captures 80%. Lower the volume with `routepathopt benchmark --volume 1000`
-and fixed specialists cost less. These examples test an economic hypothesis.
-They use no live models and demonstrate no realised savings.
+These figures come from the [synthetic card example](examples/card_portfolio.json). The extra path costs $80 a month to maintain. It first pays for itself at **3,334 requests** with this workload mix. [Check the arithmetic](docs/WALKTHROUGH.md#reconcile-the-bill).
 
-[Compare the strategies](docs/RESEARCH.md#how-much-does-a-second-path-buy)
-· [Run the paired evaluation](docs/EVALUATION.md#paired-offline-benchmark)
-· [Inspect the case matrix](src/routepathopt/fixtures/cards.json)
+> [!IMPORTANT]
+> A cheaper forecast is a candidate for testing. Compare final outputs against your actual no-routing workflow on the same held-out cases. A proposal cannot activate a route or authorise spending.
 
-## Can I trust the comparison?
+## Quick start
 
-- **Check what changed.** A calculation required only for complex requests can create two execution shapes with a single model choice. [Graph caps and fees](docs/CONFIGURATION.md#graph-path-accounting-and-migration) now count routing choices by default.
-- **Check what was searched.** A narrow search can miss a cheaper fixed design. Read the [evidence status](docs/CONFIGURATION.md#reading-incomplete-searches) before accepting another path.
-- **Reproduce a failure.** [Replay a recorded card decision](docs/EVALUATION.md#replay-a-handoff-failure) where the total is right but the group breakdown disappears. The Python replay API checks version pins and requires no live calls.
-
-## Run from a clean checkout
-
-Use Python 3.10 or newer and install from this repository. PyPI publication is planned. For now, install from the checkout below.
+Install from this repository with Python 3.10 or newer. The core package has no runtime dependencies. The examples run offline without API keys.
 
 ```sh
 git clone https://github.com/chethanp11/routepathopt.git
@@ -87,43 +43,78 @@ cd routepathopt
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install .
-python -m unittest discover -s tests -v
-routepathopt simulate --config examples/card_portfolio.json
-mkdir -p results
-routepathopt optimise --config examples/card_portfolio.json --compare 2000 \
-  --output results/report.json --policy results/proposal.json
+routepathopt optimise --config examples/card_portfolio.json --compare 2000
 ```
 
-The build uses setuptools. If its build dependencies are already installed, use `python -m pip install --no-build-isolation --no-deps .` offline. To skip installation entirely, use `PYTHONPATH=src python3 -m routepathopt optimise --config examples/card_portfolio.json`. For Windows, activate with `.venv\Scripts\activate` and put the final command on one line.
+On Windows, use `py -m venv .venv` and activate with `.venv\Scripts\Activate.ps1` in PowerShell. For the optional visual editor, follow the [Studio setup](docs/CONFIGURATION.md#local-workflow-studio).
 
-Read `recommendation`, `stage_analysis`, `break_even` and `comparison` in the report. The policy file contains only the first scenario and must be a new file. The report can be overwritten. A proposal never activates an application.
+### Read the result in Python
+
+Run from the repository root after installation.
 
 ```python
 from routepathopt import load_config, optimise
 
-case = load_config("examples/card_portfolio.json")
-report = optimise(case)
-assert report["recommendation"]["monthly_usd"] == 740
+workflow = load_config("examples/card_portfolio.json")
+report = optimise(workflow)
+
 assert report["decision"] == "selective"
-assert optimise(case, volume=2000)["decision"] == "fixed"
+assert report["recommendation"]["monthly_usd"] == 740
+assert report["recommendation"]["mapping"]["routine"] == ["Capable", "Small", "Small"]
+assert report["break_even"]["first_cheaper_integer"] == 3334
+assert optimise(workflow, volume=2000)["decision"] == "fixed"
 ```
 
-## Try a failure
+Read `stage_analysis` to see the cost of fixing a stage. Check [search evidence](docs/CONFIGURATION.md#reading-incomplete-searches) before relying on a result from a bounded search.
 
-```sh
-routepathopt optimise --config examples/no_coverage.json
-```
+## Test the recommendation
 
-Expect exit 2, an infeasible decision, a null policy and failed latency checks. No compliant investigation fits in 600 ms. Invalid inputs also exit 2 with a diagnostic on stderr. Start any integration by checking the exit code.
+Use these independent exercises to challenge different assumptions. Each has its own synthetic inputs.
 
-## Where it fits
+| Question | Run from the checkout | What to look for |
+|---|---|---|
+| Can the team meet its deadline? | `routepathopt optimise --config examples/no_coverage.json` | Exit 2 and no policy when a required cohort fails |
+| Do two paths capture most of the saving? | `routepathopt benchmark --scenario counterexample` | The two-path limit captures only 80% in this case |
+| Can routing mistakes reverse the result? | `python scripts/review_evidence.py` | Six misclassified investigations change the decision |
+| Does output quality hold up? | `python scripts/check_selection.py` | A one-point score drop removes the $66 monthly saving from the recommendation |
+| Can we reverse a change? | `python scripts/check_lifecycle.py` | Independent approval, a capped trial and two rollback exercises |
 
-[RouteCostCheck](https://chethan-space.vercel.app/frameworks/routecostcheck) compares strategies and asks whether a pilot is worth funding. RoutePathOpt searches across multiple stages and quantifies the cost of removing each choice. The two tools use separate input formats. See [the economics article](https://chethan-space.vercel.app/insights/when-is-a-second-model-worth-it).
+## Assess your own workflow
 
-The MVP compares single models, fixed specialists and variable assignments. Selection is exact only inside the specified finite search. Live inference, automatic classification, production deployment and continuous learning are outside this release. See [architecture and decisions](docs/ARCHITECTURE.md) and [related work](docs/RESEARCH.md).
+1. **Supply the business inputs.** Identify eligible deployments and revisions, request groups, workload shares, prices, operating costs and acceptance limits. Start with the [profile guide](docs/ASSESSMENT.md).
+2. **Measure stage usage.** Collect token counts, charges and timings by stage and preceding model choices. You do not have to guess the tokens each stage will consume. See [profiling](docs/PROFILING.md).
+3. **Compare like for like.** Freeze the incumbent and candidate before scoring held-out cases. Inspect quality, critical errors, coverage and latency for each group. Keep missing costs unknown and check `comparison.validated_savings_usd`.
+4. **Decide whether to change.** Include migration and testing effort. [Reassess and rehearse](docs/LIFECYCLE.md) before considering any external rollout.
 
-## Local workflow editor
+[RouteCostCheck](https://github.com/chethanp11/routecostcheck) helps decide whether routing warrants a pilot. RoutePathOpt evaluates the specific stage assignments. The [cost bridge](docs/LIFECYCLE.md#cost-bridge) reconciles compatible inputs across the two packages. [Read the economics article](https://chethan-space.vercel.app/insights/when-is-a-second-model-worth-it).
 
-Install the optional studio with `python -m pip install '.[studio]'`, then
-`playwright install chromium` and `routepathopt studio`. No server is needed.
-[Explore the controls and local file formats](docs/CONFIGURATION.md#local-workflow-studio).
+## Documentation
+
+| Start here | Use it to |
+|---|---|
+| [Worked example](docs/WALKTHROUGH.md) | Follow one decision from stage eligibility to break-even |
+| [CLI and Python reference](docs/REFERENCE.md) | Choose a command, inspect return values and handle failures |
+| [Workflow assessment](docs/ASSESSMENT.md) · [Sample profile](docs/assessment.json) | Describe deployments, evidence sources, usage and costs |
+| [Scenario and report formats](docs/CONFIGURATION.md) · [Studio](docs/CONFIGURATION.md#local-workflow-studio) | Configure scenarios, graph paths and the local editor |
+
+| Verify a decision | Use it to |
+|---|---|
+| [Profiling and matched quality](docs/PROFILING.md) | Measure stage demand and grade final outputs |
+| [Evaluation and replay](docs/EVALUATION.md) | Reproduce experiments, failures and uncertainty checks |
+| [Monitoring exports](docs/EXPORTS.md) | Map sanitised Langfuse or LangSmith records and inspect drift |
+| [Change impact and retesting](docs/RETEST.md) | Identify affected tests and price a policy change |
+| [Approved path resolution](docs/RESOLUTION.md) | Check version pins, eligibility and fallback limits |
+| [End-to-end sandbox](docs/LIFECYCLE.md) | Rehearse independent review, shadow traffic, canary and recovery |
+
+| Understand and maintain the project | Use it to |
+|---|---|
+| [Algorithm](docs/ALGORITHM.md) · [Architecture](docs/ARCHITECTURE.md) | Understand ranking, accounting, complexity and component boundaries |
+| [Research and limitations](docs/RESEARCH.md) | Evaluate the hypotheses, baselines and counterexamples |
+| [Delivery history](docs/BACKLOG.md) · [Changelog](CHANGELOG.md) | Trace requirements, changes and migration notes |
+| [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) | Run checks, propose a change or report a concern privately |
+
+## Contributing and licence
+
+[Open an issue](https://github.com/chethanp11/routepathopt/issues) with a minimal synthetic example or follow the [contribution guide](CONTRIBUTING.md). Keep prompts, customer data, private traces and credentials out of public reports.
+
+RoutePathOpt is open source under the [MIT License](LICENSE).

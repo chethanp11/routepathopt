@@ -1,19 +1,33 @@
-# Changes
+# Changelog
+
+[Documentation](README.md#documentation) · [Delivery history](docs/BACKLOG.md) · [Package metadata](pyproject.toml)
 
 ## Unreleased
 
+### Documentation and distribution
+
+- Adopted the [MIT License](LICENSE) for RoutePathOpt. Source and wheel checks verify the notice. Builds require setuptools 77.0.3 or newer.
+- Added the [command and API reference](docs/REFERENCE.md), [contribution guide](CONTRIBUTING.md) and [security guidance](SECURITY.md). The test suite checks internal documentation links and runnable examples.
+
+### Assessment and release rehearsal
+
 - #55–61 · Add paired net reassessment, independent sandbox review, replay, metered trials, rollback and a [clean-install exercise](docs/LIFECYCLE.md).
-- #72 · Reconcile versioned user policies and explicit monthly costs. Historical from_cost_check calls now require legacy_example=True.
+- #72 · Reconcile versioned user policies and explicit monthly costs. Historical `from_cost_check` calls now require `legacy_example=True`. [Migration guidance](docs/CONFIGURATION.md#routecostcheck-bridge)
 
 - #74–77 · Profile stages by prefix, freeze an explicit incumbent, and gate validated savings on matched final-output scores. A drop in forecast acceptance against the best fixed design now withholds the proposal and returns gather_evidence.
 - #44, #45, #48 · Import sanitised local monitoring projections and compare declared traffic windows.
 - #49–52 · Resolve externally trusted policies locally, check features and reserve limits and measure lookup overhead.
 - #53, #54 · Detect material snapshot changes and estimate one-off and recurring validation effort.
 
+
+### Evaluation and evidence
+
 - #73 · Exact graph search limits now count reachable cohort paths.
 - #36, #38 · Added a dry-run adapter boundary and a budgeted selection planner with a uniform comparison.
 - #41, #42 · Added paired uncertainty and prediction error accounting by true cohort.
 - #43, #46, #47 · Added local trace import, source coverage and frozen held-out replay. [Run the integrated example](docs/EVALUATION.md#rehearse-the-evidence-decision).
+
+### Search and accounting
 
 - #64 · Graph fees and caps default to model routing choices. For previous v2 behaviour set `path_basis` to `execution`. [Migration](docs/CONFIGURATION.md#graph-path-accounting-and-migration)
 - #65 · Baselines, stage locks and caps expose search evidence. Unknown cap feasibility is null. [Report interpretation](docs/CONFIGURATION.md#reading-incomplete-searches)

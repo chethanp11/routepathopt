@@ -1,6 +1,18 @@
 # Scenario and report contracts
 
-[Home](../README.md) · [Complete input](../examples/card_portfolio.json) · [Full-path overrides](../examples/handoff.json)
+[Documentation](../README.md#documentation) · [Complete input](../examples/card_portfolio.json) · [Full-path overrides](../examples/handoff.json)
+
+## Choose the right file
+
+| File | Command | Start with |
+|---|---|---|
+| Ordered sequence, `routepathopt/1` | `simulate` or `optimise` | [Card portfolio](../examples/card_portfolio.json) |
+| Dependency graph, `routepathopt/2` | `simulate` or `optimise` | [Parallel checks](../examples/parallel.json) |
+| Evidence profile, `routepathopt-assessment/1` | `assess` | [Assessment guide](ASSESSMENT.md) and [JSON example](assessment.json) |
+
+See the [command reference](REFERENCE.md) for flags and file handling. A profile wraps a workflow and adds evidence and provenance. A report records a result and cannot replace either input.
+
+## Sequential workflow
 
 Use JSON with schema `routepathopt/1`. Extra keys, duplicate object keys, non-finite values, booleans in numeric fields and unknown model IDs are errors. Use simple identifiers starting with an ASCII letter, up to 64 letters, digits, underscores or hyphens. Numeric inputs are nonnegative and at most 10¹², with reduced denominators at most 10¹². Rates are fractions from 0 to 1.
 
@@ -29,7 +41,7 @@ Both commands produce `routepathopt-report/1` for sequences or `routepathopt-rep
 
 **simulate** shows the baseline comparison. **optimise** adds a winner, stage analysis, a proposal and the cheapest policy per achievable path count. A baseline is null if unavailable. A null lock penalty requires checking the evidence status. A null crossover means one side is absent. A second volume is solved independently under comparison. The primary case determines exit status. Check comparison.decision separately.
 
-The proposal uses `routepathopt-policy/1` with ordered stages and cohort-to-path arrays. Unseen groups require review. Treat this as a design for a pilot. It carries neither runtime authority nor evidence of provider performance.
+Sequence and graph proposals use `routepathopt-policy/1` and `routepathopt-policy/2` respectively, with ordered stages and cohort-to-path arrays. Unseen groups require review. Treat this as a design for a pilot. It carries neither runtime authority nor evidence of provider performance.
 
 ## Installed examples and compatibility
 
@@ -44,9 +56,13 @@ An existing proposal or an input/output alias aborts preflight before the report
 
 ## RouteCostCheck bridge
 
+For a supplied policy, follow [cost reconciliation](LIFECYCLE.md#cost-bridge) and [the two-package script](../scripts/check_bridge.py). Use the legacy conversion below only to reproduce the original article.
+
+### Historical example
+
 See [the worked input](../tests/test_bridge.py). Pass the output of
 `routecostcheck.compare_strategies()` to `routepathopt.bridge.from_cost_check`.
-Set `legacy_example=True` only for this historical example. For user policies use [reconcile](LIFECYCLE.md#cost-bridge). This maps flat, one-pair B/C comparisons only.
+Set `legacy_example=True` only for this historical example. This maps flat, one-pair B/C comparisons only.
 
 | Source | RoutePathOpt |
 |---|---|

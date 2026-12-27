@@ -1,6 +1,14 @@
 # One stage changes the decision
 
-[Home](../README.md) · [Scenario](../examples/card_portfolio.json) · [Costs and search](ALGORITHM.md)
+[Documentation](../README.md#documentation) · [Scenario](../examples/card_portfolio.json) · [Costs and search](ALGORITHM.md)
+
+## Run the decision
+
+```sh
+routepathopt optimise --config examples/card_portfolio.json --compare 2000
+```
+
+Compare `recommendation.mapping` to the table below. Then check `comparison.decision` for the lower volume. This example isolates the economics of routing. It uses synthetic model names and assumes every eligible response passes.
 
 The unit is a monthly request, already labelled routine or complex. Compare a monthly card spending total with a breakdown of how much each group contributed. Models receive the required evidence. The example does not infer a cause from a contribution.
 
@@ -28,7 +36,14 @@ flowchart TD
 
 ## Reconcile the bill
 
-All eligible answers are assumed to pass. A Small call costs $0.01. Capable costs $0.04.
+A Small call costs $0.01. Capable costs $0.04.
+
+| Requests | Fixed execution | Selective execution | Extra upkeep | Selective total | Saving against fixed |
+|---:|---:|---:|---:|---:|---:|
+| 10,000 | $900 | $660 | $80 | $740 | $160 |
+| 2,000 | $180 | $132 | $80 | $212 | −$32 |
+
+At 10,000 requests the three baselines differ as follows.
 
 - **Single** uses Capable three times. At $0.12 per request that costs $1,200 for 10,000.
 - **Fixed** uses Capable twice and Small once. At $0.09 per request it costs $900.
@@ -45,4 +60,6 @@ At 2,000 requests the selective bill is $132 plus $80. Fixed costs $180. The fir
 3. Try [the interaction fixture](../examples/handoff.json). A ten-cent expected correction on one complete routine path reverses the decision. Compare the best two-path mapping with the original.
 4. Run the [600 ms failure](../examples/no_coverage.json). The fastest eligible complex sequence needs 700 ms. The report identifies the cohort without returning a partial policy.
 
-A real pilot should replay identical cases, including misclassified requests, measure actual costs, and record lost as well as gained answers. Never use reference labels unavailable to the dispatcher.
+## Move from simulation to evidence
+
+Use [profiling and matched evaluation](PROFILING.md) for your own workflow. A real pilot should replay identical cases, including misclassified requests, measure actual costs, and record lost as well as gained answers. Never use reference labels unavailable to the dispatcher.
