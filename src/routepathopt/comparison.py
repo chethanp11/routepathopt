@@ -127,3 +127,98 @@ def benchmark_frozen(plan, *, recordings=None, runner=None):
             values[design]=_record(value,spec["protocol"],routed)
         rows.append(dict(c,results=values))
     return dict(pin=plan["pin"],rows=rows,unmatched=excluded,designs=plan["designs"])
+
+
+def _bound(deltas, protocol):
+    """One-sided lower percentile bound on paired improvement."""
+    from random import Random
+    from math import floor
+    from statistics import fmean
+    if not deltas or None in deltas:
+        return None
+    n=len(deltas)
+    rng=Random(protocol["seed"])
+    draws=protocol["draws"]
+    samples=sorted(fmean(rng.choices(deltas,k=n)) for _ in range(draws))
+    return dict(mean=fmean(deltas),lower=samples[floor((1-float(protocol["confidence"]))*draws)])
+
+
+def review(profile, plan, *, recordings=None, runner=None):
+    """Compare only the frozen candidate with the user's incumbent."""
+    from math import ceil
+    from statistics import fmean
+    if freeze_comparison(profile,**plan["spec"])["pin"]!=plan["pin"]:
+        raise ValueError("Selection or protocol changed")
+    r=benchmark_frozen(plan,recordings=recordings,runner=runner)
+    protocol=plan["spec"]["protocol"]
+    report=assess(profile)
+    margin=protocol.get("tolerance",dict(score=0,acceptance=0))
+    direction=1 if protocol["direction"]=="higher" else -1
+    cohorts={}
+    gaps,failures=[],[]
+    weights={}
+    monthly=protocol["monthly_usd"]
+    if None in monthly.values():
+        gaps.append("monthly_cost")
+    if report["projected"]:
+        gaps.append("projected_inputs")
+    for group in profile["workflow"]["cohorts"]:
+        prefix="cohorts."+group+"."
+        weights[group]=report["inputs"][prefix+"weight"]["value"]
+        rows=[v for v in r["rows"] if v["cohort"]==group]
+        pairs=[(v["results"]["incumbent"],v["results"]["candidate"]) for v in rows
+               if "incumbent" in v["results"] and "candidate" in v["results"]]
+        n=len(pairs)
+        summary=cohorts[group]=dict(matched=n,total=len(rows),gains=0,losses=0)
+        if n!=len(rows) or n<protocol["minimum"]:
+            gaps.append(group+".support")
+        if not n:
+            continue
+        for a,b in pairs:
+            if None not in (a["grade"],b["grade"]):
+                summary["gains"]+=int(b["grade"] and not a["grade"])
+                summary["losses"]+=int(a["grade"] and not b["grade"])
+        for k,mult,unit in (("score",direction,"score"),("grade",1,"acceptance")):
+            diffs=[None if None in (a[k],b[k]) else float((b[k]-a[k])*mult) for a,b in pairs]
+            stats=summary[unit]=_bound(diffs,protocol)
+            if not stats:
+                gaps.append(group+"."+unit)
+            elif n>=protocol["minimum"]:
+                if stats["mean"] < -float(margin[unit]):
+                    failures.append(group+"."+unit)
+                elif stats["lower"] < -float(margin[unit]):
+                    gaps.append(group+"."+unit)
+        for side,index in (("incumbent",0),("candidate",1)):
+            observations=summary[side]={}
+            for metric in ("score","grade","critical","delivered","ms","usd"):
+                values=[pair[index][metric] for pair in pairs]
+                if None in values:
+                    gaps.append(group+"."+side+"."+metric)
+                    observations[metric]=None
+                else:
+                    observations[metric]=(sorted(values)[ceil(.95*n)-1] if metric=="ms"
+                                          else fmean(values))
+        for metric,limit,sign in (("grade","min_acceptance",1),("delivered","min_coverage",1),
+                                   ("critical","max_critical_error",-1),("ms","max_ms",-1)):
+            actual=summary["candidate"][metric]
+            required=report["inputs"][prefix+"limits."+limit]["value"]
+            if actual is not None and actual*sign < required*sign:
+                failures.append(group+"."+limit)
+    total={}
+    for side in monthly:
+        if (monthly[side] is None or any(g.get(side,{}).get("usd") is None or
+                                        g["total"]!=g["matched"] for g in cohorts.values())):
+            total[side]=None
+        else:
+            cost=sum(g[side]["usd"]*weights[k] for k,g in cohorts.items())/sum(weights.values())
+            total[side]=round(float(monthly[side])+cost*report["monthly_requests"],10)
+    saving=None if None in total.values() else round(total["incumbent"]-total["candidate"],10)
+    if plan["designs"]["candidate"]==plan["designs"]["incumbent"]:
+        saving=0 if saving is not None else None
+    status=("retain_incumbent" if failures else "gather_evidence" if gaps else
+            "recommend" if saving>0 else "retain_incumbent")
+    return dict(pin=plan["pin"],designs=r["designs"],cohorts=cohorts,unmatched=r["unmatched"],
+                status=status,quality="authorised_trade_off" if "tolerance" in protocol else "no_degradation",
+                protocol=protocol,gaps=sorted(set(gaps)),failures=sorted(set(failures)),
+                monthly_usd=total,diagnostic_difference_usd=saving,
+                validated_savings_usd=saving if status=="recommend" else None)

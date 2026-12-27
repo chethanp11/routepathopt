@@ -133,6 +133,16 @@ function present({report:r,chart}) {
   by("proposal").disabled=!r.policy;
   if(r.schema==="assessment-report/1"){
     node("h3",(r.synthetic?"Synthetic assessment example":"Your assessment")+" · workflow costs",area);
+    if(r.comparison){
+      const c=r.comparison;
+      node("h3","Incumbent comparison · "+c.quality.replaceAll("_"," "),area);
+      node("p",c.validated_savings_usd==null?"No validated savings":"Validated monthly savings · $"+c.validated_savings_usd,area);
+      if(c.failures.length||c.gaps.length)node("p","Review · "+[...c.failures,...c.gaps].join(", "),area);
+      table(area,["Cohort","Matched","Incumbent score","Candidate score","Lower bound","Lost"],
+        Object.entries(c.cohorts).map(([k,v])=>[k,v.matched,v.incumbent?.score,v.candidate?.score,v.score?.lower,v.losses]));
+    }else node("p","Selection forecast only · No matched quality comparison",area);
+    if(r.measurements)table(area,["Cohort","Stage","Model","Mean USD","Mean ms","Missing"],
+      r.measurements.cells.map(c=>[c.cohort,c.stage,c.model,c.metrics.usd.mean,c.metrics.elapsed_ms.mean,c.missing]));
     if(r.missing.length)node("p","Required inputs · "+r.missing.join(", "),area);
     if(r.projected.length)node("p","Hypothetical changes · "+r.projected.join(", "),area);
     if(r.without_fallbacks)node("p","Without fallbacks · "+r.without_fallbacks.decision,area);
@@ -150,7 +160,7 @@ function present({report:r,chart}) {
       .map(([k,v])=>[k,v.provider,v.deployment,v.revision]));
     table(details,["Input","Value","Unit","Source"],Object.entries(r.inputs)
       .map(([k,v])=>[k,v.value,v.unit,v.source]));
-    if(!r.search)return;
+    if(!r.search||r.comparison&&r.comparison.status!=="recommend")return;
   }
   if(winner){
     const summary=node("article","",area);

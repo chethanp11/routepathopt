@@ -253,11 +253,34 @@ def assess(profile, *, expected_run_id=None):
     """Assess an explicit profile or re-evaluate a pinned input snapshot."""
     try:
         data = load_config(profile) if isinstance(profile, (str, Path)) else profile
-        report = _assess(data, True)
+        comparison = data.get("comparison")
+        selection = {k:v for k,v in data.items() if k!="comparison"}
+        report = _assess(selection, True)
+        report["validation"] = "selection_only"
+        if "comparison" in data:
+            from .comparison import review, freeze_comparison
+            fields(comparison, ["spec","recordings"])
+            plan = freeze_comparison(selection,**comparison["spec"])
+            result = review(selection,plan,recordings=comparison["recordings"])
+            report.update(comparison=result,validation=result["status"],run_id=fingerprint(data))
+            if result["status"]!="recommend":
+                report.update(policy=None,decision=result["status"],
+                              reason="No validated improvement over the declared incumbent")
+            else:
+                report["policy"].update(run_id=report["run_id"],comparison_pin=result["pin"])
+                report["reason"]="Lower matched spend under the declared quality rule"
+        elif report.get("recommendation") and report["baselines"]["fixed"]:
+            before=report["baselines"]["fixed"]["outcomes"]
+            after=report["recommendation"]["outcomes"]
+            if any(after[k]["acceptance"]<v["acceptance"] for k,v in before.items()):
+                report.update(policy=None,decision="gather_evidence",
+                              reason="Forecast acceptance falls below the fixed design")
+        if report["policy"]:
+            report["policy"]["validation"]=report["validation"]
         if expected_run_id is not None and report["run_id"] != expected_run_id:
             raise ValueError("Run inputs changed. Recompute before reuse.")
         if any(v["source"] == "fallback" for v in report["inputs"].values()):
-            baseline = _assess(data, False)
+            baseline = _assess(selection, False)
             report["without_fallbacks"] = {k: baseline[k] for k in
                                            ("decision", "missing", "inputs", "economics")}
         return json.loads(json.dumps(report, default=float, allow_nan=False))

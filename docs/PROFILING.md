@@ -17,3 +17,28 @@ Retain the workflow pin, evidence revision, case list and prompt versions. Recol
 Use [freeze_comparison](../src/routepathopt/comparison.py) with a selection profile, explicit incumbent assignment by stage, selection IDs, an untouched case manifest and a protocol. Repeating one deployment across stages names a single model. A fixed sequence can also use specialists. No model or cost is substituted. The deterministic graph symbols are @stage and skipped stages are resolved automatically. The best feasible single and fixed designs are independent comparators. Null means unavailable.
 
 Run benchmark_frozen(plan, runner=offline_double) or pass recordings with the plan pin and results indexed by case ID and design. The trusted offline harness owns the opaque cases and independently grades final outputs with the same blind rubric. It must never call a provider. No actual prompts or responses belong in the plan. The pin binds cases, eligibility, selected routes, prompt and evaluator versions, score scale, time window and costs before outcomes are inspected. [Examples](../tests/test_comparison.py) show the required fields and validation. Use disjoint IDs, group related inputs before splitting and keep the held-out set private until selection ends.
+
+## Decide at matched quality
+
+Use comparison.review(profile, plan, recordings=...) or supply comparison with spec and recordings under the assessment JSON. The assess command, API and Studio run the same check. [Runnable examples](../tests/test_quality.py) include a regression at 98.4% versus 100%. The unvalidated optimisation result remains a selection forecast. Its proposed policy cannot be consumed as a runtime approval.
+
+Use absolute final-output rubric scores and Boolean acceptance. The default margin is zero for both. Freeze confidence, minimum independent cases, draws, seed and higher/lower direction. An optional tolerance requires approval ID, matching scope, score units and acceptance fraction. It is labelled an authorised trade-off. Users must verify the approval externally. For each true cohort, compute candidate minus incumbent paired improvements with the appropriate direction. Resample pairs with replacement using the pinned seed and take the one-sided lower percentile. A worse point estimate outside the margin retains the incumbent. A bound below the margin, incomplete data or insufficient observations cannot establish the improvement. Also check absolute acceptance, coverage, critical error and empirical p95 limits on the candidate. Bootstrap intervals are pointwise and can collapse on identical observations. Independent representative cases and adequate tail support are essential.
+
+Supply non-overlapping per-case dispatch, retry, correction, review and applicable routing charges in USD. Include tool calls and user-priced effort in these totals. The declared monthly_usd amounts must cover all remaining operating costs and any allocated one-off work over the same scope. Record the monthly amounts even for explicit zero. This comparison uses the declared scope instead of adding the selection forecast a second time. Only validated_savings_usd signifies a qualified saving. Review the per-case records returned by benchmark_frozen and all exclusions. A tied spend keeps the incumbent. Never use the evaluation set to pick a different winner.
+
+```mermaid
+flowchart TD
+  A[Selection cases] --> B[Measure eligible prefixes]
+  B --> C{Complete pricing and timing?}
+  C -->|No| D[Collect missing evidence]
+  C -->|Yes| E[Optimise whole paths]
+  E --> F[Freeze candidate and incumbent]
+  G[Held-out cases] --> H[Blind paired grading]
+  F --> H
+  H --> I{Quality and safety supported?}
+  I -->|Uncertain| D
+  I -->|Worse| J[Retain incumbent]
+  I -->|Pass| K{Lower full spend?}
+  K -->|Yes| L[Recommend for review]
+  K -->|No| J
+```
