@@ -86,7 +86,7 @@ def _cohort(spec,inputs,now):
 
 
 def _validate(policy):
-    fields(policy,["schema","version","input_pin","stages","routes","models","max_usd"],["features"])
+    fields(policy,["schema","version","input_pin","stages","routes","models","max_usd"],["features","recovery"])
     if "features" in policy:
         _features(policy["features"],policy["routes"])
     if policy["schema"]!="resolution/1" or not policy["routes"] or not policy["stages"]:
@@ -106,6 +106,15 @@ def _validate(policy):
         for k in ("ceiling_usd","deadline_ms"):
             if row.get(k) is not None:
                 number(row[k])
+    for stage,rule in policy.get("recovery",{}).items():
+        fields(rule,["reserve","repeatable","max_attempts","deadline_ms","failures"])
+        positive(rule["max_attempts"])
+        positive(rule["deadline_ms"])
+        if (stage not in policy["stages"] or type(rule["repeatable"]) is not bool or
+                type(rule["failures"]) is not list or
+                set(rule["failures"])-{"outage","timeout","failed"} or
+                stage not in policy["models"][rule["reserve"]]["eligible"]):
+            raise ValueError
     for cohort,assignments in policy["routes"].items():
         name(cohort)
         fields(assignments,policy["stages"])
@@ -177,3 +186,67 @@ class Resolver:
             return dict(status="resolved",version=version,reason=reason,assignments=result)
         except (ValueError,TypeError,AttributeError,KeyError):
             return _review("invalid_input",version)
+
+    def recover(self,stage,*,request,attempts,unavailable,elapsed_ms,budget_usd,prior_usd):
+        """Return instructions only. Caller supplies the complete stage ledger and other spend."""
+        try:
+            decision=self.resolve(**request)
+            if decision["status"]!="resolved":
+                return decision
+            p=self._policy
+            version=p["version"]
+            rule=p.get("recovery",{}).get(stage)
+            if rule is None:
+                return _review("no_rule",version)
+            primary=next(x["model"] for x in decision["assignments"]
+                                                   if x["stage"]==stage)
+            reserve=rule["reserve"]
+            info=p["models"][reserve]
+            elapsed,used,limit=map(number,(elapsed_ms,prior_usd,budget_usd))
+            if p["max_usd"] is not None:
+                limit=min(limit,number(p["max_usd"]))
+            if (reserve==primary or reserve in unavailable or
+                    request["revisions"].get(reserve)!=info["revision"]):
+                return _review("reserve_unavailable",version)
+            if type(attempts) is not list or type(unavailable) is not list:
+                return _review("invalid_ledger",version)
+            if len(attempts)>=rule["max_attempts"]:
+                return _review("attempt_limit",version)
+            ledger=[]
+            failure="outage"
+            if not attempts and primary not in unavailable:
+                return _review("no_outage",version)
+            if attempts and not rule["repeatable"]:
+                return _review("unsafe_repeat",version)
+            for index,event in enumerate(attempts,1):
+                fields(event,["attempt","model","status","usd"])
+                model=event["model"]
+                if (positive(event["attempt"])!=index or event["status"] not in ("failed","timeout")
+                        or model not in ([primary,reserve] if index==1 else [reserve])):
+                    return _review("invalid_ledger",version)
+                failure=event["status"]
+                if failure not in rule["failures"]:
+                    return _review("failure_not_approved",version)
+                cap=p["models"][model].get("ceiling_usd")
+                if event["usd"] is None and cap is None:
+                    return _review("unknown_prior_spend",version)
+                charge=number(event["usd"] if event["usd"] is not None else cap)
+                if cap is not None and charge>number(cap):
+                    return _review("ceiling_breached",version)
+                used+=charge
+                ledger.append(dict(attempt=index,model=model,usd=float(charge),reserved=event["usd"] is None))
+            if failure not in rule["failures"]:
+                return _review("failure_not_approved",version)
+            if info.get("ceiling_usd") is None or info.get("deadline_ms") is None:
+                return _review("unbounded_reserve",version)
+            if used+number(info["ceiling_usd"])>limit:
+                return _review("cost_limit",version)
+            if elapsed>=rule["deadline_ms"] or elapsed+number(info["deadline_ms"])>rule["deadline_ms"]:
+                return _review("time_limit",version)
+            return dict(status="fallback",version=version,reason=failure,attempted=ledger,
+                        spent_or_reserved_usd=float(used),remaining_ms=float(rule["deadline_ms"]-elapsed),
+                        assignments=[dict(stage=stage,model=reserve,revision=info["revision"],
+                                          attempt=len(attempts)+1,ceiling_usd=info["ceiling_usd"],
+                                          deadline_ms=info["deadline_ms"])])
+        except (TypeError,KeyError,ValueError,AttributeError,StopIteration):
+            return _review("invalid_ledger")

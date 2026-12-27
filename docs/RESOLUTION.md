@@ -7,3 +7,9 @@ The caller supplies an ordered list of stages, approved assignments per cohort, 
 ## Feature rules
 
 When features is present, use the [before/1 example](../tests/test_features.py). The reviewed contract fixes exact cohort matches and pre-dispatch field names, types, allowed values and maximum age in milliseconds. Supply each value and observed_ms using the same epoch clock as now and approval validity. A caller cannot inject a cohort to bypass feature checks. Reject future, stale, unknown, mistyped or extra fields. A missing field goes to review unless the policy explicitly names a missing-input route. A reserve deployment for an outage is a separate rule. A cohort-only policy expects a trusted upstream classifier. Keep the decision status, reason, version and assignments for audit without storing original feature values.
+
+## Bounded recovery
+
+Use [recover](../tests/test_recovery.py) for an unavailable primary before dispatch or an approved failure after dispatch. Supply the same validated request with updated time, unavailable deployments, measured elapsed milliseconds against the stage deadline, remaining policy context, the original request budget and spend or reservations for other work as prior_usd. Supply all dispatched stage attempts in order starting at 1. A pre-dispatch outage has no attempted charge. A timeout counts once, using actual spend or its approved ceiling when unknown. Both unknown means review. A non-repeatable operation can never be retried after dispatch.
+
+Only fallback returns one bounded reserve instruction. The caller must enforce that instruction's ceiling, deadline and idempotency, retain the ledger across retries and invoke review if no eligible recovery remains. Resolution and recovery never send a request.
