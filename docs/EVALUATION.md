@@ -221,3 +221,9 @@ Use [import_traces](../src/routepathopt/history.py) with local text (a JSON arra
 - Require split (train, selection or held_out), origin (observed, replayed or simulated), model key, revision, kind, status, attempt starting at 1, date, currency USD, clock relative_ms and unit count. Use a common relative clock per execution.
 - Optional start_ms, first_ms, last_ms, end_ms, stream, gross input, read, write, output, other and one of billed_usd, flat_usd or tariff follow [metering rules](ASSESSMENT.md#attempt-ledger). Each rate specifies its own divisor. Empty CSV cells and JSON null are unknown. Record workflow grade, critical and delivered flags on the final event. Supply review_minutes per event and hourly_usd when applicable.
 - Duplicate workflow/case/path/policy/stage/attempt keys collapse if identical. Conflicts are quarantined. Summary missing_grade counts rows, not failed cases. Invalid measurements or conflicts make the batch incomplete. Correct the export before using it for comparisons.
+
+## Evidence coverage
+
+[coverage](../src/routepathopt/coverage.py) takes a validated history, one workflow and split, the required cohorts, a path-to-policy-version mapping and the baseline key. It counts cases, not attempts. Metrics count sources separately, including missing observations. For parallel calls charge every attempt once and span earliest start to last end. Record human minutes once and explicit zero elsewhere. Mixed rate estimates remain separate from measured quality.
+
+An untried alternative is unsupported. The replay list prioritises missing matches, simulations and gaps in grading. Only complete one-to-one observed case and context matches with direct bills, confirmed zero additional effort and grades can report a measured per-case spending difference. That difference covers recorded dispatch only. Named cost scopes, statistical checks and upkeep still matter for any decision. See [coverage tests](../tests/test_coverage.py).
