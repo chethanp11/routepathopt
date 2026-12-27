@@ -17,7 +17,7 @@ def calculate(message):
         case = json.loads(text, object_pairs_hook=_unique, parse_float=Fraction)
         if isinstance(case, dict) and case.get("schema") == SCHEMA:
             return {"report": assess(case), "chart": []}
-        if not isinstance(case,dict) or case.get("schema") not in ("routepathopt/1","routepathopt/2"):
+        if not isinstance(case,dict) or case.get("schema") not in ("routing-optimizer/1","routing-optimizer/2"):
             raise ValueError("Expected a supported scenario, not a report or policy")
         report = optimise(case)
         chart=[]

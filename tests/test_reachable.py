@@ -1,7 +1,7 @@
 from itertools import product
 import unittest
 
-from routepathopt import load_config, optimise
+from routing_optimizer import load_config, optimise
 
 
 def branches(n):

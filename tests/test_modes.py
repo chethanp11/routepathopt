@@ -5,8 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from routepathopt import assess
-from routepathopt.studio import calculate
+from routing_optimizer import assess
+from routing_optimizer.studio import calculate
 from test_metering import sample
 
 
@@ -18,14 +18,14 @@ class Modes(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             f = Path(tmp)/"profile.json"
             f.write_text(source)
-            cli = subprocess.run([sys.executable, "-m", "routepathopt", "assess", "--config", str(f)],
+            cli = subprocess.run([sys.executable, "-m", "routing_optimizer", "assess", "--config", str(f)],
                                  capture_output=True, text=True)
             self.assertEqual(cli.returncode, 0 if py["policy"] else 2, cli.stderr)
             self.assertEqual(json.loads(cli.stdout), py)
         return py
 
     def test_empty_and_noncard(self):
-        r = self.compare(dict(schema="routepathopt-assessment/1"))
+        r = self.compare(dict(schema="routing-optimizer-assessment/1"))
         self.assertIn("models", r["missing"])
         self.assertEqual(r["catalogue"], {})
         p = json.loads(Path("docs/assessment.json").read_text())

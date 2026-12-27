@@ -1,5 +1,5 @@
 {
-  "schema": "routepathopt/2",
+  "schema": "routing-optimizer/2",
   "volume": 10000,
   "models": {
     "Small": {

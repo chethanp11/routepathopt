@@ -28,7 +28,7 @@ For future comparisons on measured workloads, freeze workload partitions first. 
 
 ## Freeze the cases first
 
-Use [split](../src/routepathopt/partitions.py) with unique observation
+Use [split](../src/routing_optimizer/partitions.py) with unique observation
 `id`, repeated `case` ID, related `group` ID and `cohort`. Use opaque IDs.
 The optional `exclude` field is a reason code. Linked records form a
 single group, including transitive links through excluded observations.
@@ -56,11 +56,11 @@ arithmetic examples with synthetic responses. The cases do not estimate
 the performance of any real model.
 
 ```sh
-routepathopt benchmark --scenario base
-routepathopt benchmark --scenario counterexample
-routepathopt benchmark --scenario handoff
-routepathopt benchmark --volume 1000
-routepathopt benchmark --upkeep-usd 120
+routing-optimizer benchmark --scenario base
+routing-optimizer benchmark --scenario counterexample
+routing-optimizer benchmark --scenario handoff
+routing-optimizer benchmark --volume 1000
+routing-optimizer benchmark --upkeep-usd 120
 ```
 
 ### What gets compared
@@ -144,19 +144,19 @@ test nor six held-out examples support a production savings claim.
 
 ## Budgeted comparison design
 
-[allocate](../src/routepathopt/allocation.py) consumes a frozen partition from partitions.split and marginal estimates from measured or user inputs. A pair is one selection observation ID and one candidate path. Submit a pre-evaluation uncertainty score in [0,1], the incremental model, tool and grading USD and a defensible upper charge. With no ceiling or price the pair is excluded. Records outside selection are counted without reading their outcomes. No calls are made.
+[allocate](../src/routing_optimizer/allocation.py) consumes a frozen partition from partitions.split and marginal estimates from measured or user inputs. A pair is one selection observation ID and one candidate path. Submit a pre-evaluation uncertainty score in [0,1], the incremental model, tool and grading USD and a defensible upper charge. With no ceiling or price the pair is excluded. Records outside selection are counted without reading their outcomes. No calls are made.
 
 Reserve minimum observations per cohort in rounds, starting with the cheapest ceiling. Stop on a coverage gap. Beyond this floor compare material scores per expected dollar (free first) against a uniform seeded shuffle. Both use the same pool, initial shuffle, coverage floor and ceiling. Report expected, reserved and remaining budget separately. The sum of outstanding scores is a planning proxy, not a measured improvement. Replan with fresh evidence after each batch. [Tests](../tests/test_allocation.py) include a case where uniform allocation leaves less unresolved uncertainty.
 
 ## Matched uncertainty review
 
-Freeze the confidence level, minimum independent cases per cohort, seed, resample count and limits before inspecting held-out outcomes. [paired_review](../src/routepathopt/uncertainty.py) takes one record per independent held-out unit. Each record has id, split, cohort and two outcomes (fixed, candidate). Grade, delivered and critical are Boolean or unknown. USD and end-to-end ms are numeric or unknown. See [runnable cases](../tests/test_uncertainty.py). Collapse related requests into independent evaluation units before use.
+Freeze the confidence level, minimum independent cases per cohort, seed, resample count and limits before inspecting held-out outcomes. [paired_review](../src/routing_optimizer/uncertainty.py) takes one record per independent held-out unit. Each record has id, split, cohort and two outcomes (fixed, candidate). Grade, delivered and critical are Boolean or unknown. USD and end-to-end ms are numeric or unknown. See [runnable cases](../tests/test_uncertainty.py). Collapse related requests into independent evaluation units before use.
 
 Report candidate minus fixed on matched observations, using means except for nearest-rank p95 latency. Percentile intervals resample whole pairs with replacement within each cohort. Agreement counts equal binary grades among graded pairs. Candidate acceptance, coverage and critical-error limits use conservative two-sided Hoeffding bounds so even zero observed errors have a positive upper bound. The latency limit checks empirical p95. Cost uses the upper paired delta against the permitted extra USD. An incomplete metric cannot satisfy its gate. Any clear breach retains fixed, otherwise unresolved thresholds request evidence. Intervals are pointwise. Bootstrap tails can be unstable for sparse samples and tied observations. This diagnostic grants no approval.
 
 ## Classification errors
 
-Use [classify](../src/routepathopt/classification.py) with recorded held-out predictions or a scenario containing explicit cell counts. Supply a trusted allowlist of pre-dispatch feature names, their values under before, the frozen predicted group and an independent truth. Only the prediction indexes routes. The matrix contains counts by true group and predicted column. Missing values or unknown predictions go to review with no automatic saving. No feature values are exported. Validate upstream that the declared features existed before dispatch.
+Use [classify](../src/routing_optimizer/classification.py) with recorded held-out predictions or a scenario containing explicit cell counts. Supply a trusted allowlist of pre-dispatch feature names, their values under before, the frozen predicted group and an independent truth. Only the prediction indexes routes. The matrix contains counts by true group and predicted column. Missing values or unknown predictions go to review with no automatic saving. No feature values are exported. Validate upstream that the declared features existed before dispatch.
 
 Supply the complete fixed outcome and the candidate outcome for the actual assigned route. Candidate charges exclude classifier, retry, correction and review, which are added once as incremental USD and serial ms. Human review contributes minutes × hourly USD / 60 and minutes × 60,000 ms. A confirmed zero duration requires no hourly rate. Unknown charges leave savings blank. With zero extras and correct predictions the original comparison is restored. Feed held-out pairs into paired_review to check safety independently of spend. See the [reversal test](../tests/test_classification.py). Weighted scenario rows are sensitivity inputs only.
 

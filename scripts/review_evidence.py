@@ -1,13 +1,13 @@
 """Synthetic, fully offline demonstration. No network or application access."""
 import json
 
-from routepathopt.assessment import fingerprint
-from routepathopt.benchmark import benchmark
-from routepathopt.classification import classify
-from routepathopt.coverage import coverage
-from routepathopt.history import import_traces
-from routepathopt.historical_replay import matched_replay, review_replay
-from routepathopt.uncertainty import paired_review
+from routing_optimizer.assessment import fingerprint
+from routing_optimizer.benchmark import benchmark
+from routing_optimizer.classification import classify
+from routing_optimizer.coverage import coverage
+from routing_optimizer.history import import_traces
+from routing_optimizer.historical_replay import matched_replay, review_replay
+from routing_optimizer.uncertainty import paired_review
 
 PATHS = {"fixed":"p1","selective":"p2"}
 GROUPS = {"routine":"economy","investigation":"specialist"}

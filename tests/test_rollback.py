@@ -1,7 +1,7 @@
 import runpy
 import unittest
 from copy import deepcopy
-from routepathopt.resolver import digest
+from routing_optimizer.resolver import digest
 
 d = runpy.run_path("scripts/check_lifecycle.py")
 

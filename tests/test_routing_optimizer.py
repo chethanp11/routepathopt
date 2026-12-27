@@ -8,7 +8,7 @@ import unittest
 from itertools import product
 from pathlib import Path
 
-from routepathopt import load_config, optimise
+from routing_optimizer import load_config, optimise
 
 EXAMPLE = Path("examples/card_portfolio.json")
 
@@ -210,7 +210,7 @@ class SearchTests(unittest.TestCase):
 
 class CommandTests(unittest.TestCase):
     def cli(self, *args):
-        return subprocess.run([sys.executable,"-m","routepathopt",*args],
+        return subprocess.run([sys.executable,"-m","routing_optimizer",*args],
                               capture_output=True, text=True)
 
     def test_files(self):

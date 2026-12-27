@@ -1,5 +1,5 @@
 import unittest
-from routepathopt.comparison import freeze_comparison, benchmark_frozen
+from routing_optimizer.comparison import freeze_comparison, benchmark_frozen
 from test_assessment import profile
 
 

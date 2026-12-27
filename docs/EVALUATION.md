@@ -1,6 +1,6 @@
 # Reproducing the checks
 
-[Documentation](../README.md#documentation) · [Tests](../tests/test_routepathopt.py) · [Example](WALKTHROUGH.md)
+[Documentation](../README.md#documentation) · [Tests](../tests/test_routing_optimizer.py) · [Example](WALKTHROUGH.md)
 
 ## Pick a check
 
@@ -37,12 +37,12 @@ Pre-register a quality floor per cohort, critical checks, a latency target and a
 
 ## Measuring an offline attempt
 
-The [adapter contract](../src/routepathopt/evidence.py) uses `evaluation/1`.
+The [adapter contract](../src/routing_optimizer/evidence.py) uses `evaluation/1`.
 Pass an ordered list of requests and a callable returning one outcome for
 each request. The default examples and fake adapter require only Python.
 
 ```python
-from routepathopt.evidence import Request, evaluate, fake
+from routing_optimizer.evidence import Request, evaluate, fake
 
 step = Request("card1", "analyse", "Small", "v1", "inputs1")
 run = evaluate([step], fake("refusal"))
@@ -82,7 +82,7 @@ grade and cannot independently judge the response or infer an untried path.
 
 ## Pin the experiment before reusing evidence
 
-Each frozen run embeds an [experiment/1 manifest](../src/routepathopt/manifest.py).
+Each frozen run embeds an [experiment/1 manifest](../src/routing_optimizer/manifest.py).
 Supply an independent expected manifest and ordered plan when reading it.
 The dataset, scenario, prompt, grader and price schedule must have immutable
 revision IDs. Pin every model and tool as an ID and revision pair. Include
@@ -91,9 +91,9 @@ the pins has no effect. Changing a revision invalidates the comparison.
 
 ```python
 from dataclasses import replace
-from routepathopt.evidence import Request, evaluate, fake
-from routepathopt.manifest import Manifest
-from routepathopt.replay import freeze, replay
+from routing_optimizer.evidence import Request, evaluate, fake
+from routing_optimizer.manifest import Manifest
+from routing_optimizer.replay import freeze, replay
 
 pins = Manifest(dataset="cards-v1", scenario="routine-v2", prompt="summary-v3",
                 models=(("Small", "v1"),), tools=(), grader="rubric-v1",
@@ -130,14 +130,14 @@ trigger calls. For a new comparison, [set the spend limit](#bound-evaluation-spe
 
 ## Bound evaluation spend
 
-Use one [Budget](../src/routepathopt/budget.py) across all workers. Key each
+Use one [Budget](../src/routing_optimizer/budget.py) across all workers. Key each
 maximum charge by kind, model or tool ID and revision. Include all retries
 and grading. Limits and the ledger use integer microdollars. A separate
 call limit applies even to zero-cost attempts.
 
 ```python
-from routepathopt.budget import Budget, measure
-from routepathopt.evidence import Request, fake
+from routing_optimizer.budget import Budget, measure
+from routing_optimizer.evidence import Request, fake
 
 limits = Budget(100, 2, {("model", "Small", "v1"): 100})
 def assess(ledger):
@@ -161,9 +161,9 @@ This measures experiment effort separately from recurring workflow spend.
 After installation, run these commands in a fresh directory.
 
 ```sh
-routepathopt benchmark --scenario base --output base.json
-routepathopt benchmark --scenario handoff --output failures.json
-routepathopt benchmark --max-usd 1 --max-calls 10
+routing-optimizer benchmark --scenario base --output base.json
+routing-optimizer benchmark --scenario handoff --output failures.json
+routing-optimizer benchmark --max-usd 1 --max-calls 10
 ```
 
 The last command deliberately stops with exit 2. Check `status`, `reason`,
@@ -173,7 +173,7 @@ The budget covers synthetic attempts and one $0.0005 review per distinct
 case and path. Identical paths on the same case share a recording.
 The limits apply to simulated charges. This command cannot call a provider.
 
-The [card matrix](../src/routepathopt/fixtures/cards.json) freezes six path
+The [card matrix](../src/routing_optimizer/fixtures/cards.json) freezes six path
 columns for each of 18 invented cases. Each day contains two routine cases,
 two breakdowns and two investigations. Day one qualifies paths, day two
 selects assignments and day three tests them. Each stage must use an
@@ -181,7 +181,7 @@ eligible model. Every evaluated group requires complete answers, full
 coverage and a 1,000 ms deadline. The sample is deliberately small.
 
 The compact response codes expand into ordered synthetic attempts using
-[the card adapter](../src/routepathopt/cards.py). F supplies both groups.
+[the card adapter](../src/routing_optimizer/cards.py). F supplies both groups.
 M drops them. R retries once after a billed timeout. T ends on timeout.
 U has no grade. Grading sees only the answer code. The same rule requires
 the total of 100 and contributions of 60 and 40. The recorded grade and
@@ -222,13 +222,13 @@ Run `python -m unittest discover -s tests -v` from the checkout after installati
 
 ## Optional trial boundary
 
-Use [trial(plan)](../src/routepathopt/trial.py) for a dry run. The [fake adapter example](../tests/test_trial.py) builds a dated synthetic batch. Inspect data_fields, intended calls, versions, per-call bounds, batch ceiling and limits. The bound uses the highest of the three input rates times gross input cap, plus capped output and other units. Every bucket needs an explicit rate. A changed batch needs fresh independent consent to its plan_id.
+Use [trial(plan)](../src/routing_optimizer/trial.py) for a dry run. The [fake adapter example](../tests/test_trial.py) builds a dated synthetic batch. Inspect data_fields, intended calls, versions, per-call bounds, batch ceiling and limits. The bound uses the highest of the three input rates times gross input cap, plus capped output and other units. Every bucket needs an explicit rate. A changed batch needs fresh independent consent to its plan_id.
 
 Execution additionally requires opt_in=True, that exact approval, local credentials and a caller-supplied adapter that enforces all caps before billing. It receives only the listed dispatch fields and a separate credential. The caller must verify the adapter actually enforces these caps, that dataset references resolve to immutable synthetic inputs, and obtain external approval before any paid trial. A plan fingerprint is a consistency check, not authentication. No provider SDK is bundled. A timeout preserves its reservation and stops the batch. Inspect per-attempt source to distinguish computed amounts from bills.
 
 ## Local trace projection v1
 
-Use [import_traces](../src/routepathopt/history.py) with local text (a JSON array or a CSV with headers and lowercase JSON booleans), a trusted independent approved ID registry, a versioned model catalogue, dated tariffs and as_of. See [equivalence and privacy tests](../tests/test_history.py). Never derive the approval registry from real input rows. Remove prompts, personal data and credentials before export. Unexpected fields or unapproved IDs reject the batch without printing their values.
+Use [import_traces](../src/routing_optimizer/history.py) with local text (a JSON array or a CSV with headers and lowercase JSON booleans), a trusted independent approved ID registry, a versioned model catalogue, dated tariffs and as_of. See [equivalence and privacy tests](../tests/test_history.py). Never derive the approval registry from real input rows. Remove prompts, personal data and credentials before export. Unexpected fields or unapproved IDs reject the batch without printing their values.
 
 - Approved opaque IDs are workflow, case, cohort, path, policy, stage, stage_revision and context (a frozen pre-decision attribute key). Optional snapshot identifies a sanitised recorded response. Case IDs must stay stable across alternatives.
 - Require split (train, selection or held_out), origin (observed, replayed or simulated), model key, revision, kind, status, attempt starting at 1, date, currency USD, clock relative_ms and unit count. Use a common relative clock per execution.
@@ -237,13 +237,13 @@ Use [import_traces](../src/routepathopt/history.py) with local text (a JSON arra
 
 ## Evidence coverage
 
-[coverage](../src/routepathopt/coverage.py) takes a validated history, one workflow and split, the required cohorts, a path-to-policy-version mapping and the baseline key. It counts cases, not attempts. Metrics count sources separately, including missing observations. For parallel calls charge every attempt once and span earliest start to last end. Record human minutes once and explicit zero elsewhere. Mixed rate estimates remain separate from measured quality.
+[coverage](../src/routing_optimizer/coverage.py) takes a validated history, one workflow and split, the required cohorts, a path-to-policy-version mapping and the baseline key. It counts cases, not attempts. Metrics count sources separately, including missing observations. For parallel calls charge every attempt once and span earliest start to last end. Record human minutes once and explicit zero elsewhere. Mixed rate estimates remain separate from measured quality.
 
 An untried alternative is unsupported. The replay list prioritises missing matches, simulations and gaps in grading. Only complete one-to-one observed case and context matches with direct bills, confirmed zero additional effort and grades can report a measured per-case spending difference. That difference covers recorded dispatch only. Named cost scopes, statistical checks and upkeep still matter for any decision. See [coverage tests](../tests/test_coverage.py).
 
 ## Matched frozen replay
 
-[matched_replay](../src/routepathopt/historical_replay.py) accepts an expected history pin, frozen snapshots and a separately reviewed operation list per path and case. Match the same workflow, case, pre-decision cohort and context. Filter to held_out before joining. Use the union of cases on the two selected policy versions as denominator. Report excluded cases by reason. A missing response, unexpected operation or simulated alternative cannot establish a result.
+[matched_replay](../src/routing_optimizer/historical_replay.py) accepts an expected history pin, frozen snapshots and a separately reviewed operation list per path and case. Match the same workflow, case, pre-decision cohort and context. Filter to held_out before joining. Use the union of cases on the two selected policy versions as denominator. Report excluded cases by reason. A missing response, unexpected operation or simulated alternative cannot establish a result.
 
 Each expected list is ordered by stage ID then attempt and contains stage, stage revision, attempt number, kind, model and revision. Each snapshot supplies the pinned event fingerprint, status and an opaque response ID on success. Use unique IDs per response. The [offline test](../tests/test_historical_replay.py) constructs synthetic snapshots and fails on file or socket access. Supply independently frozen evidence for real comparisons. This runner verifies recorded responses and grades. It cannot generate a counterfactual or recompute output quality.
 

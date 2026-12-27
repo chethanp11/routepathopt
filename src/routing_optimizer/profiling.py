@@ -17,9 +17,9 @@ def inventory(profile):
     catalogue = {name(k): {f:label(v[f]) for f in ("provider","deployment","revision")}
                  for k,v in w["models"].items()}
     models = dict(catalogue)
-    if w["schema"] == "routepathopt/2":
+    if w["schema"] == "routing-optimizer/2":
         stages, plans = compile_graph(w, models)
-    elif w["schema"] == "routepathopt/1":
+    elif w["schema"] == "routing-optimizer/1":
         stages = {name(s["id"]):choices(s["models"],models) for s in w["stages"]}
         plans = {}
     else:

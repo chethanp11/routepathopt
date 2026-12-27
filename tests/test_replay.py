@@ -4,9 +4,9 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
-from routepathopt.manifest import Manifest
-from routepathopt.evidence import Request, Outcome, Run
-from routepathopt.replay import freeze, replay
+from routing_optimizer.manifest import Manifest
+from routing_optimizer.evidence import Request, Outcome, Run
+from routing_optimizer.replay import freeze, replay
 
 SAMPLE = Path(__file__).parent / "recordings" / "card_handoff.json"
 PINS = Manifest(dataset="cards-v1", scenario="cards", prompt="draft-v3",

@@ -1,11 +1,11 @@
 {
-  "schema": "routepathopt-assessment/1",
+  "schema": "routing-optimizer-assessment/1",
   "synthetic": true,
   "as_of": "2026-12-01",
   "split": "selection",
   "evidence_revision": "illustration-only",
   "workflow": {
-    "schema": "routepathopt/1",
+    "schema": "routing-optimizer/1",
     "volume": 4500,
     "max_paths": 2,
     "models": {

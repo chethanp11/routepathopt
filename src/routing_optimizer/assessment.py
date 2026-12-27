@@ -10,7 +10,7 @@ from .optimise import optimise
 from .economics import compare
 from .simulation import COSTS, OUTCOMES, fields, load_config, name, number
 
-SCHEMA = "routepathopt-assessment/1"
+SCHEMA = "routing-optimizer-assessment/1"
 LIMITS = ("min_acceptance", "min_coverage", "max_critical_error", "max_ms")
 UNITS = {"volume": "requests/month", "max_paths": "paths", "weight": "weight",
          "usd": "USD/call", "ms": "ms", "extra_ms": "ms", "max_ms": "ms",
@@ -141,7 +141,7 @@ def _prepare(data, inputs):
         inputs.resolve(group, prefix, ["weight"])
         inputs.resolve(group.setdefault("limits", {}), prefix + ".limits", LIMITS, policy=True)
         inputs.resolve(group.setdefault("default", {}), prefix + ".default", OUTCOMES)
-        if config.get("schema") == "routepathopt/2":
+        if config.get("schema") == "routing-optimizer/2":
             failure = group.setdefault("failure", {})
             for field in ("rework", "extra_ms"):
                 failure[field] = inputs.read(f"{prefix}.failure.{field}", failure.get(field),
@@ -167,7 +167,7 @@ def _assess(data, fallbacks):
     fields(data, ["schema"], ["as_of", "evidence_revision", "split", "workflow", "attempts", "tariffs", "economics",
                                "constraints", "synthetic", "measurements"])
     if data["schema"] != SCHEMA:
-        raise ValueError("Expected routepathopt-assessment/1")
+        raise ValueError("Expected routing-optimizer-assessment/1")
     if type(data.get("synthetic", False)) is not bool:
         raise ValueError("Invalid synthetic marker")
     pin = fingerprint(data)
@@ -269,7 +269,7 @@ def assess(profile, *, expected_run_id=None):
             else:
                 if not report["policy"]:
                     report["decision"]="selective" if report["recommendation"]["variable_stages"] else "fixed"
-                    report["policy"]=dict(schema="routepathopt-policy/"+selection["workflow"]["schema"][-1],
+                    report["policy"]=dict(schema="routing-optimizer-policy/"+selection["workflow"]["schema"][-1],
                                           status="proposed",stages=report["stages"],catalogue=report["catalogue"],
                                           routes=report["recommendation"]["mapping"],unknown_cohort="review",
                                           synthetic=report["synthetic"],projected=report["projected"])

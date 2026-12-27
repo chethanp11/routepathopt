@@ -4,7 +4,7 @@
 
 ## Report a sensitive issue
 
-Do not post an exploit, credentials, private data or customer examples in a public issue. Check the repository’s [Security tab](https://github.com/chethanp11/routepathopt/security). If **Report a vulnerability** is available, use it to contact the maintainers privately. Otherwise request a private reporting channel from the maintainer without disclosing the issue publicly.
+Do not post an exploit, credentials, private data or customer examples in a public issue. Check the repository’s [Security tab](https://github.com/chethanp11/routing-optimizer/security). If **Report a vulnerability** is available, use it to contact the maintainers privately. Otherwise request a private reporting channel from the maintainer without disclosing the issue publicly.
 
 Include the commit, Python version, affected command or module, likely impact and a minimal, sanitised reproduction. Report issues against the current main branch when possible. This repository makes no maintenance commitment for older snapshots.
 

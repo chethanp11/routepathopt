@@ -1,7 +1,7 @@
 import unittest
-from routepathopt.assessment import fingerprint
-from routepathopt.changes import changes
-from routepathopt.metering import BUCKETS
+from routing_optimizer.assessment import fingerprint
+from routing_optimizer.changes import changes
+from routing_optimizer.metering import BUCKETS
 
 
 def snap():

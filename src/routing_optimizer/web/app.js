@@ -42,7 +42,7 @@ function weights() {
   const total=groups.reduce((n,[,g])=>n+g.weight,0);
   by("mix").textContent=groups.map(([k,g])=>k+" "+(total? (100*g.weight/total).toFixed(1)+"%":"—")).join(" · ");
 }
-const userMode=()=>scenario?.schema==="routepathopt-assessment/1";
+const userMode=()=>scenario?.schema==="routing-optimizer-assessment/1";
 function render() {
   const user=userMode();
   by("mode").textContent=user
@@ -57,7 +57,7 @@ function render() {
     by("inputs").replaceChildren();
     sync();return;
   }
-  const stages=scenario.stages, graph=scenario.schema==="routepathopt/2";
+  const stages=scenario.stages, graph=scenario.schema==="routing-optimizer/2";
   by("steps").replaceChildren();
   stages.forEach((stage,i)=>{
     const li=node("li","",by("steps")),g=grid(li);
@@ -236,12 +236,12 @@ function start(samples){
   by("reset").onclick=()=>load("card_portfolio");
   by("parallel").onclick=()=>load("parallel");
   by("blank").onclick=()=>{
-    scenario={schema:"routepathopt-assessment/1",as_of:null,evidence_revision:null,split:null,
-      workflow:{schema:"routepathopt/1",volume:null,max_paths:null,models:{},stages:[],cohorts:{},costs:{}}};
+    scenario={schema:"routing-optimizer-assessment/1",as_of:null,evidence_revision:null,split:null,
+      workflow:{schema:"routing-optimizer/1",volume:null,max_paths:null,models:{},stages:[],cohorts:{},costs:{}}};
     render();
   };
   by("graph").onclick=()=>{
-    scenario.schema="routepathopt/2";
+    scenario.schema="routing-optimizer/2";
     scenario.stages.forEach((s,i)=>{s.type="model";s.after=i?[scenario.stages[i-1].id]:[];});
     render();
   };
@@ -250,7 +250,7 @@ function start(samples){
     let n=stages.length+1;
     while(stages.some(s=>s.id==="stage"+n))n++;
     const s={id:"stage"+n,models:Object.keys(scenario.models)};
-    if(scenario.schema==="routepathopt/2")Object.assign(s,{type:"model",after:stages.length?[stages.at(-1).id]:[]});
+    if(scenario.schema==="routing-optimizer/2")Object.assign(s,{type:"model",after:stages.length?[stages.at(-1).id]:[]});
     stages.push(s);render();by("steps").lastChild.querySelector("input").focus();
   };
   by("file").onchange=async e=>{

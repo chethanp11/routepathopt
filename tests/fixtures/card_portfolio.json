@@ -1,5 +1,5 @@
 {
-  "schema": "routepathopt-report/1",
+  "schema": "routing-optimizer-report/1",
   "evidence": "synthetic",
   "monthly_requests": 10000,
   "stages": [
@@ -29,7 +29,7 @@
   },
   "max_paths": 2,
   "policy": {
-    "schema": "routepathopt-policy/1",
+    "schema": "routing-optimizer-policy/1",
     "status": "proposed",
     "stages": [
       "plan",

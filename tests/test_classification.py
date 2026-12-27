@@ -1,5 +1,5 @@
 import unittest
-from routepathopt.classification import classify
+from routing_optimizer.classification import classify
 
 
 def case(i=1):

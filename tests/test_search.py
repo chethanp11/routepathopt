@@ -2,8 +2,8 @@ import json
 from pathlib import Path
 import unittest
 
-from routepathopt import optimise
-from routepathopt.search import benchmark
+from routing_optimizer import optimise
+from routing_optimizer.search import benchmark
 
 
 class Search(unittest.TestCase):
@@ -56,7 +56,7 @@ class Search(unittest.TestCase):
         self.assertFalse(r["caps"][0]["feasible"])
 
     def test_independent_oracle(self):
-        from routepathopt.search import compare_suite
+        from routing_optimizer.search import compare_suite
         import random, copy
         gen=random.Random(11)
         cases=[]

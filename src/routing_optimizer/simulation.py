@@ -216,9 +216,9 @@ def _evaluate(group, stages, models, plan=None, width=None, prices=None):
 
 def simulate(config, *, width=None, prices=None):
     fields(config, ["schema", "volume", "models", "stages", "cohorts", "costs"], ["max_paths", "path_basis"])
-    if config["schema"] not in ("routepathopt/1", "routepathopt/2"):
+    if config["schema"] not in ("routing-optimizer/1", "routing-optimizer/2"):
         raise ValueError("Unknown scenario schema")
-    if "path_basis" in config and (config["schema"] != "routepathopt/2" or
+    if "path_basis" in config and (config["schema"] != "routing-optimizer/2" or
                                    config["path_basis"] not in ("routing", "execution")):
         raise ValueError("Use routing or execution path_basis on graph scenarios only")
     positive(config["volume"])
@@ -236,7 +236,7 @@ def simulate(config, *, width=None, prices=None):
     if not isinstance(config["stages"], list) or not 1 <= len(config["stages"]) <= 32:
         raise ValueError("Provide 1–32 ordered stages")
     plans = {}
-    if config["schema"] == "routepathopt/2":
+    if config["schema"] == "routing-optimizer/2":
         from .graph import compile_graph
         stages, plans = compile_graph(config, models)
     else:

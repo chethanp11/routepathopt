@@ -3,7 +3,7 @@ requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "routepathopt"
+name = "routing-optimizer"
 version = "0.1.0"
 description = "Compare model assignments, quality and cost across agent workflow stages offline"
 requires-python = ">=3.10"
@@ -16,17 +16,17 @@ classifiers = ["Programming Language :: Python :: 3"]
 studio = ["playwright>=1.45"]
 
 [project.urls]
-Repository = "https://github.com/chethanp11/routepathopt"
-Documentation = "https://github.com/chethanp11/routepathopt#documentation"
-Homepage = "https://chethan-space.vercel.app/projects/routepathopt"
-Issues = "https://github.com/chethanp11/routepathopt/issues"
-Changelog = "https://github.com/chethanp11/routepathopt/blob/main/CHANGELOG.md"
+Repository = "https://github.com/chethanp11/routing-optimizer"
+Documentation = "https://github.com/chethanp11/routing-optimizer#documentation"
+Homepage = "https://chethan-space.vercel.app/projects/model-routing-toolkit"
+Issues = "https://github.com/chethanp11/routing-optimizer/issues"
+Changelog = "https://github.com/chethanp11/routing-optimizer/blob/main/CHANGELOG.md"
 
 [project.scripts]
-routepathopt = "routepathopt.__main__:main"
+routing-optimizer = "routing_optimizer.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-routepathopt = ["samples/*.json", "fixtures/*.json", "web/*"]
+routing_optimizer = ["samples/*.json", "fixtures/*.json", "web/*"]

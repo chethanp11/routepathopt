@@ -1,6 +1,6 @@
 import unittest
 
-from routepathopt.partitions import split
+from routing_optimizer.partitions import split
 
 
 def records():

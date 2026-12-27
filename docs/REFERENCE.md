@@ -30,7 +30,7 @@ The [visual walkthrough](VISUALS.md) connects these fields to the example output
 ### Assess a profile
 
 ```sh
-routepathopt assess --config docs/assessment.json
+routing-optimizer assess --config docs/assessment.json
 ```
 
 The [sample profile](assessment.json) has two model aliases and four stages. Replace all example evidence before assessing a real workflow. Pass `--expected-run-id ID` to reject changed inputs on a rerun. Use `--output FILE` to save a fresh JSON report instead of printing it.
@@ -38,9 +38,9 @@ The [sample profile](assessment.json) has two model aliases and four stages. Rep
 ### Simulate or optimise
 
 ```sh
-routepathopt simulate --config examples/card_portfolio.json
-routepathopt optimise --config examples/card_portfolio.json --volume 3333 --compare 3334
-routepathopt optimise --config examples/parallel.json
+routing-optimizer simulate --config examples/card_portfolio.json
+routing-optimizer optimise --config examples/card_portfolio.json --volume 3333 --compare 3334
+routing-optimizer optimise --config examples/parallel.json
 ```
 
 | Option | Meaning |
@@ -57,22 +57,22 @@ routepathopt optimise --config examples/parallel.json
 ### Use built-in cases
 
 ```sh
-routepathopt example card_portfolio case.json
-routepathopt optimise --config case.json
-routepathopt benchmark
-routepathopt benchmark --scenario counterexample
+routing-optimizer example card_portfolio case.json
+routing-optimizer optimise --config case.json
+routing-optimizer benchmark
+routing-optimizer benchmark --scenario counterexample
 ```
 
-The example destination must be new. Use `routepathopt example --help` for installed names. Benchmark scenarios are `base`, `handoff` and `counterexample`. Set `--max-usd`, `--max-calls`, `--volume` and `--upkeep-usd` to explore the recorded benchmark. These demonstration budgets cannot authorise external spending. Benchmark output requires a fresh path.
+The example destination must be new. Use `routing-optimizer example --help` for installed names. Benchmark scenarios are `base`, `handoff` and `counterexample`. Set `--max-usd`, `--max-calls`, `--volume` and `--upkeep-usd` to explore the recorded benchmark. These demonstration budgets cannot authorise external spending. Benchmark output requires a fresh path.
 
-For visual editing, install [Studio](CONFIGURATION.md#local-workflow-studio) and run `routepathopt studio` without additional arguments.
+For visual editing, install [Studio](CONFIGURATION.md#local-workflow-studio) and run `routing-optimizer studio` without additional arguments.
 
 ## Python API
 
 The package exports three entry points. Use a file path or dictionary with `assess`. Use `load_config` to parse scenario JSON before passing it to `optimise`.
 
 ```python
-from routepathopt import assess, load_config, optimise
+from routing_optimizer import assess, load_config, optimise
 
 selection = assess("docs/assessment.json")
 assert selection["validation"] == "selection_only"
@@ -102,7 +102,7 @@ For advanced workflows, follow the [profiling example](../scripts/check_selectio
 
 | Symptom | What to do |
 |---|---|
-| Command missing | Activate the environment used by pip or run `python -m routepathopt` with the same arguments. |
+| Command missing | Activate the environment used by pip or run `python -m routing_optimizer` with the same arguments. |
 | Exit 2 with JSON | Inspect the reason, input gaps and constraints. An assessment can validly withhold a proposal. A benchmark may be incomplete. |
 | Exit 2 with stderr | Check schema, paths and flags. Policy export may also fail after a report was written. Use a fresh directory. |
 | No saving despite a cheaper path | Inspect quality failures and paired uncertainty, then verify all cost fields. |

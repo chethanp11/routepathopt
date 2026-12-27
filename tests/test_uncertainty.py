@@ -1,5 +1,5 @@
 import unittest
-from routepathopt.uncertainty import paired_review
+from routing_optimizer.uncertainty import paired_review
 
 
 def cases(n):

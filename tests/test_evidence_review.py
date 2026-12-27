@@ -2,7 +2,7 @@ from pathlib import Path
 import runpy
 import unittest
 
-from routepathopt import assess
+from routing_optimizer import assess
 from test_economics import setup
 from test_trial import batch, Fake, run_fake
 
@@ -24,7 +24,7 @@ class Review(unittest.TestCase):
         self.assertIsNone(example["sensitivity"](replay["pairs"],0,.5)["saving_after_upkeep_usd"])
 
     def test_demo_separation(self):
-        blank = assess(dict(schema="routepathopt-assessment/1"))
+        blank = assess(dict(schema="routing-optimizer-assessment/1"))
         self.assertFalse(blank["catalogue"])
         profile = setup()
         def result():

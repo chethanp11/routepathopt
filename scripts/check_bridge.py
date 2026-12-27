@@ -1,7 +1,7 @@
 """Run with both wheels installed. All example rates and counts are synthetic."""
 from copy import deepcopy
-from routepathopt.bridge import reconcile
-from routepathopt.resolver import digest
+from routing_optimizer.bridge import reconcile
+from routing_optimizer.resolver import digest
 
 
 def sample():
@@ -28,8 +28,8 @@ def sample():
 
 
 if __name__ == "__main__":
-    from routecostcheck.policy import validate_policy
-    from routecostcheck.economics import estimate_inference_cost
+    from routing_decider.policy import validate_policy
+    from routing_decider.economics import estimate_inference_cost
 
     p, l, s = sample()
     for price in (1, 3):

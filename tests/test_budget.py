@@ -3,8 +3,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from threading import Event
 
-from routepathopt.budget import Budget, BudgetStop, measure
-from routepathopt.evidence import Request, fake
+from routing_optimizer.budget import Budget, BudgetStop, measure
+from routing_optimizer.evidence import Request, fake
 
 REQ = Request("case", "analyse", "Small", "v1", "input")
 PRICES = {("model", "Small", "v1"): 100, ("tool", "grade", "v1"): 100}

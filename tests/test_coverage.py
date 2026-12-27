@@ -1,5 +1,5 @@
 import unittest
-from routepathopt.coverage import coverage
+from routing_optimizer.coverage import coverage
 from test_history import record, ingest
 
 

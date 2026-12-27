@@ -1,7 +1,7 @@
 import runpy
 import unittest
 from copy import deepcopy
-from routepathopt.release import Release
+from routing_optimizer.release import Release
 
 demo = runpy.run_path("scripts/check_lifecycle.py")
 step = demo["step"]

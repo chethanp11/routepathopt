@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import patch
-from routepathopt.resolver import Resolver,digest
+from routing_optimizer.resolver import Resolver,digest
 
 
 def policy():
@@ -26,7 +26,7 @@ class Local(unittest.TestCase):
             self.assertEqual([x["model"] for x in resolve(p)["assignments"]],["A","B"])
         for edit in ({"trusted_digest":"bad"},{"version":"v2"},{"input_pin":"other"},{"approval":None}):
             self.assertEqual(resolve(p,**edit)["assignments"],[])
-        p["schema"]="routepathopt-policy/1"
+        p["schema"]="routing-optimizer-policy/1"
         self.assertEqual(resolve(p)["status"],"review")
 
     def test_price_and_mutation(self):

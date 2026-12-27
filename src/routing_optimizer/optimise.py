@@ -105,7 +105,7 @@ def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
     stages, rates, shares, groups, audit = simulate(config, width=width if bounded else None, prices=_prices)
     volume = config["volume"] if volume is None else positive(volume)
     limit = config.get("max_paths", len(groups))
-    basis = config.get("path_basis", "routing") if config["schema"] == "routepathopt/2" else None
+    basis = config.get("path_basis", "routing") if config["schema"] == "routing-optimizer/2" else None
     best = {}
     audit["feasible_policies"] = 0
     audit.update(evaluated_policies=0, mode=mode, excluded={}, relaxations=[])
@@ -188,11 +188,11 @@ def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
                 dict(status="infeasible", reasons=["constraints"]))
 
     families = ("single", "fixed", "routed")
-    result = {"schema": "routepathopt-report/1", "evidence": "synthetic",
+    result = {"schema": "routing-optimizer-report/1", "evidence": "synthetic",
               "monthly_requests": volume, "stages": list(stages), "search": audit,
               "max_paths": limit, "policy": None}
-    if config["schema"] == "routepathopt/2":
-        result["schema"] = "routepathopt-report/2"
+    if config["schema"] == "routing-optimizer/2":
+        result["schema"] = "routing-optimizer-report/2"
         result["path_basis"] = basis
     result["frontier"], result["caps"] = pareto(best,limit,groups,describe)
     result["baselines"] = {k: describe(best.get(k), groups) for k in families}
@@ -236,7 +236,7 @@ def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
                                for i in range(1, len(groups)+1) if ("size", i) in best},
                 stage_analysis=analysis,
                 break_even=crossover(best.get("fixed"), best.get("routed")),
-                policy={"schema": "routepathopt-policy/"+config["schema"][-1], "status": "proposed",
+                policy={"schema": "routing-optimizer-policy/"+config["schema"][-1], "status": "proposed",
                         "stages": list(stages), "routes": chosen["mapping"],
                         "unknown_cohort": "review"})
     # An arithmetic winner is still only a shortlist. Preserve costs for diagnosis.

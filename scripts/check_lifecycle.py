@@ -25,9 +25,9 @@ def policy(report, side):
 
 
 def inputs():
-    from routepathopt.reassessment import reassess
-    from routepathopt.resolver import digest
-    from routepathopt.comparison import freeze_comparison
+    from routing_optimizer.reassessment import reassess
+    from routing_optimizer.resolver import digest
+    from routing_optimizer.comparison import freeze_comparison
     profile, t = example(), terms()
     report = reassess(profile,t)
     previous = policy(report,"incumbent")
@@ -57,7 +57,7 @@ def step(r,state,now,**override):
 
 
 def approved(data):
-    from routepathopt.release import Release
+    from routing_optimizer.release import Release
     r = Release(**data)
     step(r,"reviewed",20)
     step(r,"approved",30)
@@ -65,7 +65,7 @@ def approved(data):
 
 
 def trial(data):
-    from routepathopt.sandbox import Trial
+    from routing_optimizer.sandbox import Trial
     r = approved(data)
     if not r.replay(now=35,pin=r.pin)["passed"]:
         raise ValueError("Trial blocked by evidence or missing limits")
@@ -98,11 +98,11 @@ def exercise():
     import json
     import tempfile
     from copy import deepcopy
-    from routepathopt import assess
-    from routepathopt.reassessment import write_review, reassess
-    from routepathopt.resolver import digest
-    from routepathopt.overhead import benchmark_lookup
-    from routepathopt.release import Release
+    from routing_optimizer import assess
+    from routing_optimizer.reassessment import write_review, reassess
+    from routing_optimizer.resolver import digest
+    from routing_optimizer.overhead import benchmark_lookup
+    from routing_optimizer.release import Release
 
     data = inputs()
     p,t = data["profile"],data["terms"]

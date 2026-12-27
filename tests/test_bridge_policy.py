@@ -1,7 +1,7 @@
 import runpy
 import unittest
-from routepathopt.bridge import reconcile
-from routepathopt.resolver import digest
+from routing_optimizer.bridge import reconcile
+from routing_optimizer.resolver import digest
 
 sample = runpy.run_path("scripts/check_bridge.py")["sample"]
 

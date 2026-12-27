@@ -4,7 +4,7 @@
 <g font-family="DejaVu Sans, Arial, sans-serif">
 <rect x="0" y="0" width="960" height="406" rx="20" fill="#0e1c32"/>
 <rect x="36" y="32" width="10" height="20" rx="4" fill="#90c6ff"/>
-<text x="59" y="49" text-anchor="start" font-size="17" fill="#90c6ff" font-weight="700">ROUTEPATHOPT   /   SAMPLE DATA</text>
+<text x="59" y="49" text-anchor="start" font-size="17" fill="#90c6ff" font-weight="700">ROUTING OPTIMIZER   /   SAMPLE DATA</text>
 <text x="36" y="101" text-anchor="start" font-size="32" fill="white" font-weight="700">Only the analysis model changes</text>
 <text x="342" y="154" text-anchor="middle" font-size="18" fill="#c2d4eb" font-weight="700">01   PLAN</text>
 <text x="574" y="154" text-anchor="middle" font-size="18" fill="#90c6ff" font-weight="700">02   ANALYSE</text>

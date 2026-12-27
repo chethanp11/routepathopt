@@ -3,7 +3,7 @@ import io
 import json
 import unittest
 
-from routepathopt.history import import_traces, IDS
+from routing_optimizer.history import import_traces, IDS
 
 
 def record(**changes):

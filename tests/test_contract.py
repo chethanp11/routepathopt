@@ -5,11 +5,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from routepathopt import load_config, optimise
+from routing_optimizer import load_config, optimise
 
 
 def cli(*args):
-    return subprocess.run([sys.executable, "-m", "routepathopt", *args],
+    return subprocess.run([sys.executable, "-m", "routing_optimizer", *args],
                           text=True, capture_output=True)
 
 
@@ -42,7 +42,7 @@ class Examples(unittest.TestCase):
 
     def test_invalid(self):
         with tempfile.TemporaryDirectory() as d:
-            for data in ('{"schema":"routepathopt/999"}', '{'):
+            for data in ('{"schema":"routing-optimizer/999"}', '{'):
                 p = Path(d)/"input.json"
                 p.write_text(data)
                 error = cli("optimise", "--config", p)

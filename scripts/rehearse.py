@@ -1,4 +1,4 @@
-"""Local distribution rehearsal. Supply a separately built RouteCostCheck wheel."""
+"""Local distribution rehearsal. Supply a separately built Routing Decider wheel."""
 import email
 import json
 from pathlib import Path, PurePosixPath
@@ -21,20 +21,20 @@ with tempfile.TemporaryDirectory() as root:
         assert source.extractfile(notice).read() == licence
     subprocess.run([python,"-m","pip","wheel","--no-index","--no-cache-dir","--no-deps",
                     "--no-build-isolation","-w",root,str(archive)],check=True)
-    wheel, = out.glob("routepathopt*.whl")
+    wheel, = out.glob("routing_optimizer-*.whl")
     with zipfile.ZipFile(wheel) as z:
-        assert all(x.startswith(("routepathopt/", "routepathopt-")) for x in z.namelist())
+        assert all(x.startswith(("routing_optimizer/", "routing_optimizer-")) for x in z.namelist())
         assert not any(x.endswith((".env",".pyc",".key")) for x in z.namelist())
         meta, = [n for n in z.namelist() if n.endswith("/METADATA")]
         m = email.message_from_bytes(z.read(meta))
-        assert m["Name"] == "routepathopt" and m["Version"] in wheel.name
+        assert m["Name"] == "routing-optimizer" and m["Version"] in wheel.name
         assert m["Requires-Python"] == ">=3.10"
         assert {u.split(", ")[1] for u in m.get_all("Project-URL")} == {
-            "https://github.com/chethanp11/routepathopt",
-            "https://github.com/chethanp11/routepathopt#documentation",
-            "https://github.com/chethanp11/routepathopt/issues",
-            "https://github.com/chethanp11/routepathopt/blob/main/CHANGELOG.md",
-            "https://chethan-space.vercel.app/projects/routepathopt"}
+            "https://github.com/chethanp11/routing-optimizer",
+            "https://github.com/chethanp11/routing-optimizer#documentation",
+            "https://github.com/chethanp11/routing-optimizer/issues",
+            "https://github.com/chethanp11/routing-optimizer/blob/main/CHANGELOG.md",
+            "https://chethan-space.vercel.app/projects/model-routing-toolkit"}
         assert m["License-Expression"] == "MIT"
         assert m.get_all("License-File") == ["LICENSE"]
         assert z.read(str(PurePosixPath(meta).parent / "licenses" / "LICENSE")) == licence
@@ -50,16 +50,16 @@ with tempfile.TemporaryDirectory() as root:
 
     run("python","-m","pip","install","--no-index",str(companion),str(wheel))
     run("python","-m","pip","check")
-    assert "Recommendation: C" in run("routecostcheck", "--scenario", "default")
-    run("routepathopt","example","card_portfolio","case.json")
-    run("routepathopt","example","card_portfolio","case.json",code=2)
-    sim=json.loads(run("routepathopt","simulate","--config","case.json"))
+    assert "Recommendation: C" in run("routing-decider", "--scenario", "default")
+    run("routing-optimizer","example","card_portfolio","case.json")
+    run("routing-optimizer","example","card_portfolio","case.json",code=2)
+    sim=json.loads(run("routing-optimizer","simulate","--config","case.json"))
     assert sim["baselines"]["fixed"]["monthly_usd"]==900
-    report=json.loads(run("routepathopt","optimise","--config","case.json","--compare","2000"))
+    report=json.loads(run("routing-optimizer","optimise","--config","case.json","--compare","2000"))
     assert report["recommendation"]["monthly_usd"]==740
     assert report["comparison"]["recommendation"]["monthly_usd"]==180
-    run("routepathopt","example","no_coverage","fail.json")
-    run("routepathopt","optimise","--config","fail.json","--policy","bad.json",code=2)
+    run("routing-optimizer","example","no_coverage","fail.json")
+    run("routing-optimizer","optimise","--config","fail.json","--policy","bad.json",code=2)
     assert not (out/"bad.json").exists()
     print(run("python", str(Path("scripts/check_bridge.py").resolve())))
     print(run("python", str(Path("scripts/check_lifecycle.py").resolve())))

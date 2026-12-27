@@ -1,23 +1,27 @@
 # Changelog
 
+## Unreleased · Package rename
+
+Install `routing-optimizer` from this repository in a fresh environment. Use `routing-optimizer` in the terminal and `routing_optimizer` for Python imports. Update saved schema identifiers and regenerate paired evidence before comparing results. The [Toolkit](https://chethan-space.vercel.app/projects/model-routing-toolkit) provides matching example inputs.
+
 [Documentation](README.md#documentation) · [Delivery history](docs/BACKLOG.md) · [Package metadata](pyproject.toml)
 
 ## Unreleased
 
-- Add the [two-package decision cycle](README.md#which-package-should-i-use) and a [worked return from search to assessment](https://github.com/chethanp11/routecostcheck/blob/main/docs/HANDOFF.md#run-both-packages).
+- Add the [two-package decision cycle](README.md#which-package-should-i-use) and a [worked return from search to assessment](https://github.com/chethanp11/routing-decider/blob/main/docs/HANDOFF.md#run-both-packages).
 
 ### Documentation and distribution
 
 - Added the [visual guide](docs/VISUALS.md), stage and break-even charts and a worked example of checking a forecast against final-answer quality.
 - The clean-install check explicitly selects the companion's example scenario so a bare command never supplies financial inputs.
 
-- Adopted the [MIT License](LICENSE) for RoutePathOpt. Source and wheel checks verify the notice. Builds require setuptools 77.0.3 or newer.
+- Adopted the [MIT License](LICENSE) for Routing Optimizer. Source and wheel checks verify the notice. Builds require setuptools 77.0.3 or newer.
 - Added the [command and API reference](docs/REFERENCE.md), [contribution guide](CONTRIBUTING.md) and [security guidance](SECURITY.md). The test suite checks internal documentation links and runnable examples.
 
 ### Assessment and release rehearsal
 
 - #55–61 · Add paired net reassessment, independent sandbox review, replay, metered trials, rollback and a [clean-install exercise](docs/LIFECYCLE.md).
-- #72 · Reconcile versioned user policies and explicit monthly costs. Historical `from_cost_check` calls now require `legacy_example=True`. [Migration guidance](docs/CONFIGURATION.md#routecostcheck-bridge)
+- #72 · Reconcile versioned user policies and explicit monthly costs. Historical `from_routing_decider` calls now require `legacy_example=True`. [Migration guidance](docs/CONFIGURATION.md#routing-decider-bridge)
 
 - #74–77 · Profile stages by prefix, freeze an explicit incumbent, and gate validated savings on matched final-output scores. A drop in forecast acceptance against the best fixed design now withholds the proposal and returns gather_evidence.
 - #44, #45, #48 · Import sanitised local monitoring projections and compare declared traffic windows.

@@ -1,6 +1,6 @@
 from datetime import date
 import unittest
-from routepathopt.trial import trial
+from routing_optimizer.trial import trial
 
 
 def batch():

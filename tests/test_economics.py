@@ -1,8 +1,8 @@
 import unittest
 
-from routepathopt import assess
+from routing_optimizer import assess
 from test_metering import sample
-from routepathopt.benchmark import benchmark
+from routing_optimizer.benchmark import benchmark
 
 
 def setup():

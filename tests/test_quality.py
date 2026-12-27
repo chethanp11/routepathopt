@@ -5,9 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from routepathopt import assess
-from routepathopt.comparison import freeze_comparison,review
-from routepathopt.studio import calculate
+from routing_optimizer import assess
+from routing_optimizer.comparison import freeze_comparison,review
+from routing_optimizer.studio import calculate
 from test_comparison import spec,profile,Grader
 
 
@@ -74,7 +74,7 @@ class Quality(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             f=Path(tmp)/"p.json"
             f.write_text(json.dumps(p))
-            cli=subprocess.run([sys.executable,"-m","routepathopt","assess","--config",str(f)],
+            cli=subprocess.run([sys.executable,"-m","routing_optimizer","assess","--config",str(f)],
                                capture_output=True,text=True)
             self.assertEqual(json.loads(cli.stdout),r)
 

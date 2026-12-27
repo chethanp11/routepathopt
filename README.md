@@ -1,16 +1,16 @@
-# RoutePathOpt
+# Routing Optimizer
 
-**Routing Path Optimizer for agent workflows**
+**Compare model assignments for an existing AI workflow**
 
-[![Offline checks](https://github.com/chethanp11/routepathopt/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/chethanp11/routepathopt/actions/workflows/test.yml)
+[![Offline checks](https://github.com/chethanp11/routing-optimizer/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/chethanp11/routing-optimizer/actions/workflows/test.yml)
 [![Python 3.10 or newer](https://img.shields.io/badge/Python-3.10%2B-326994?logo=python&logoColor=white)](pyproject.toml)
 [![MIT licence](https://img.shields.io/badge/License-MIT-08766b)](LICENSE)
 [![Core runtime dependencies 0](https://img.shields.io/badge/Core_dependencies-0-475569)](pyproject.toml)
 [![Visual guide](https://img.shields.io/badge/Visual_guide-Explore-5346a5)](docs/VISUALS.md)
 
-Which stage needs a stronger model? RoutePathOpt searches the model assignments you allow, compares them with single-model and fixed workflows, and shows what each extra path costs per accepted answer.
+Which stage needs a stronger model? Routing Optimizer searches the model assignments you allow, compares them with single-model and fixed workflows, and shows what each extra path costs per accepted answer.
 
-[Quick start](#quick-start) · [All guides](#documentation) · [Diagrams](docs/VISUALS.md) · [Python and CLI](docs/REFERENCE.md) · [Interactive walkthrough](https://chethan-space.vercel.app/projects/routepathopt) · [Contribute](CONTRIBUTING.md)
+[Quick start](#quick-start) · [All guides](#documentation) · [Diagrams](docs/VISUALS.md) · [Python and CLI](docs/REFERENCE.md) · [Interactive walkthrough](https://chethan-space.vercel.app/projects/model-routing-toolkit) · [Contribute](CONTRIBUTING.md)
 
 ## One stage changes the decision
 
@@ -28,40 +28,39 @@ These figures come from the [synthetic card example](examples/card_portfolio.jso
 > [!IMPORTANT]
 > A cheaper forecast is a candidate for testing. Compare final outputs against your actual no-routing workflow on the same held-out cases. A proposal cannot activate a route or authorise spending.
 
-**Choose an example.** The [website](https://chethan-space.vercel.app/projects/routepathopt) and quick start use the same three-stage card workflow. The shared walkthrough below uses a separate two-stage assessment. The [quality test](#why-check-the-final-answer) has its own costs and cases.
+**Choose an example.** The [Toolkit](https://chethan-space.vercel.app/projects/model-routing-toolkit) has a separate download. This quick start uses a three-stage card workflow. The shared walkthrough below uses a separate two-stage assessment. The [quality test](#why-check-the-final-answer) has its own costs and cases.
 
 ## Which package should I use?
 
 | Your question | Start here | What to take forward |
 | --- | --- | --- |
-| Would routing pay for the extra work? | [RouteCostCheck](https://github.com/chethanp11/routecostcheck) | A fixed baseline, service limits and the saving needed to justify a change |
-| Which stage needs another model? | [RoutePathOpt](https://github.com/chethanp11/routepathopt) | A candidate assignment for each request group and the cost of keeping each stage fixed |
-| Does the candidate still earn its place? | [Return to RouteCostCheck](https://github.com/chethanp11/routecostcheck/blob/main/docs/HANDOFF.md#run-both-packages) | Repriced work, matched final answers and a decision to hold or consider a pilot |
+| Which model should handle each eligible stage? | [Routing Optimizer](https://github.com/chethanp11/routing-optimizer) | Compare permitted assignments at the required final quality against the current application and the best fixed alternative. |
+| Is the qualified plan worth implementing? | [Routing Decider](https://github.com/chethanp11/routing-decider) | Compare the execution benefit with implementation, evaluation and support costs over the remaining application life. |
 
 ```mermaid
 flowchart TD
-  A["RouteCostCheck · Establish the best fixed design"] --> B{"Worth exploring a change?"}
-  B -->|No| C["Keep the baseline"]
-  B -->|Yes| D["RoutePathOpt · Nominate a model for each stage"]
-  D --> E["RouteCostCheck · Reprice and compare the same cases"]
-  E --> F{"Quality holds and cost is justified?"}
-  F -->|No or uncertain| G["Hold and review the evidence"]
-  F -->|Yes| H["Consider a controlled pilot"]
+  A["Routing Optimizer · Compare eligible models"] --> B{"Final quality and service limits met?"}
+  B -->|No| C["Keep the current setup or gather evidence"]
+  B -->|Yes| D["Routing Decider · Assess the investment"]
+  D --> E{"Do savings cover the extra work?"}
+  E -->|Missing inputs| F["Complete the evidence"]
+  E -->|No| G["Retain the simpler plan"]
+  E -->|Yes| H["Consider a controlled pilot"]
 ```
 
-Use either package independently. [Run the two-package walkthrough](https://github.com/chethanp11/routecostcheck/blob/main/docs/HANDOFF.md#run-both-packages) to see how a one-point score loss changes a pilot recommendation to a hold. The search and the assessment price overlapping work. Never add their savings together.
+Use either package independently. [Run the two-package walkthrough](https://github.com/chethanp11/routing-decider/blob/main/docs/HANDOFF.md#run-both-packages) to see how a one-point score loss changes a pilot recommendation to a hold. The search and the assessment price overlapping work. Never add their savings together.
 
 ## Quick start
 
 Install from this repository with Python 3.10 or newer. The core package has no runtime dependencies. The examples run offline without API keys.
 
 ```sh
-git clone https://github.com/chethanp11/routepathopt.git
-cd routepathopt
+git clone https://github.com/chethanp11/routing-optimizer.git
+cd routing-optimizer
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install .
-routepathopt optimise --config examples/card_portfolio.json --compare 2000
+routing-optimizer optimise --config examples/card_portfolio.json --compare 2000
 ```
 
 On Windows, use `py -m venv .venv` and activate with `.venv\Scripts\Activate.ps1` in PowerShell. For the optional visual editor, follow the [Studio setup](docs/CONFIGURATION.md#local-workflow-studio).
@@ -71,7 +70,7 @@ On Windows, use `py -m venv .venv` and activate with `.venv\Scripts\Activate.ps1
 Run from the repository root after installation.
 
 ```python
-from routepathopt import load_config, optimise
+from routing_optimizer import load_config, optimise
 
 workflow = load_config("examples/card_portfolio.json")
 report = optimise(workflow)
@@ -117,7 +116,7 @@ A **path** assigns one model to each active model stage. A **policy** gives each
 
 ![Monthly saving versus fixed is negative $32 at 2,000 requests and positive $160 at 10,000. The first cheaper whole volume is 3,334.](docs/diagrams/break-even.svg)
 
-Try `routepathopt optimise --config examples/card_portfolio.json --volume 3333 --compare 3334`. The eligible routine group saves three cents a request. At an 80% share, each incoming request saves an average of $0.024 before upkeep. [Reproduce both sides of the threshold](docs/VISUALS.md#check-the-break-even-point).
+Try `routing-optimizer optimise --config examples/card_portfolio.json --volume 3333 --compare 3334`. The eligible routine group saves three cents a request. At an 80% share, each incoming request saves an average of $0.024 before upkeep. [Reproduce both sides of the threshold](docs/VISUALS.md#check-the-break-even-point).
 
 ## Test the recommendation
 
@@ -125,8 +124,8 @@ Use these independent exercises to challenge different assumptions. Each has its
 
 | Question | Run from the checkout | What to look for |
 |---|---|---|
-| Can the team meet its deadline? | `routepathopt optimise --config examples/no_coverage.json` | Exit 2 and no policy when a required cohort fails |
-| Do two paths capture most of the saving? | `routepathopt benchmark --scenario counterexample` | The two-path limit captures only 80% in this case |
+| Can the team meet its deadline? | `routing-optimizer optimise --config examples/no_coverage.json` | Exit 2 and no policy when a required cohort fails |
+| Do two paths capture most of the saving? | `routing-optimizer benchmark --scenario counterexample` | The two-path limit captures only 80% in this case |
 | Can routing mistakes reverse the result? | `python scripts/review_evidence.py` | Six misclassified investigations change the decision |
 | Does output quality hold up? | `python scripts/check_selection.py` | A one-point score drop removes the $66 monthly saving from the recommendation |
 | Can we reverse a change? | `python scripts/check_lifecycle.py` | Independent approval, a capped trial and two rollback exercises |
@@ -149,7 +148,7 @@ Run `python scripts/check_selection.py`. The second result names `standard.score
 3. **Compare like for like.** Freeze the incumbent and candidate before scoring held-out cases. Inspect quality, critical errors, coverage and latency for each group. Keep missing costs unknown and check `comparison.validated_savings_usd`.
 4. **Decide whether to change.** Include migration and testing effort. [Reassess and rehearse](docs/LIFECYCLE.md) before considering any external rollout.
 
-[RouteCostCheck](https://github.com/chethanp11/routecostcheck) helps decide whether routing warrants a pilot. RoutePathOpt evaluates the specific stage assignments. Follow the [companion exchange](https://github.com/chethanp11/routecostcheck/blob/main/docs/HANDOFF.md) to return a candidate for a matched pilot. The [cost bridge](docs/LIFECYCLE.md#cost-bridge) reconciles compatible inputs across the two packages. [Read the economics article](https://chethan-space.vercel.app/insights/when-is-a-second-model-worth-it).
+[Routing Decider](https://github.com/chethanp11/routing-decider) helps decide whether routing warrants a pilot. Routing Optimizer evaluates the specific stage assignments. Follow the [companion exchange](https://github.com/chethanp11/routing-decider/blob/main/docs/HANDOFF.md) to return a candidate for a matched pilot. The [cost bridge](docs/LIFECYCLE.md#cost-bridge) reconciles compatible inputs across the two packages. [Read the economics article](https://chethan-space.vercel.app/insights/when-is-a-second-model-worth-it).
 
 ## Documentation
 
@@ -179,11 +178,11 @@ Run `python scripts/check_selection.py`. The second result names `standard.score
 
 ## Contributing
 
-[Open an issue](https://github.com/chethanp11/routepathopt/issues) with a minimal synthetic example or follow the [contribution guide](CONTRIBUTING.md). Keep prompts, customer data, private traces and credentials out of public reports. See [security guidance](SECURITY.md) for sensitive concerns.
+[Open an issue](https://github.com/chethanp11/routing-optimizer/issues) with a minimal synthetic example or follow the [contribution guide](CONTRIBUTING.md). Keep prompts, customer data, private traces and credentials out of public reports. See [security guidance](SECURITY.md) for sensitive concerns.
 
 ## Licence and ecosystem
 
-**RoutePathOpt is open source under the [MIT License](LICENSE).** Include the copyright and permission notice when redistributing the software or substantial portions. The [package metadata](pyproject.toml) identifies the licence as `MIT`.
+**Routing Optimizer is open source under the [MIT License](LICENSE).** Include the copyright and permission notice when redistributing the software or substantial portions. The [package metadata](pyproject.toml) identifies the licence as `MIT`.
 
 | Component | Role | Upstream terms |
 | --- | --- | --- |

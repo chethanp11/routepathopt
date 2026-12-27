@@ -1,8 +1,8 @@
 import unittest
 
-from routepathopt import assess
+from routing_optimizer import assess
 from test_profiling import sample,recorded,plan
-from routepathopt.profiling import collect
+from routing_optimizer.profiling import collect
 
 
 class Measured(unittest.TestCase):
@@ -33,7 +33,7 @@ class Measured(unittest.TestCase):
     def test_parallel_retry(self):
         p=sample()
         w=p["workflow"]
-        w["schema"]="routepathopt/2"
+        w["schema"]="routing-optimizer/2"
         for s in w["stages"]: s.update(type="model",after=[])
         w["stages"][0]["replan"]=dict(limit=1,failures={"routine":1})
         w["stages"].append(dict(id="tool",type="tool",after=[],usd=.01,ms=14))

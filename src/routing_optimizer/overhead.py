@@ -39,7 +39,7 @@ def benchmark_lookup(policy, trust, requests, *, repeats, fixed, faults, target_
     if target_ms is not None:
         number(target_ms)
     try:
-        package=version("routepathopt")
+        package=version("routing-optimizer")
     except PackageNotFoundError:
         package="source"
     start=clock()

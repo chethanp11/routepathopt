@@ -2,8 +2,8 @@
 from .simulation import fields, number, positive, _outcome
 
 
-def from_cost_check(report, *, outcomes, limits, durations, amortise=False, legacy_example=False):
-    """Translate B/C in a flat, one-pair RouteCostCheck portfolio assessment."""
+def from_routing_decider(report, *, outcomes, limits, durations, amortise=False, legacy_example=False):
+    """Translate B/C in a flat, one-pair Routing Decider portfolio assessment."""
     if legacy_example is not True:
         raise ValueError("Example only. Use reconcile for a supplied policy.")
     try:
@@ -35,7 +35,7 @@ def from_cost_check(report, *, outcomes, limits, durations, amortise=False, lega
         fee = x["upkeep"] + x["releases"]*x["retest"]*(1-x["automation"]/100)
         if amortise:
             fee += x["buildHours"]*x["hourly"]/positive(x["months"])
-        return {"schema": "routepathopt/1", "volume": positive(x["volume"]),
+        return {"schema": "routing-optimizer/1", "volume": positive(x["volume"]),
                 "models": models, "cohorts": cohorts,
                 "stages": [{"id": "plan", "models": ["Capable"]},
                            {"id": "draft", "models": ["Small", "Medium"]}],
@@ -46,7 +46,7 @@ def from_cost_check(report, *, outcomes, limits, durations, amortise=False, lega
 
 
 def reconcile(policy, ledger, *, scope):
-    """Reconcile a named RouteCostCheck policy to a monthly request ledger."""
+    """Reconcile a named Routing Decider policy to a monthly request ledger."""
     from copy import deepcopy
     from .metering import day, label
     from .resolver import digest

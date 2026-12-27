@@ -8,7 +8,7 @@ from . import load_config, optimise
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="routepathopt", description=__doc__,
+    parser = argparse.ArgumentParser(prog="routing-optimizer", description=__doc__,
         epilog="Use assess --config PROFILE for your data or benchmark for the synthetic card example.")
     if sys.argv[1:2] == ["assess"]:
         from . import assess

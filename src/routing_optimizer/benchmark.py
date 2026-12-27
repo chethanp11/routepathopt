@@ -42,7 +42,7 @@ def _selection(rows, observed, ids, weights, volume, upkeep):
                               default=overrides[0]["outcome"],
                               limits=dict(min_acceptance=1, min_coverage=1,
                                           max_critical_error=0, max_ms=MAX_MS))
-    return dict(schema="routepathopt/1", volume=volume, cohorts=cohorts,
+    return dict(schema="routing-optimizer/1", volume=volume, cohorts=cohorts,
                 stages=[dict(id=k, models=v) for k, v in zip(STAGES, POOLS)],
                 models={m: dict(usd=cost / 1e6, ms=ms) for m, (cost, ms) in RATES.items()},
                 costs=dict(extra_path=upkeep, extra_assignment=0, extra_handoff=0,
@@ -156,7 +156,7 @@ def benchmark(scenario="base", *, micros=100_000_000, calls=10000, source=None,
 
 
 def main(args):
-    parser = argparse.ArgumentParser(prog="routepathopt benchmark", description="Synthetic card example only. Use assess for user profiles.")
+    parser = argparse.ArgumentParser(prog="routing-optimizer benchmark", description="Synthetic card example only. Use assess for user profiles.")
     parser.add_argument("--scenario", choices=["base", "handoff", "counterexample"], default="base")
     parser.add_argument("--max-usd", default="100")
     parser.add_argument("--max-calls", type=int, default=10000)

@@ -5,7 +5,7 @@
 ## Run the decision
 
 ```sh
-routepathopt optimise --config examples/card_portfolio.json --compare 2000
+routing-optimizer optimise --config examples/card_portfolio.json --compare 2000
 ```
 
 Compare `recommendation.mapping` to the table below. Then check `comparison.decision` for the lower volume. This example isolates the economics of routing. It uses synthetic model names and assumes every eligible response passes.

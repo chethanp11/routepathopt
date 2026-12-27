@@ -8,7 +8,7 @@ import tempfile
 import time
 
 from playwright.sync_api import sync_playwright
-from routepathopt.studio import setup
+from routing_optimizer.studio import setup
 
 with sync_playwright() as pw, tempfile.TemporaryDirectory() as out:
     browser=pw.chromium.launch(executable_path=os.getenv("CHROME"),args=["--disable-gpu"])
@@ -70,7 +70,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as out:
         assert p.locator("meter").count()==8
         print(width,28,flush=True)
         source=p.locator("#source").input_value()
-        for bad in ['{"a":1,"a":2}', '{"schema":"routepathopt/99"}','{"schema":"routepathopt-policy/1"}']:
+        for bad in ['{"a":1,"a":2}', '{"schema":"routing-optimizer/99"}','{"schema":"routing-optimizer-policy/1"}']:
             upload(bad)
             assert p.locator("#source").input_value()==source
         print(width,29,flush=True)
@@ -113,14 +113,14 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as out:
                 assert "latency" in p.locator("#results").text_content()
             actual=json.loads(save("report").read_text())
             scenario=save("export")
-            expected=subprocess.run([sys.executable,"-m","routepathopt","optimise","--config",scenario],
+            expected=subprocess.run([sys.executable,"-m","routing_optimizer","optimise","--config",scenario],
                                     text=True,capture_output=True)
             assert json.loads(scenario.read_text())==json.loads(f.read_text())
             assert actual==json.loads(expected.stdout)
             if actual["policy"]: assert json.loads(save("proposal").read_text())==actual["policy"]
             assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert not errors,errors
-        from routepathopt import assess
+        from routing_optimizer import assess
         f = Path("docs/assessment.json")
         upload(f.read_text())
         solve()

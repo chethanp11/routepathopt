@@ -5,12 +5,12 @@ import sys
 import tempfile
 import unittest
 
-from routepathopt.benchmark import benchmark
-from routepathopt.cards import fixture, grade
+from routing_optimizer.benchmark import benchmark
+from routing_optimizer.cards import fixture, grade
 
 
 def cli(*args):
-    return subprocess.run([sys.executable, "-m", "routepathopt", "benchmark", *args],
+    return subprocess.run([sys.executable, "-m", "routing_optimizer", "benchmark", *args],
                           capture_output=True, text=True)
 
 

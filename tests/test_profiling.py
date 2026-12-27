@@ -1,6 +1,6 @@
 from datetime import date
 import unittest
-from routepathopt.profiling import collect,profile_plan
+from routing_optimizer.profiling import collect,profile_plan
 from test_assessment import profile
 from test_trial import batch
 

@@ -1,5 +1,5 @@
 import unittest
-from routepathopt.resolver import Resolver
+from routing_optimizer.resolver import Resolver
 from test_resolver import policy,trust
 
 

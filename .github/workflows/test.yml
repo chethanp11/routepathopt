@@ -17,10 +17,10 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install .
       - run: python -m unittest discover -s tests -v
-      - run: routepathopt optimise --config examples/card_portfolio.json --compare 2000 --output report.json --policy proposal.json
+      - run: routing-optimizer optimise --config examples/card_portfolio.json --compare 2000 --output report.json --policy proposal.json
       - uses: actions/checkout@v4
         with:
-          repository: chethanp11/routecostcheck
+          repository: chethanp11/routing-decider
           ref: 75a3336d49f22b23285eb038901d35cdccc1b1fd
           persist-credentials: false
           path: companion
@@ -28,11 +28,11 @@ jobs:
         run: |
           python -m pip install 'setuptools>=77.0.3' wheel
           python -m pip wheel ./companion --no-deps -w "$RUNNER_TEMP"
-          python scripts/rehearse.py "$RUNNER_TEMP"/routecostcheck-*.whl
+          python scripts/rehearse.py "$RUNNER_TEMP"/routing_decider-*.whl
       - name: Check registry listing without reserving a name
         if: github.event_name == 'push' && matrix.python == '3.12'
         run: |
-          status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 https://pypi.org/pypi/routepathopt/json || true)
+          status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 https://pypi.org/pypi/routing-optimizer/json || true)
           echo "PyPI project lookup HTTP $status. MIT notice verified. Confirm name rights before publishing." >> "$GITHUB_STEP_SUMMARY"
       - name: Offline browser parity with Playwright Chromium
         if: matrix.python == '3.12'

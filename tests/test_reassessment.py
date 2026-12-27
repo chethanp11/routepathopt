@@ -1,6 +1,6 @@
 import runpy
 import unittest
-from routepathopt.reassessment import reassess
+from routing_optimizer.reassessment import reassess
 
 demo = runpy.run_path("scripts/check_lifecycle.py")
 

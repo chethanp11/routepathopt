@@ -3,7 +3,7 @@ import sys
 import unittest
 from dataclasses import replace
 
-from routepathopt.evidence import Request, evaluate, fake
+from routing_optimizer.evidence import Request, evaluate, fake
 
 
 class Contract(unittest.TestCase):
@@ -51,16 +51,16 @@ def deny(event, args):
     if event.startswith('socket.'):
         raise AssertionError('unexpected network operation')
 sys.addaudithook(deny)
-from routepathopt import load_config, optimise
-from routepathopt.evidence import Request, evaluate, fake
+from routing_optimizer import load_config, optimise
+from routing_optimizer.evidence import Request, evaluate, fake
 assert evaluate([Request('a','b','c','v1','d')], fake()).status == 'ok'
 from pathlib import Path
 for p in Path('examples').glob('*.json'):
     optimise(load_config(p))
 """
         # No third-party modules on the import path, including in installed CI.
-        import routepathopt
+        import routing_optimizer
         from pathlib import Path
-        root = str(Path(routepathopt.__file__).resolve().parents[1])
+        root = str(Path(routing_optimizer.__file__).resolve().parents[1])
         subprocess.run([sys.executable, "-I", "-S", "-c",
                         f"import sys\nsys.path.insert(0,{root!r})\n" + code], check=True)

@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from routepathopt import assess
+from routing_optimizer import assess
 
 
 def profile():
@@ -11,7 +11,7 @@ def profile():
     w["max_paths"] = 2
     for i, model in enumerate(w["models"].values()):
         model.update(provider="lab", deployment=f"lab/team.v1:model-{i}", revision="rev1")
-    return dict(schema="routepathopt-assessment/1", as_of="2026-12-27",
+    return dict(schema="routing-optimizer-assessment/1", as_of="2026-12-27",
                 evidence_revision="data-v1", split="selection", workflow=w)
 
 

@@ -14,15 +14,15 @@
 Start with an empty profile if you have no measurements yet.
 
 ```python
-from routepathopt import assess
+from routing_optimizer import assess
 
-report = assess({"schema": "routepathopt-assessment/1"})
+report = assess({"schema": "routing-optimizer-assessment/1"})
 assert report["decision"] == "incomplete"
 assert "models" in report["missing"]
 assert report["policy"] is None
 ```
 
-Use `from routepathopt import assess` then `report = assess(profile)`. Pass a JSON path or a dictionary. Keep raw calls, prompts, personal data and credentials outside the profile. Reports contain opaque IDs and commercial figures. Keep them private.
+Use `from routing_optimizer import assess` then `report = assess(profile)`. Pass a JSON path or a dictionary. Keep raw calls, prompts, personal data and credentials outside the profile. Reports contain opaque IDs and commercial figures. Keep them private.
 
 ```mermaid
 flowchart TD
@@ -41,7 +41,7 @@ flowchart TD
 
 ## Profile version 1
 
-Set `schema` to `routepathopt-assessment/1`. Supply `as_of` (ISO date), `evidence_revision` (opaque dataset ID), `split` (selection or held_out) and `workflow`. Each profile covers one split. Use only selection observations to choose paths. Put validation data in a separate held_out profile. It returns evidence without selecting a policy.
+Set `schema` to `routing-optimizer-assessment/1`. Supply `as_of` (ISO date), `evidence_revision` (opaque dataset ID), `split` (selection or held_out) and `workflow`. Each profile covers one split. Use only selection observations to choose paths. Put validation data in a separate held_out profile. It returns evidence without selecting a policy.
 
 To migrate a [scenario](CONFIGURATION.md), keep its entire v1 or v2 object under workflow. Confirm your own volume, weights, eligibility, outcomes, deadlines, cost components and explicit max_paths. Every model key including reserves needs provider, deployment and revision alongside `usd` per call and `ms` for flat pricing. When using [prefix measurements](PROFILING.md#search-measured-paths), omit these flat values. Use short keys in stages and paths. Real display IDs such as `tenant/deploy.v2:west` belong in deployment. No built-in catalogue applies. Legacy optimise and replay remain available separately.
 
@@ -112,8 +112,8 @@ Experiment evidence stays separate. Supply one line per shared human grading cha
 ## Run and verify
 
 ```sh
-routepathopt assess --config docs/assessment.json
-routepathopt assess --config my-profile.json --output new-report.json
+routing-optimizer assess --config docs/assessment.json
+routing-optimizer assess --config my-profile.json --output new-report.json
 ```
 
 The [four-stage illustration](assessment.json) sets synthetic to true. For a real run, start from a blank Studio profile and use your own data. The optional constraints object accepts max_variable and max_upkeep (USD/month). Omitted optional caps are unbounded, explicit nulls block selection. The search target is cost per accepted answer. There is no assumed savings target. Supply aggregate grades per cohort and complete path through default and overrides. Declare measured only for actual observations, never for untested alternatives. Do not mix held-out observations into selection. Each sample or grade belongs to the declared profile split.

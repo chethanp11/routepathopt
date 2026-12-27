@@ -1,6 +1,6 @@
-# Contributing to RoutePathOpt
+# Contributing to Routing Optimizer
 
-[Documentation](README.md#documentation) · [Issues](https://github.com/chethanp11/routepathopt/issues) · [Security](SECURITY.md)
+[Documentation](README.md#documentation) · [Issues](https://github.com/chethanp11/routing-optimizer/issues) · [Security](SECURITY.md)
 
 ## Before you start
 

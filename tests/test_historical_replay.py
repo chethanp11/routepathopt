@@ -2,8 +2,8 @@ from copy import deepcopy
 import unittest
 from unittest.mock import patch
 
-from routepathopt.assessment import fingerprint
-from routepathopt.historical_replay import matched_replay
+from routing_optimizer.assessment import fingerprint
+from routing_optimizer.historical_replay import matched_replay
 from test_history import ingest, record
 from test_coverage import alt
 

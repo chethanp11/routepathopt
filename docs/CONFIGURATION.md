@@ -6,15 +6,15 @@
 
 | File | Command | Start with |
 |---|---|---|
-| Ordered sequence, `routepathopt/1` | `simulate` or `optimise` | [Card portfolio](../examples/card_portfolio.json) |
-| Dependency graph, `routepathopt/2` | `simulate` or `optimise` | [Parallel checks](../examples/parallel.json) |
-| Evidence profile, `routepathopt-assessment/1` | `assess` | [Assessment guide](ASSESSMENT.md) and [JSON example](assessment.json) |
+| Ordered sequence, `routing-optimizer/1` | `simulate` or `optimise` | [Card portfolio](../examples/card_portfolio.json) |
+| Dependency graph, `routing-optimizer/2` | `simulate` or `optimise` | [Parallel checks](../examples/parallel.json) |
+| Evidence profile, `routing-optimizer-assessment/1` | `assess` | [Assessment guide](ASSESSMENT.md) and [JSON example](assessment.json) |
 
 See the [command reference](REFERENCE.md) for flags and file handling. A profile wraps a workflow and adds evidence and provenance. A report records a result and cannot replace either input.
 
 ## Sequential workflow
 
-Use JSON with schema `routepathopt/1`. Extra keys, duplicate object keys, non-finite values, booleans in numeric fields and unknown model IDs are errors. Use simple identifiers starting with an ASCII letter, up to 64 letters, digits, underscores or hyphens. Numeric inputs are nonnegative and at most 10¹², with reduced denominators at most 10¹². Rates are fractions from 0 to 1.
+Use JSON with schema `routing-optimizer/1`. Extra keys, duplicate object keys, non-finite values, booleans in numeric fields and unknown model IDs are errors. Use simple identifiers starting with an ASCII letter, up to 64 letters, digits, underscores or hyphens. Numeric inputs are nonnegative and at most 10¹², with reduced denominators at most 10¹². Rates are fractions from 0 to 1.
 
 | Field | Meaning |
 |---|---|
@@ -37,16 +37,16 @@ A full outcome specifies **acceptance** (delivered and accepted per incoming req
 
 ## Reading the output
 
-Both commands produce `routepathopt-report/1` for sequences or `routepathopt-report/2` for graphs with synthetic provenance, ordered stages, effective monthly volume, search counts, decision and diagnostics. The initial path and mapping counts precede cohort restrictions and outage substitutions. Individual failed checks can overlap. A cap may rule out every mapping even when every cohort has a passing path.
+Both commands produce `routing-optimizer-report/1` for sequences or `routing-optimizer-report/2` for graphs with synthetic provenance, ordered stages, effective monthly volume, search counts, decision and diagnostics. The initial path and mapping counts precede cohort restrictions and outage substitutions. Individual failed checks can overlap. A cap may rule out every mapping even when every cohort has a passing path.
 
 **simulate** shows the baseline comparison. **optimise** adds a winner, stage analysis, a proposal and the cheapest policy per achievable path count. A baseline is null if unavailable. A null lock penalty requires checking the evidence status. A null crossover means one side is absent. A second volume is solved independently under comparison. The primary case determines exit status. Check comparison.decision separately.
 
-Sequence and graph proposals use `routepathopt-policy/1` and `routepathopt-policy/2` respectively, with ordered stages and cohort-to-path arrays. Unseen groups require review. Treat this as a design for a pilot. It carries neither runtime authority nor evidence of provider performance.
+Sequence and graph proposals use `routing-optimizer-policy/1` and `routing-optimizer-policy/2` respectively, with ordered stages and cohort-to-path arrays. Unseen groups require review. Treat this as a design for a pilot. It carries neither runtime authority nor evidence of provider performance.
 
 ## Installed examples and compatibility
 
-In an empty directory run `routepathopt example card_portfolio input.json`, then
-`routepathopt optimise --config input.json --compare 2000`. Other names include
+In an empty directory run `routing-optimizer example card_portfolio input.json`, then
+`routing-optimizer optimise --config input.json --compare 2000`. Other names include
 `handoff` and `no_coverage`. Existing files are protected. Invalid or infeasible
 input exits 2. Consumers should ignore new report fields, preserve the declared
 scenario version and reject unknown versions. Breaking changes require a new
@@ -54,17 +54,17 @@ schema identifier and an explicit migration. The v1 regression reports under
 `tests/fixtures` freeze the original fields and the complete proposal contract.
 An existing proposal or an input/output alias aborts preflight before the report is written. Use fresh paths for every run. Multi-file writes are not transactional on storage failure.
 
-## RouteCostCheck bridge
+## Routing Decider bridge
 
 For a supplied policy, follow [cost reconciliation](LIFECYCLE.md#cost-bridge) and [the two-package script](../scripts/check_bridge.py). Use the legacy conversion below only to reproduce the original article.
 
 ### Historical example
 
 See [the worked input](../tests/test_bridge.py). Pass the output of
-`routecostcheck.compare_strategies()` to `routepathopt.bridge.from_cost_check`.
+`routing_decider.compare_strategies()` to `routing_optimizer.bridge.from_routing_decider`.
 Set `legacy_example=True` only for this historical example. This maps flat, one-pair B/C comparisons only.
 
-| Source | RoutePathOpt |
+| Source | Routing Optimizer |
 |---|---|
 | Monthly volume and routine percent | volume and integer cohort weights |
 | Input/output prices per million | sum tokens × prices × price factor / 1M per call |
@@ -84,7 +84,7 @@ the B/C differential and cannot infer individual path outcomes.
 ## Local workflow studio
 
 From a checkout, install `python -m pip install '.[studio]'` and run
-`playwright install chromium` once. Run `routepathopt studio` and close
+`playwright install chromium` once. Run `routing-optimizer studio` and close
 the window to quit. Python communicates over a local browser pipe. The
 context is offline. There is no listening socket or provider client.
 Only open trusted local scenarios. The studio supports exact-size workflows.
@@ -105,7 +105,7 @@ for keyboard, phone-width and CLI parity checks.
 
 ## Graph path accounting and migration
 
-For `routepathopt/2`, the default `path_basis` is now `routing`. It uses
+For `routing-optimizer/2`, the default `path_basis` is now `routing`. It uses
 `counts.routing_choices` for `counts.paths`, `max_paths`, the frontier,
 the tie-break and `extra_path`. Set `"path_basis": "execution"` in older
 graph inputs to reproduce the previous full-path calculation using
@@ -147,7 +147,7 @@ search limits, without guessing which discarded path would have passed.
 A full budget alone need not imply truncation. The cap flag is true for a
 feasible observation and false only for proven infeasibility.
 
-Run `routepathopt optimise --config examples/card_portfolio.json --mode beam --width 1 --budget 1`.
+Run `routing-optimizer optimise --config examples/card_portfolio.json --mode beam --width 1 --budget 1`.
 The analysis lock is unknown. Rerun without the beam options. The fixed
 analysis costs $0.09 per accepted answer and the lock penalty is $0.016.
 Before approving an extra model, check the fixed baseline and relevant lock

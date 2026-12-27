@@ -2,9 +2,9 @@ import unittest
 from fractions import Fraction
 from itertools import product
 
-from routepathopt.benchmark import benchmark
-from routepathopt.cards import fixture
-from routepathopt.portfolio import capture
+from routing_optimizer.benchmark import benchmark
+from routing_optimizer.cards import fixture
+from routing_optimizer.portfolio import capture
 
 
 class Portfolio(unittest.TestCase):

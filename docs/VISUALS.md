@@ -1,8 +1,8 @@
-# RoutePathOpt visual guide
+# Routing Optimizer visual guide
 
 [All guides](../README.md#documentation) · [Run the example](../README.md#quick-start) · [CLI and API](REFERENCE.md)
 
-[How the two packages work together](../README.md#which-package-should-i-use) · [Run the shared example](https://github.com/chethanp11/routecostcheck/blob/main/docs/HANDOFF.md#run-both-packages)
+[How the two packages work together](../README.md#which-package-should-i-use) · [Run the shared example](https://github.com/chethanp11/routing-decider/blob/main/docs/HANDOFF.md#run-both-packages)
 
 ## Where does model choice help?
 
@@ -29,7 +29,7 @@ Only the 80% routine share saves $0.03 per request. Monthly saving in dollars is
 From the installed checkout, reproduce the figures and test the boundary.
 
 ```python
-from routepathopt import load_config, optimise
+from routing_optimizer import load_config, optimise
 
 workflow = load_config("examples/card_portfolio.json")
 report = optimise(workflow)
@@ -75,6 +75,6 @@ Each link opens the diagram with its assumptions and the surrounding implementat
 
 ## Which package should I use?
 
-Start with [RouteCostCheck](https://github.com/chethanp11/routecostcheck) to compare named alternatives and their payback. Use RoutePathOpt when the open question is which assignments to try. If using both, return one nominated candidate for a [matched assessment](https://github.com/chethanp11/routecostcheck/blob/main/docs/HANDOFF.md). The [cost bridge](LIFECYCLE.md#cost-bridge) checks compatible ledgers. Adding the two forecasts together would double-count the same work.
+Start with [Routing Decider](https://github.com/chethanp11/routing-decider) to compare named alternatives and their payback. Use Routing Optimizer when the open question is which assignments to try. If using both, return one nominated candidate for a [matched assessment](https://github.com/chethanp11/routing-decider/blob/main/docs/HANDOFF.md). The [cost bridge](LIFECYCLE.md#cost-bridge) checks compatible ledgers. Adding the two forecasts together would double-count the same work.
 
 [All guides](../README.md#documentation) · [Troubleshooting](REFERENCE.md#troubleshooting) · [Report sensitive issues](../SECURITY.md)

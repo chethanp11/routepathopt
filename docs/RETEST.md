@@ -6,7 +6,7 @@ A lower price can change the ranking even if every existing functional check rem
 
 ## Compare two snapshots
 
-Use [changes](../src/routepathopt/changes.py) with two `assumptions/1` records and an independently supplied approved fingerprint. The [synthetic tests](../tests/test_changes.py) show how to build the records.
+Use [changes](../src/routing_optimizer/changes.py) with two `assumptions/1` records and an independently supplied approved fingerprint. The [synthetic tests](../tests/test_changes.py) show how to build the records.
 
 | Supply | Validation |
 |---|---|
@@ -20,7 +20,7 @@ Inspect `changes` and `gaps` independently. Missing or stale evidence cannot be 
 
 ## Impact and cost
 
-Use [retest](../src/routepathopt/retest.py) with the change report, two versioned policies, validation plan, role rates and allocation horizon. A check covers the whole path prefix, including assignment, revision, prompt, qualification and handoff. Reuse an ID only for identical dependencies.
+Use [retest](../src/routing_optimizer/retest.py) with the change report, two versioned policies, validation plan, role rates and allocation horizon. A check covers the whole path prefix, including assignment, revision, prompt, qualification and handoff. Reuse an ID only for identical dependencies.
 
 | Work | Charge it to |
 |---|---|

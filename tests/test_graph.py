@@ -2,13 +2,13 @@ import json
 from pathlib import Path
 import unittest
 
-from routepathopt import optimise
+from routing_optimizer import optimise
 
 
 class Graph(unittest.TestCase):
     def setUp(self):
         self.c=json.loads(Path("examples/card_portfolio.json").read_text())
-        self.c["schema"]="routepathopt/2"
+        self.c["schema"]="routing-optimizer/2"
         for g in self.c["cohorts"].values():
             g["allowed"]={}
             g["failure"]=dict(rework=0,extra_ms=0)

@@ -2,13 +2,13 @@ import json
 import runpy
 import unittest
 
-from routepathopt import assess
-from routepathopt.studio import calculate
-from routepathopt.coverage import coverage
-from routepathopt.historical_replay import matched_replay
-from routepathopt.assessment import fingerprint
-from routepathopt.exports import map_export
-from routepathopt.drift import drift,METRICS
+from routing_optimizer import assess
+from routing_optimizer.studio import calculate
+from routing_optimizer.coverage import coverage
+from routing_optimizer.historical_replay import matched_replay
+from routing_optimizer.assessment import fingerprint
+from routing_optimizer.exports import map_export
+from routing_optimizer.drift import drift,METRICS
 from test_langfuse import mapping,fixture
 
 

@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from routepathopt.reassessment import reassess, write_review
-from routepathopt.resolver import digest
+from routing_optimizer.reassessment import reassess, write_review
+from routing_optimizer.resolver import digest
 
 demo = runpy.run_path("scripts/check_lifecycle.py")
 

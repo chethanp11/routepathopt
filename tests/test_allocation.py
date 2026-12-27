@@ -1,5 +1,5 @@
 import unittest
-from routepathopt.allocation import allocate
+from routing_optimizer.allocation import allocate
 
 
 def pair(key, score, group="standard"):

@@ -2,9 +2,9 @@
 import json
 from pathlib import Path
 
-from routepathopt import assess
-from routepathopt.comparison import freeze_comparison
-from routepathopt.profiling import collect,profile_plan
+from routing_optimizer import assess
+from routing_optimizer.comparison import freeze_comparison
+from routing_optimizer.profiling import collect,profile_plan
 
 
 def example(*,loss=False,consolidate=False):

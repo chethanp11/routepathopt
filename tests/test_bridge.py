@@ -1,6 +1,6 @@
 import unittest
-from routepathopt import optimise
-from routepathopt.bridge import from_cost_check
+from routing_optimizer import optimise
+from routing_optimizer.bridge import from_routing_decider
 
 
 class Mapping(unittest.TestCase):
@@ -18,9 +18,9 @@ class Mapping(unittest.TestCase):
         args = dict(legacy_example=True, outcomes=dict(routine=out, complex=out), limits=dict(routine=limits, complex=limits),
                     durations=dict(Capable=2000, Medium=1000, Small=500))
         for amortise, expected in [(False, 8142), (True, 8342)]:
-            r = optimise(from_cost_check(report, amortise=amortise, **args))
+            r = optimise(from_routing_decider(report, amortise=amortise, **args))
             self.assertEqual(r["baselines"]["fixed"]["monthly_usd"] + 500, 8542)
             self.assertEqual(r["recommendation"]["monthly_usd"] + 500, expected)
         del args["outcomes"]["routine"]
         with self.assertRaises(ValueError):
-            from_cost_check(report, **args)
+            from_routing_decider(report, **args)

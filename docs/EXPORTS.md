@@ -7,8 +7,8 @@ Use exported observations to see where traffic, cost or performance changed. A t
 ## Prepare a local projection
 
 1. Remove prompt and output content, credentials and error strings. Allow only the columns in the table below and the linked fixtures. Extra columns fail validation.
-2. Supply a dictionary with `schema` and `rows`. The suffix `/1` identifies the RoutePathOpt projection format. There is no SDK or remote connection.
-3. Call [map_export](../src/routepathopt/exports.py) with `mapping`, `catalogue`, `tariffs`, `approved` and `as_of`. Map each leaf ID to approved native IDs, stage and deployment revisions, split, origin, status, attempt and charge source.
+2. Supply a dictionary with `schema` and `rows`. The suffix `/1` identifies the Routing Optimizer projection format. There is no SDK or remote connection.
+3. Call [map_export](../src/routing_optimizer/exports.py) with `mapping`, `catalogue`, `tariffs`, `approved` and `as_of`. Map each leaf ID to approved native IDs, stage and deployment revisions, split, origin, status, attempt and charge source.
 4. Inspect missing evidence and cost differences before combining windows. Keep the original export and private mapping outside the repository.
 
 | Field | Langfuse | LangSmith |
@@ -37,7 +37,7 @@ A single binary `feedback_stats.accepted` observation with `n=1` and `avg` of 0 
 
 ## Compare traffic windows
 
-Pass two complete imports to [drift](../src/routepathopt/drift.py). Supply the workflow, split, two ordered inclusive UTC date windows, minimum cases per cohort and absolute thresholds for every metric. Select one observed deployment per case. Count only whole cases within a window.
+Pass two complete imports to [drift](../src/routing_optimizer/drift.py). Supply the workflow, split, two ordered inclusive UTC date windows, minimum cases per cohort and absolute thresholds for every metric. Select one observed deployment per case. Count only whole cases within a window.
 
 | Question | Evidence to inspect |
 |---|---|

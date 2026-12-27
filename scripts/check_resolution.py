@@ -1,7 +1,7 @@
 """Synthetic approval fixture and local fault rehearsal. No provider calls."""
 import json
-from routepathopt.overhead import benchmark_lookup
-from routepathopt.resolver import digest
+from routing_optimizer.overhead import benchmark_lookup
+from routing_optimizer.resolver import digest
 
 
 def fixture():

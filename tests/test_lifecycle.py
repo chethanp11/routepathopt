@@ -3,9 +3,9 @@ from copy import deepcopy
 import runpy
 import unittest
 
-from routepathopt.reassessment import reassess
-from routepathopt.resolver import digest
-from routepathopt.bridge import reconcile
+from routing_optimizer.reassessment import reassess
+from routing_optimizer.resolver import digest
+from routing_optimizer.bridge import reconcile
 
 d = runpy.run_path("scripts/check_lifecycle.py")
 
@@ -30,7 +30,7 @@ class Lifecycle(unittest.TestCase):
         self.assertFalse(r.replay(now=34,pin=r.pin)["passed"])
 
     def test_separate_economics_must_be_reconciled(self):
-        from routepathopt.comparison import freeze_comparison
+        from routing_optimizer.comparison import freeze_comparison
         profile = deepcopy(self.data["profile"])
         comparison = profile.pop("comparison")
         profile["economics"] = dict(lines=[dict(id="human",side="routed",category="review",

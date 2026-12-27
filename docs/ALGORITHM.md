@@ -1,6 +1,6 @@
-# How RoutePathOpt selects paths
+# How Routing Optimizer selects paths
 
-[Documentation](../README.md#documentation) · [Worked example](WALKTHROUGH.md) · [Architecture](ARCHITECTURE.md) · [Input reference](CONFIGURATION.md) · [Implementation](../src/routepathopt/optimise.py)
+[Documentation](../README.md#documentation) · [Worked example](WALKTHROUGH.md) · [Architecture](ARCHITECTURE.md) · [Input reference](CONFIGURATION.md) · [Implementation](../src/routing_optimizer/optimise.py)
 
 ## Choose a search method
 
@@ -60,8 +60,8 @@ Exactness is conditional on the discrete choices and the input evidence. A new m
 
 ### Parallel work
 
-Run `routepathopt example parallel graph.json` and `routepathopt optimise --config graph.json`.
-In schema `routepathopt/2`, each node names its prerequisites in `after`.
+Run `routing-optimizer example parallel graph.json` and `routing-optimizer optimise --config graph.json`.
+In schema `routing-optimizer/2`, each node names its prerequisites in `after`.
 Use type `model` with a model pool, or `rule` or `tool` with fixed USD and ms.
 Optional `when` lists the executing cohorts. All required parents must run.
 A join waits for the slowest parent. There is no resource contention in this
@@ -116,7 +116,7 @@ replaces one path and considers feasible reassignments. Inspect evaluated
 counts, truncation and initial and final costs. The result may miss valid
 paths, fixed alternatives and better policies. Inconclusive exits 2.
 A fully explored search proves optimality or infeasibility within the inputs. Reproduce comparisons
-with `routepathopt.search.compare_suite([case], width=2)`. See the seeded
+with `routing_optimizer.search.compare_suite([case], width=2)`. See the seeded
 oracle and counterexample at 2,000 requests in tests/test_search.py.
 
 Combine `--max-variable` and `--max-upkeep` (monthly incremental USD)
