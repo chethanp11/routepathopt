@@ -110,3 +110,52 @@ class Release:
                         valid_until=self._data["until"])
         return Resolver(policy,approval,trusted_digest=digest(approval),
                         version=policy["version"],input_pin=policy["input_pin"])
+
+    def replay(self,*,now,pin):
+        """Read recordings only. The second set must be disjoint and use the same protocol."""
+        from .assessment import assess
+        from .reassessment import _changes
+        from .simulation import fields, number
+        self._check(now,pin)
+        if self.state != "approved":
+            raise ValueError("Replay requires approval")
+        data = self._data
+        original, trial = data["profile"],data["replay"]
+        blocked = []
+        result = dict(pin=pin, previous=digest(data["previous"]), candidate=digest(data["candidate"]),
+                      snapshot=digest(trial), blocked=blocked, passed=False)
+        try:
+            def common(profile):
+                c = deepcopy(profile)
+                spec = c.pop("comparison")["spec"]
+                cases = spec.pop("cases")
+                return digest([c,spec]), {v["id"] for v in cases}
+
+            base, seen = common(original)
+            current, fresh = common(trial)
+            if base != current or seen & fresh:
+                raise ValueError("Check protocol or overlapping IDs")
+            report = assess(trial)
+            comparison = report["comparison"]
+            if comparison["designs"] != data["report"]["comparison"]["designs"]:
+                raise ValueError("Changed shortlist")
+            result.update(comparison=comparison, **_changes(trial))
+            blocked.extend(comparison["failures"] + comparison["gaps"])
+            if comparison["status"] != "recommend":
+                blocked.append("no validated improvement")
+            limits = data["limits"]["cohorts"]
+            fields(limits, comparison["cohorts"])
+            for group,row in comparison["cohorts"].items():
+                rule = limits[group]
+                fields(rule, ["max_usd","max_losses"])
+                if type(rule["max_losses"]) is not int or rule["max_losses"] < 0:
+                    raise ValueError("Missing loss limit")
+                if row["losses"] > rule["max_losses"]:
+                    blocked.append(group+".lost")
+                if number(row["candidate"]["usd"]) > number(rule["max_usd"]):
+                    blocked.append(group+".price")
+        except (ValueError,KeyError,TypeError,AttributeError):
+            blocked.append("incomplete or incompatible replay evidence")
+        result["passed"] = not blocked
+        self._gate = deepcopy(result)
+        return result
