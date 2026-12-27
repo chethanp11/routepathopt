@@ -1,8 +1,7 @@
 """Explicit offline assessments. Legacy scenarios remain standalone simulations."""
 import json
-import re
 from copy import deepcopy
-from datetime import date
+from .metering import day, label, meter
 from fractions import Fraction
 from hashlib import sha256
 from pathlib import Path
@@ -16,18 +15,6 @@ UNITS = {"volume": "requests/month", "max_paths": "paths", "weight": "weight",
          "usd": "USD/call", "ms": "ms", "extra_ms": "ms", "max_ms": "ms",
          "rework": "USD/request", "router_per_request": "USD/request",
          **{k: "USD/month" for k in COSTS if k != "router_per_request"}}
-
-
-def label(value):
-    if not isinstance(value, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,159}", value):
-        raise ValueError("Expected an opaque deployment or revision ID")
-    return value
-
-
-def day(value):
-    if not isinstance(value, str):
-        raise ValueError("Expected ISO date")
-    return date.fromisoformat(value)
 
 
 def fingerprint(data):
@@ -112,7 +99,7 @@ def _prepare(data, inputs):
     identities = set()
     for key, model in config.get("models", {}).items():
         name(key)
-        fields(model, [], ["provider", "deployment", "revision", "usd", "ms"])
+        fields(model, [], ["provider", "deployment", "revision", "usd", "ms", "sample"])
         prefix = f"models.{key}"
         identity = {}
         for attr in ("provider", "deployment", "revision"):
@@ -164,7 +151,7 @@ def stages_summary(config):
 
 
 def _assess(data, fallbacks):
-    fields(data, ["schema"], ["as_of", "evidence_revision", "split", "workflow"])
+    fields(data, ["schema"], ["as_of", "evidence_revision", "split", "workflow", "attempts", "tariffs"])
     if data["schema"] != SCHEMA:
         raise ValueError("Expected routepathopt-assessment/1")
     pin = fingerprint(data)
@@ -182,7 +169,28 @@ def _assess(data, fallbacks):
         raise ValueError("Declare selection or held_out")
     inputs = Inputs(data["as_of"], fallbacks)
     config, catalogue = _prepare(data, inputs)
-    report.update(inputs=inputs.records, catalogue=catalogue, missing=inputs.missing,
+    ledger = meter(data, catalogue, inputs.as_of)
+    for key, model in config.get("models", {}).items():
+        if "sample" not in model:
+            continue
+        sample = ledger["attempts"].get(model.pop("sample"))
+        if (not sample or sample["model"] != key or sample["status"] != "ok"
+                or sample["kind"] not in ("model", "reserve")
+                or key not in stages_summary(config).get(sample["stage"], []) and
+                not any(g.get("reserves", {}).get(sample["stage"]) == key
+                        for g in config.get("cohorts", {}).values())):
+            raise ValueError("Invalid calibration sample")
+        for field, metric in (("usd", "usd"), ("ms", "elapsed_ms")):
+            path = f"models.{key}.{field}"
+            rec = inputs.records[path]
+            if rec["source"] != "missing" or "proposed" in rec:
+                raise ValueError("Supply a sample or flat rates, never both")
+            if sample[metric] is not None:
+                model[field] = sample[metric]
+                inputs.missing.remove(path)
+                rec.update(value=model[field], source="derived", formula="selected attempt",
+                           inputs=[f"attempts.{sample['id']}.{metric}"])
+    report.update(metering=ledger, inputs=inputs.records, catalogue=catalogue, missing=inputs.missing,
                   projected=inputs.projected, as_of=data["as_of"], split=data["split"],
                   evidence_revision=label(data["evidence_revision"]),
                   scope="Workflow costs only", stage_inputs=stages_summary(config))
