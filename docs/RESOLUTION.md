@@ -17,3 +17,21 @@ Only fallback returns one bounded reserve instruction. The caller must enforce t
 ## Measure local overhead
 
 Run `python scripts/check_resolution.py` after installation. The [fixture](../scripts/check_resolution.py) measures one cold construction, repeated warm resolution and a constant-path function over the same requests. Times are wall-clock milliseconds. Throughput counts completed lookups per elapsed second. A separate tracemalloc pass measures peak Python allocation during construction and lookup. Memory is unknown if tracing already belongs to another caller. One fault sweep records four review outcomes, one reserve instruction and expected versus invalid routes. These timings exclude inference, remote services and logging. Pass your agreed p95 target_ms to overhead.benchmark_lookup. Missing timing or an unspecified target leaves regression null. Compare only equivalent environments and workloads.
+
+```mermaid
+flowchart TD
+  A[Trusted approval and policy] --> B{Pins and validity match?}
+  B -->|No| R[Review without dispatch]
+  B -->|Yes| C{Approved inputs available?}
+  C -->|Invalid| R
+  C -->|Valid or approved default| D[Return ordered assignments]
+  D --> E{Caller reports failure?}
+  E -->|Before dispatch| F[Check outage rule]
+  E -->|After dispatch| G[Count charge or reservation]
+  G --> H{Repeat safe?}
+  H -->|No| R
+  H -->|Yes| I{Reserve within limits?}
+  F --> I
+  I -->|No| R
+  I -->|Yes| J[Return one bounded instruction]
+```

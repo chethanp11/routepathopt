@@ -148,7 +148,7 @@ function present({report:r,chart}) {
     if(r.without_fallbacks)node("p","Without fallbacks · "+r.without_fallbacks.decision,area);
     if(r.economics){
       const e=r.economics;
-      node("p",e.missing.length?"Full cost comparison needs · "+e.missing.join(", "):
+      if(!r.comparison)node("p",e.missing.length?"Full cost comparison needs · "+e.missing.join(", "):
         "Lower spend · "+e.lower_spend+" · Net benefit over "+e.months+" months · $"+e.net_benefit_usd,area);
       if(Object.keys(r.metering.attempts).length)
         table(area,["Attempt","Stage","USD","Source","ms","Tokens / s"],Object.values(r.metering.attempts)

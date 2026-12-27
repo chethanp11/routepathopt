@@ -267,14 +267,14 @@ def assess(profile, *, expected_run_id=None):
                 report.update(policy=None,decision=result["status"],
                               reason="No validated improvement over the declared incumbent")
             else:
+                if not report["policy"]:
+                    report["decision"]="selective" if report["recommendation"]["variable_stages"] else "fixed"
+                    report["policy"]=dict(schema="routepathopt-policy/"+selection["workflow"]["schema"][-1],
+                                          status="proposed",stages=report["stages"],catalogue=report["catalogue"],
+                                          routes=report["recommendation"]["mapping"],unknown_cohort="review",
+                                          synthetic=report["synthetic"],projected=report["projected"])
                 report["policy"].update(run_id=report["run_id"],comparison_pin=result["pin"])
                 report["reason"]="Lower matched spend under the declared quality rule"
-        elif report.get("recommendation") and report["baselines"]["fixed"]:
-            before=report["baselines"]["fixed"]["outcomes"]
-            after=report["recommendation"]["outcomes"]
-            if any(after[k]["acceptance"]<v["acceptance"] for k,v in before.items()):
-                report.update(policy=None,decision="gather_evidence",
-                              reason="Forecast acceptance falls below the fixed design")
         if report["policy"]:
             report["policy"]["validation"]=report["validation"]
         if expected_run_id is not None and report["run_id"] != expected_run_id:

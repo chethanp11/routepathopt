@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- #74–77 · Profile stages by prefix, freeze an explicit incumbent, and gate validated savings on matched final-output scores. A drop in forecast acceptance against the best fixed design now withholds the proposal and returns gather_evidence.
+- #44, #45, #48 · Import sanitised local monitoring projections and compare declared traffic windows.
+- #49–52 · Resolve externally trusted policies locally, check features and reserve limits and measure lookup overhead.
+- #53, #54 · Detect material snapshot changes and estimate one-off and recurring validation effort.
+
 - #73 · Exact graph search limits now count reachable cohort paths.
 - #36, #38 · Added a dry-run adapter boundary and a budgeted selection planner with a uniform comparison.
 - #41, #42 · Added paired uncertainty and prediction error accounting by true cohort.

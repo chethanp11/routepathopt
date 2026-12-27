@@ -99,7 +99,7 @@ def _convert(payload, *, mapping, catalogue, tariffs, approved, as_of):
             raise ValueError
         start=starts[node["trace"]]
         def offset(value):
-            return (_stamp(value)-start).total_seconds()*1000 if value else None
+            return round((_stamp(value)-start).total_seconds()*1000,3) if value else None
         row=dict(meta)
         source=row.pop("charge_source")
         if source not in ("bill","estimate","unknown"):

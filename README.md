@@ -19,6 +19,18 @@ Inspect **stage_analysis** for each model choice, **metering** for recorded call
 
 To try the format offline, run `routepathopt assess --config docs/assessment.json`. This [synthetic four-stage example](docs/assessment.json) uses two deployment IDs. Keep its example label until you have replaced the sample inputs. The separate benchmark command replays only the bundled synthetic cards.
 
+## Do the savings survive a matched quality test?
+
+You can measure token usage during a test without estimating tokens per stage. Supply your deployments, representative selection cases and prices. The [profiling guide](docs/PROFILING.md) explains how to use recorded attempts or a capped synthetic runner and how to freeze the actual no-routing workflow before testing the candidate.
+
+Run `python scripts/check_selection.py` after installation. The same synthetic cost difference appears twice. Matching final-output scores qualify a $66 monthly saving. A one-point drop for routine work with the same pass rate retains the incumbent and withholds the saving. Use `comparison.validated_savings_usd` for a matched result. The ordinary scenario forecast is a shortlist only.
+
+| To do this | Start here |
+|---|---|
+| Import approved local Langfuse or LangSmith projections and compare windows | [Trace evidence](docs/EXPORTS.md) |
+| Rehearse an externally approved route or reserve | [Resolver and fault checks](docs/RESOLUTION.md) |
+| Inspect tariff changes, affected tests and ongoing costs | [Retest planning](docs/RETEST.md) |
+
 ## Would the selected paths survive real routing errors?
 
 Run `python scripts/review_evidence.py` from an installed checkout. In this synthetic comparison of 100 requests, six investigations routed as routine reverse the apparent saving. Missing evidence can also change the conclusion. Use the [rehearsal and arithmetic](docs/EVALUATION.md#rehearse-the-evidence-decision), [data flow](docs/ARCHITECTURE.md#from-evidence-to-a-review-decision) and [paired review rules](docs/RESEARCH.md#matched-uncertainty-review) to inspect how it works.

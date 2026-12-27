@@ -143,6 +143,16 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as out:
         assert not p.locator("#volumes").input_value()
         assert "what-if" not in p.locator("#source").input_value()
         assert not errors,errors
+        from check_selection import example
+        for loss in (False,True):
+            data=example(loss=loss)
+            upload(json.dumps(data))
+            solve()
+            assert p.locator("#proposal").is_disabled()==loss
+            assert ("No validated savings" if loss else "Validated monthly savings · $66") in p.locator("#results").inner_text()
+            assert json.loads(save("report").read_text())==assess(data)
+            assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            assert not errors,errors
         print(width,30,flush=True)
         p.close()
     browser.close()

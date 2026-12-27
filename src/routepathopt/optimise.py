@@ -229,7 +229,7 @@ def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
     audit["limits"]=dict(max_variable=max_variable,max_upkeep=display(spend) if spend is not None else None)
     if bounded:
         audit["final_monthly_usd"]=chosen["monthly_usd"]
-    return dict(result, decision=decision, recommendation=chosen,
+    final = dict(result, decision=decision, recommendation=chosen,
                 reason=("Best sampled candidate. Optimality is unknown." if causes else
                         "Lowest cost per accepted answer. Equal costs favour simpler policies."),
                 by_path_count={str(i): describe(best[("size", i)], groups)
@@ -239,3 +239,10 @@ def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
                 policy={"schema": "routepathopt-policy/"+config["schema"][-1], "status": "proposed",
                         "stages": list(stages), "routes": chosen["mapping"],
                         "unknown_cohort": "review"})
+    # An arithmetic winner is still only a shortlist. Preserve costs for diagnosis.
+    fixed = result["baselines"]["fixed"]
+    if fixed and any(row["acceptance"] < fixed["outcomes"][k]["acceptance"]
+                     for k,row in chosen["outcomes"].items()):
+        final.update(decision="gather_evidence",policy=None,
+                     reason="Forecast acceptance falls below the fixed design")
+    return final

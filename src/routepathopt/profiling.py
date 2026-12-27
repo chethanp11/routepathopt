@@ -156,20 +156,23 @@ def measured_rates(profile, evidence):
     if expected["plan_id"]!=evidence["plan_id"]:
         raise ValueError("Measurement context changed")
     observed, rates, gaps = set(), defaultdict(dict), []
+    expected_counts = Counter(job["cell"] for job in expected["jobs"].values())
     for cell in evidence["cells"]:
         address = {k:cell[k] for k in ("stage","upstream","cohort","model","revision")}
         cid = fingerprint(address)
-        if cid not in expected["cells"] or cid in observed:
+        if cid not in expected["cells"] or cid in observed or cell["expected"]!=expected_counts[cid]:
             raise ValueError("Unexpected or duplicate measurement cell")
         observed.add(cid)
         events = defaultdict(list)
+        seen = set()
         for e in cell["events"]:
             token = e["id"]
             job = expected["jobs"].get(token)
             if not job or job != dict(case=e["case"],attempt=e["attempt"],cell=cid):
                 raise ValueError("Mismatched observation")
-            if any(old["id"]==token for old in events[e["attempt"]]):
+            if token in seen:
                 raise ValueError("Repeated observation")
+            seen.add(token)
             events[e["attempt"]].append(e)
         by_attempt = []
         for attempt,rows in sorted(events.items()):

@@ -91,7 +91,7 @@ def main():
             with args.policy.open("x", encoding="utf8") as f:
                 json.dump(result["policy"], f, indent=2)
                 f.write("\n")
-        return 2 if result["decision"] in ("infeasible","inconclusive") else 0
+        return 2 if result["decision"] in ("infeasible","inconclusive","gather_evidence") else 0
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
 

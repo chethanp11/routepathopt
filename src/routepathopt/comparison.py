@@ -10,7 +10,7 @@ METRICS = ("score","grade","critical","delivered","ms","input","output","charges
 
 
 def freeze_comparison(profile, *, incumbent, cases, selection_ids, protocol):
-    if "comparison" in profile or profile["split"]!="selection" or not incumbent:
+    if "comparison" in profile or profile["split"]!="selection" or not incumbent or not cases:
         raise ValueError("Require a selection profile and named incumbent")
     report = assess(profile)
     if not report.get("recommendation"):
@@ -50,6 +50,8 @@ def freeze_comparison(profile, *, incumbent, cases, selection_ids, protocol):
     for v in protocol["monthly_usd"].values():
         if v is not None:
             number(v)
+    if type(selection_ids) is not list or type(cases) is not list:
+        raise ValueError("Supply explicit selection and held-out manifests")
     training = set(map(label,selection_ids))
     training.update(r["id"] for r in profile.get("measurements",{}).get("cases",[]))
     if not training:
@@ -83,6 +85,8 @@ def _record(raw,protocol,routed):
     for k in ("ms","input","output","score"):
         if result[k] is not None:
             number(result[k])
+    if any(result[k] is not None and type(result[k]) is not int for k in ("input","output")):
+        raise ValueError("Token counts must be integers")
     lo,hi=protocol["scale"]
     if result["score"] is not None and not lo<=result["score"]<=hi:
         raise ValueError("Score outside rubric")

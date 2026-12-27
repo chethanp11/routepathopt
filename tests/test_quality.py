@@ -84,3 +84,22 @@ class Quality(unittest.TestCase):
         r=compare(p,spec(p),Grader())
         self.assertEqual(r["diagnostic_difference_usd"],0)
         self.assertEqual(r["status"],"retain_incumbent")
+
+    def test_lower_is_better_and_inconclusive(self):
+        data=comparison_profile()
+        c=data.pop("comparison")
+        args=c["spec"]
+        args["protocol"]["direction"]="lower"
+        class Mixed(Grader):
+            def __call__(self,job):
+                v=super().__call__(job)
+                if job["design"]=="candidate":
+                    v["score"]=89 if int(job["id"][-1])%2 else 91
+                return v
+        self.assertEqual(compare(data,args,Mixed())["status"],"gather_evidence")
+        class Better(Grader):
+            def __call__(self,job):
+                v=super().__call__(job)
+                if job["design"]=="candidate": v["score"]=89
+                return v
+        self.assertEqual(compare(data,args,Better())["status"],"recommend")
