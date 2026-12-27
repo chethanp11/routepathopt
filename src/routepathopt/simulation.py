@@ -89,21 +89,7 @@ def _outcome(data):
     return a, c, e, cost, delay
 
 
-def _evaluate(group, stages, models, plan=None, width=None):
-    fields(group, ["weight", "allowed", "limits", "default"], ["overrides", "outages", "reserves", "failure"])
-    allowance = group.get("failure", {})
-    fields(allowance, [], ["rework", "extra_ms"])
-    if plan is None and "failure" in group:
-        raise ValueError("Failure projections require graph workflows")
-    failure_cost, failure_delay = (number(allowance[k]) if allowance.get(k) is not None
-                                   else None for k in ("rework", "extra_ms"))
-    positive(group["weight"])
-    limits = group["limits"]
-    fields(limits, ["min_acceptance", "min_coverage", "max_critical_error", "max_ms"])
-    minimum = number(limits["min_acceptance"], rate=True)
-    coverage = number(limits["min_coverage"], rate=True)
-    critical = number(limits["max_critical_error"], rate=True)
-    deadline = number(limits["max_ms"])
+def eligible_pools(group, stages, models, plan=None, width=None):
     allowed = group["allowed"]
     fields(allowed, [], stages)
     outages = group.get("outages", [])
@@ -133,6 +119,25 @@ def _evaluate(group, stages, models, plan=None, width=None):
         pools.append(pool)
     if not width and prod(map(len, pools)) > MAX_PATHS:
         raise ValueError(f"Reachable paths exceed exact search limit {MAX_PATHS}. Try beam mode.")
+    return pools, used
+
+
+def _evaluate(group, stages, models, plan=None, width=None):
+    fields(group, ["weight", "allowed", "limits", "default"], ["overrides", "outages", "reserves", "failure"])
+    allowance = group.get("failure", {})
+    fields(allowance, [], ["rework", "extra_ms"])
+    if plan is None and "failure" in group:
+        raise ValueError("Failure projections require graph workflows")
+    failure_cost, failure_delay = (number(allowance[k]) if allowance.get(k) is not None
+                                   else None for k in ("rework", "extra_ms"))
+    positive(group["weight"])
+    limits = group["limits"]
+    fields(limits, ["min_acceptance", "min_coverage", "max_critical_error", "max_ms"])
+    minimum = number(limits["min_acceptance"], rate=True)
+    coverage = number(limits["min_coverage"], rate=True)
+    critical = number(limits["max_critical_error"], rate=True)
+    deadline = number(limits["max_ms"])
+    pools, used = eligible_pools(group, stages, models, plan, width)
     base = _outcome(group["default"])
     overrides = {}
     if not isinstance(group.get("overrides", []), list):
