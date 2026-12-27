@@ -34,7 +34,7 @@ def _decisions(run):
 def freeze(manifest: Manifest, run: Run, grade: bool):
     """Encode normalised response values, without prompts or customer text."""
     manifest.check(run)
-    if type(grade) is not bool or (grade and run.events[-1].output_id is None):
+    if (grade is not None and type(grade) is not bool) or (grade and run.events[-1].output_id is None):
         raise ValueError("Expected a consistent final grade")
     record = dict(schema=SCHEMA, manifest=manifest.record(), case=run.events[0].request.case,
                   events=[asdict(e) for e in run.events], decisions=_decisions(run),

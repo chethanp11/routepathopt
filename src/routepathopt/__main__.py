@@ -9,6 +9,9 @@ from . import load_config, optimise
 
 def main():
     parser = argparse.ArgumentParser(prog="routepathopt", description=__doc__)
+    if sys.argv[1:2] == ["benchmark"]:
+        from .benchmark import main as benchmark_main
+        return benchmark_main(sys.argv[2:])
     if sys.argv[1:] == ["studio"]:
         from .studio import launch
         return launch()

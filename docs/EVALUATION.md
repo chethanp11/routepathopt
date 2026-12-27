@@ -142,3 +142,55 @@ are listed as untested. Make no winner claim from a partial experiment.
 A ceiling is a caller guarantee. If a meter exceeds it, record the actual
 charge and halt further dispatch. Use the same ledger for the entire run.
 This measures experiment effort separately from recurring workflow spend.
+
+## Paired offline benchmark
+
+After installation, run these commands in a fresh directory.
+
+```sh
+routepathopt benchmark --scenario base --output base.json
+routepathopt benchmark --scenario handoff --output failures.json
+routepathopt benchmark --max-usd 1 --max-calls 10
+```
+
+The last command deliberately stops with exit 2. Check `status`, `reason`,
+`experiment` and `untested` before reading results. If selection stops early,
+the held-out case IDs are listed separately. Existing outputs are protected.
+The budget covers synthetic attempts and one $0.0005 review per distinct
+case and path. Identical paths on the same case share a recording.
+The limits apply to simulated charges. This command cannot call a provider.
+
+The [card matrix](../src/routepathopt/fixtures/cards.json) freezes six path
+columns for each of 18 invented cases. Each day contains two routine cases,
+two breakdowns and two investigations. Day one qualifies paths, day two
+selects assignments and day three tests them. Each stage must use an
+eligible model. Every evaluated group requires complete answers, full
+coverage and a 1,000 ms deadline. The sample is deliberately small.
+
+The compact response codes expand into ordered synthetic attempts using
+[the card adapter](../src/routepathopt/cards.py). F supplies both groups.
+M drops them. R retries once after a billed timeout. T ends on timeout.
+U has no grade. Grading sees only the answer code. The same rule requires
+the total of 100 and contributions of 60 and 40. The recorded grade and
+blind regrade must agree. A missing grade remains null in the recording.
+
+Compare `strategies.fixed` and `strategies.selective` by case ID. In
+`handoff`, b31 loses the two groups and r32 gains them. i31 times out and
+i32 stays ungraded. Complex combines breakdowns and investigations.
+Coverage counts delivered answers. The retry amount is already part of
+attempt cost. A missing breakdown adds a separate $0.03 correction charge
+without converting the failed grade to a pass. Reported times are serial.
+A completed benchmark can still report insufficient evidence for a claim.
+
+```mermaid
+flowchart TD
+  A["Freeze case groups"] --> B["Qualify on training cases"]
+  B --> C["Select on separate cases"]
+  C --> D["Freeze assignments"]
+  D --> E{"Budget for next attempt or grade?"}
+  E -->|No| F["List untested cases and stop"]
+  E -->|Yes| G["Replay a held-out case"]
+  G --> H["Grade without model IDs"]
+  H -->|More cases| E
+  H -->|Complete| I["Compare paired gains and losses"]
+```
