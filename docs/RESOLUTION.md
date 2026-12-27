@@ -49,3 +49,7 @@ flowchart TD
   I -->|No| R
   I -->|Yes| J[Return one bounded instruction]
 ```
+
+---
+
+[All guides](../README.md#documentation) · [Visual guide](VISUALS.md) · [Troubleshooting](REFERENCE.md#troubleshooting)

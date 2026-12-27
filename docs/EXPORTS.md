@@ -46,3 +46,7 @@ Pass two complete imports to [drift](../src/routepathopt/drift.py). Supply the w
 | Did the operating assumptions change? | Tariff fingerprints, stage versions and deployment revisions |
 
 Sparse groups and unknown measurements cannot support a delta. Observed unavailability is an event signal. Missing prices cannot explain a spending change. Review the [drift tests](../tests/test_drift.py) before starting a [reassessment](RETEST.md).
+
+---
+
+[All guides](../README.md#documentation) · [Visual guide](VISUALS.md) · [Troubleshooting](REFERENCE.md#troubleshooting)

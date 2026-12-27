@@ -159,3 +159,7 @@ Report candidate minus fixed on matched observations, using means except for nea
 Use [classify](../src/routepathopt/classification.py) with recorded held-out predictions or a scenario containing explicit cell counts. Supply a trusted allowlist of pre-dispatch feature names, their values under before, the frozen predicted group and an independent truth. Only the prediction indexes routes. The matrix contains counts by true group and predicted column. Missing values or unknown predictions go to review with no automatic saving. No feature values are exported. Validate upstream that the declared features existed before dispatch.
 
 Supply the complete fixed outcome and the candidate outcome for the actual assigned route. Candidate charges exclude classifier, retry, correction and review, which are added once as incremental USD and serial ms. Human review contributes minutes × hourly USD / 60 and minutes × 60,000 ms. A confirmed zero duration requires no hourly rate. Unknown charges leave savings blank. With zero extras and correct predictions the original comparison is restored. Feed held-out pairs into paired_review to check safety independently of spend. See the [reversal test](../tests/test_classification.py). Weighted scenario rows are sensitivity inputs only.
+
+---
+
+[All guides](../README.md#documentation) · [Visual guide](VISUALS.md) · [Troubleshooting](REFERENCE.md#troubleshooting)

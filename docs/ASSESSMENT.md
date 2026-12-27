@@ -121,3 +121,7 @@ The [four-stage illustration](assessment.json) sets synthetic to true. For a rea
 For occurrence-based costs choose per_case with an explicit count of charged cases per month or per_release with the total number of releases over the allocation period. The former contributes to monthly cost and the latter to total investment. Each line amount or effort covers one occurrence. Use the once or monthly basis for an already aggregated amount.
 
 Exit 0 indicates a proposed workflow. Exit 2 with a JSON report means no proposal. Validation errors go to stderr. Output paths must be fresh. Pass --expected-run-id to check a stored fingerprint. In Studio apply JSON, compare paths and export the profile and report separately. An edit invalidates the previous result. Clear returns to an empty profile. The older benchmark command is solely for replaying synthetic cards.
+
+---
+
+[All guides](../README.md#documentation) · [Visual guide](VISUALS.md) · [Troubleshooting](REFERENCE.md#troubleshooting)

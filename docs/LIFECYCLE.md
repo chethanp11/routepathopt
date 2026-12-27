@@ -112,6 +112,8 @@ In-flight canary results are suppressed after a stop. Shadow work never serves i
 
 ## Cost bridge
 
+For a new nomination, follow the [RouteCostCheck exchange](https://github.com/chethanp11/routecostcheck/blob/main/docs/HANDOFF.md). Freeze scope before searching. Reprice the nominated design with observed charges, then compare the same held-out cases against the original alternatives. The narrower ledger check below is useful when a discrepancy needs investigation.
+
 Use [check_bridge.py](../scripts/check_bridge.py) with both packages installed. Pass an explicit RouteCostCheck policy enriched with provider, deployment and revision per ID to `bridge.reconcile(policy, ledger, scope=scope)`. Bind the complete enriched policy with `resolver.digest`. Include exact planner, draft, check and reserve assignments. Each workload uses its own permitted drafters. Specify the same date, months, request volume, shares, USD/request basis and common exclusions for both sides.
 
 Each unique attempt row declares the workload, stage, model, kind, source and monthly calls. Use a per-call USD amount or per-call input and output tokens with rates per million. Supply repeats and reserve use separately. Do not multiply actual counts by shares again. The ledger source applies to fixed charges. Build is amortised over the horizon. Multiply monthly releases by the per-release fee once. Add monthly upkeep, review, correction and routing once. A known zero is numeric. A common excluded fee is null with a reason in scope. A missing required charge blocks reconciliation.
@@ -132,3 +134,7 @@ This cross-check reconciles costs only. The companion's aggregate report cannot 
 ### Local measurement
 
 A clean Linux x86-64 CPython 3.12.16 wheel rehearsal measured 0.026 ms p95 across 2,000 single-stage local lookups. The independent score regression blocked the change. From injected fault to checked assignments, the provider outage took 1.82 ms and the quality failure 0.39 ms. These are individual local timings including Python bookkeeping. They exclude provider, network, detection infrastructure and traffic restoration time. The fixture's 1,000 ms target is illustrative. See [CI logs](https://github.com/chethanp11/routepathopt/actions/workflows/test.yml) under “Rehearse both packages without publishing” for each run's JSON.
+
+---
+
+[All guides](../README.md#documentation) · [Visual guide](VISUALS.md) · [Troubleshooting](REFERENCE.md#troubleshooting)

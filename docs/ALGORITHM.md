@@ -12,6 +12,8 @@
 
 A **path** is an ordered sequence of assignments. A **policy** maps every observable request group to a path. A **baseline** is a competing policy evaluated under the same constraints.
 
+[See the measured cost of fixing analysis](VISUALS.md#where-does-model-choice-help) in the worked example.
+
 ## Search
 
 The exact sequential solver follows these steps.
@@ -56,6 +58,8 @@ Exactness is conditional on the discrete choices and the input evidence. A new m
 
 ## Workflows and bounded search
 
+### Parallel work
+
 Run `routepathopt example parallel graph.json` and `routepathopt optimise --config graph.json`.
 In schema `routepathopt/2`, each node names its prerequisites in `after`.
 Use type `model` with a model pool, or `rule` or `tool` with fixed USD and ms.
@@ -82,6 +86,8 @@ its full price even if still in flight. Its finish time is scheduled, not
 observed. Pending retries and blocked descendants cost nothing. Zero-time
 work runs in dispatch waves. Simultaneous failures appear in `failed_nodes`
 with the first ID retained in `failed_node` for compatibility.
+
+### Failed branch
 
 In `examples/parallel.json`, give breakdown a zero retry limit and one
 complex failure. Under complex rejections, the CLI and Studio show $0.04
@@ -124,3 +130,7 @@ including stage locks, is conditional on the sampled set.
 ### Conditional graph preflight
 
 On graph workflows, search.paths and raw_mappings describe theoretical Cartesian sizes. The 4,096 path limit applies independently to each reachable cohort after branch, outage, reserve and eligibility filtering. The product of those counts is reachable_mappings. The second guard allows up to 100,000 mappings after quality checks. If either limit is exceeded, choose bounded beam search and inspect truncation before using the result. Sequential v1 retains its original preflight.
+
+---
+
+[All guides](../README.md#documentation) · [Visual guide](VISUALS.md) · [Troubleshooting](REFERENCE.md#troubleshooting)

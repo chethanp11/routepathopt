@@ -2,26 +2,21 @@
 
 **Routing Path Optimizer for agent workflows**
 
-[![Offline checks](https://github.com/chethanp11/routepathopt/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/chethanp11/routepathopt/actions/workflows/test.yml) · **Python 3.10+** · [MIT licence](LICENSE) · [Documentation](#documentation) · [Contribute](CONTRIBUTING.md)
+[![Offline checks](https://github.com/chethanp11/routepathopt/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/chethanp11/routepathopt/actions/workflows/test.yml)
+[![Python 3.10 or newer](https://img.shields.io/badge/Python-3.10%2B-326994?logo=python&logoColor=white)](pyproject.toml)
+[![MIT licence](https://img.shields.io/badge/License-MIT-08766b)](LICENSE)
+[![Core runtime dependencies 0](https://img.shields.io/badge/Core_dependencies-0-475569)](pyproject.toml)
+[![Visual guide](https://img.shields.io/badge/Visual_guide-Explore-5346a5)](docs/VISUALS.md)
 
-Which stage of a workflow needs a stronger model? When does the extra cost of routing outweigh the saving?
+Which stage needs a stronger model? RoutePathOpt searches the model assignments you allow, compares them with single-model and fixed workflows, and shows what each extra path costs per accepted answer.
 
-RoutePathOpt compares a single model, a fixed sequence of specialists and a small set of alternative paths. It shows **which model to use at each stage**, what each choice costs per accepted answer and when to stay with the current workflow.
-
-[Try the interactive walkthrough](https://chethan-space.vercel.app/projects/routepathopt) · [Run the example](#quick-start) · [Assess your workflow](docs/ASSESSMENT.md) · [Rehearse a change](docs/LIFECYCLE.md)
+[Quick start](#quick-start) · [All guides](#documentation) · [Diagrams](docs/VISUALS.md) · [Python and CLI](docs/REFERENCE.md) · [Interactive walkthrough](https://chethan-space.vercel.app/projects/routepathopt) · [Contribute](CONTRIBUTING.md)
 
 ## One stage changes the decision
 
-A card portfolio team prepares routine summaries and investigates unusual changes. Both tasks need the same planning and drafting steps. Only the analysis step benefits from a different model.
+![Both groups plan with Capable and draft with Small. Routine requests use Small for analysis and investigations use Capable.](docs/diagrams/paths.svg)
 
-```mermaid
-flowchart LR
-    P["Plan · Capable"] --> Q{"Request type"}
-    Q -->|Routine| A["Analyse · Small"]
-    Q -->|Investigation| B["Analyse · Capable"]
-    A --> D["Draft · Small"]
-    B --> D
-```
+In the [card portfolio example](docs/WALKTHROUGH.md), a routine summary and an investigation need different analysis. Planning and drafting can stay fixed. At 10,000 requests a month the second path saves $240 in calls and costs $80 to maintain. **The net saving is $160 a month.** At lower volume, the same change can cost more.
 
 | Monthly requests | Best fixed sequence | Two paths including upkeep | Decision |
 |---:|---:|---:|---|
@@ -61,11 +56,45 @@ report = optimise(workflow)
 assert report["decision"] == "selective"
 assert report["recommendation"]["monthly_usd"] == 740
 assert report["recommendation"]["mapping"]["routine"] == ["Capable", "Small", "Small"]
+assert report["recommendation"]["mapping"]["complex"] == ["Capable", "Capable", "Small"]
+assert report["stage_analysis"]["analyse"]["penalty_if_locked"] == 0.016
 assert report["break_even"]["first_cheaper_integer"] == 3334
 assert optimise(workflow, volume=2000)["decision"] == "fixed"
 ```
 
-Read `stage_analysis` to see the cost of fixing a stage. Check [search evidence](docs/CONFIGURATION.md#reading-incomplete-searches) before relying on a result from a bounded search.
+### Read the recommendation
+
+| Report field | What it tells you in this example |
+| --- | --- |
+| `recommendation.mapping` | Which model runs at each stage, in the order given by `stages` |
+| `recommendation.costs_usd` | $660 for calls and $80 for the extra path |
+| `stage_analysis.analyse.penalty_if_locked` | Fixing analysis adds $0.016 per accepted answer after re-optimising the remaining stages |
+| `break_even.first_cheaper_integer` | The first monthly volume at which two paths beat fixed specialists |
+| `comparison.decision` | The best design after re-running the search at the second volume |
+
+[Inspect the search evidence](docs/CONFIGURATION.md#reading-incomplete-searches) before relying on a bounded search. A budget-limited result may leave better assignments unexplored.
+
+## How the search works
+
+```mermaid
+flowchart TD
+    A["Eligible models and measured costs"] --> B["Build complete paths for each group"]
+    B --> C{"Every group covered within limits?"}
+    C -->|No| D["Review constraints and search budget"]
+    C -->|Yes| E["Compare policies under the path cap"]
+    E --> F["Fix one stage at a time and re-run"]
+    F --> G["Review cost, assignments and search evidence"]
+```
+
+A **path** assigns one model to each active model stage. A **policy** gives each request group a path. In this example, eight possible sequences yield four eligible paths for routine work and two for investigations. Combining them leaves eight policies to compare. Two use a fixed sequence and six vary by group.
+
+[Exact and bounded search](docs/ALGORITHM.md) · [Parallel workflows](docs/ALGORITHM.md#workflows-and-bounded-search) · [Architecture](docs/ARCHITECTURE.md)
+
+## When a second path pays
+
+![Monthly saving versus fixed is negative $32 at 2,000 requests and positive $160 at 10,000. The first cheaper whole volume is 3,334.](docs/diagrams/break-even.svg)
+
+Try `routepathopt optimise --config examples/card_portfolio.json --volume 3333 --compare 3334`. The eligible routine group saves three cents a request. At an 80% share, each incoming request saves an average of $0.024 before upkeep. [Reproduce both sides of the threshold](docs/VISUALS.md#check-the-break-even-point).
 
 ## Test the recommendation
 
@@ -79,6 +108,17 @@ Use these independent exercises to challenge different assumptions. Each has its
 | Does output quality hold up? | `python scripts/check_selection.py` | A one-point score drop removes the $66 monthly saving from the recommendation |
 | Can we reverse a change? | `python scripts/check_lifecycle.py` | Independent approval, a capped trial and two rollback exercises |
 
+### Why check the final answer?
+
+The [matched-quality example](docs/PROFILING.md) uses a separate workload. The incumbent costs $324 a month and the candidate costs $258. Both runs have the same acceptance rate.
+
+| Final score in the affected group | Forecast gain | Result |
+| --- | ---: | --- |
+| 90 → 90 | $66 | The sample supports a $66 saving |
+| 90 → 89 | $66 | Retain the incumbent. The saving is withheld. |
+
+Run `python scripts/check_selection.py`. The second result names `standard.score` as the failed check. Inspect scores by group before accepting an aggregate cost result.
+
 ## Assess your own workflow
 
 1. **Supply the business inputs.** Identify eligible deployments and revisions, request groups, workload shares, prices, operating costs and acceptance limits. Start with the [profile guide](docs/ASSESSMENT.md).
@@ -86,12 +126,13 @@ Use these independent exercises to challenge different assumptions. Each has its
 3. **Compare like for like.** Freeze the incumbent and candidate before scoring held-out cases. Inspect quality, critical errors, coverage and latency for each group. Keep missing costs unknown and check `comparison.validated_savings_usd`.
 4. **Decide whether to change.** Include migration and testing effort. [Reassess and rehearse](docs/LIFECYCLE.md) before considering any external rollout.
 
-[RouteCostCheck](https://github.com/chethanp11/routecostcheck) helps decide whether routing warrants a pilot. RoutePathOpt evaluates the specific stage assignments. The [cost bridge](docs/LIFECYCLE.md#cost-bridge) reconciles compatible inputs across the two packages. [Read the economics article](https://chethan-space.vercel.app/insights/when-is-a-second-model-worth-it).
+[RouteCostCheck](https://github.com/chethanp11/routecostcheck) helps decide whether routing warrants a pilot. RoutePathOpt evaluates the specific stage assignments. Follow the [companion exchange](https://github.com/chethanp11/routecostcheck/blob/main/docs/HANDOFF.md) to return a candidate for a matched pilot. The [cost bridge](docs/LIFECYCLE.md#cost-bridge) reconciles compatible inputs across the two packages. [Read the economics article](https://chethan-space.vercel.app/insights/when-is-a-second-model-worth-it).
 
 ## Documentation
 
 | Start here | Use it to |
 |---|---|
+| [Visual guide](docs/VISUALS.md) | Find every diagram, check the decision boundary and inspect the quality gate |
 | [Worked example](docs/WALKTHROUGH.md) | Follow one decision from stage eligibility to break-even |
 | [CLI and Python reference](docs/REFERENCE.md) | Choose a command, inspect return values and handle failures |
 | [Workflow assessment](docs/ASSESSMENT.md) · [Sample profile](docs/assessment.json) | Describe deployments, evidence sources, usage and costs |
@@ -113,8 +154,18 @@ Use these independent exercises to challenge different assumptions. Each has its
 | [Delivery history](docs/BACKLOG.md) · [Changelog](CHANGELOG.md) | Trace requirements, changes and migration notes |
 | [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) | Run checks, propose a change or report a concern privately |
 
-## Contributing and licence
+## Contributing
 
-[Open an issue](https://github.com/chethanp11/routepathopt/issues) with a minimal synthetic example or follow the [contribution guide](CONTRIBUTING.md). Keep prompts, customer data, private traces and credentials out of public reports.
+[Open an issue](https://github.com/chethanp11/routepathopt/issues) with a minimal synthetic example or follow the [contribution guide](CONTRIBUTING.md). Keep prompts, customer data, private traces and credentials out of public reports. See [security guidance](SECURITY.md) for sensitive concerns.
 
-RoutePathOpt is open source under the [MIT License](LICENSE).
+## Licence and ecosystem
+
+**RoutePathOpt is open source under the [MIT License](LICENSE).** Include the copyright and permission notice when redistributing the software or substantial portions. The [package metadata](pyproject.toml) identifies the licence as `MIT`.
+
+| Component | Role | Upstream terms |
+| --- | --- | --- |
+| [Python](https://www.python.org/) | Interpreter for the offline package, version 3.10 or newer | [PSF licence and notices](https://docs.python.org/3/license.html) |
+| [Playwright for Python](https://github.com/microsoft/playwright-python) | Optional browser interface and checks for [Studio](docs/CONFIGURATION.md#local-workflow-studio) via `.[studio]` | [Apache 2.0](https://github.com/microsoft/playwright-python/blob/main/LICENSE) |
+| [FastAPI](https://fastapi.tiangolo.com/) | External reference for teams building their own web API. No server or FastAPI dependency is included. | [MIT](https://github.com/fastapi/fastapi/blob/master/LICENSE) |
+
+These upstream terms apply to their respective projects. Check the notices for any additional components you distribute.

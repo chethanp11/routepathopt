@@ -6,6 +6,9 @@
 
 ### Documentation and distribution
 
+- Added the [visual guide](docs/VISUALS.md), stage and break-even charts and a worked example of checking a forecast against final-answer quality.
+- The clean-install check explicitly selects the companion's example scenario so a bare command never supplies financial inputs.
+
 - Adopted the [MIT License](LICENSE) for RoutePathOpt. Source and wheel checks verify the notice. Builds require setuptools 77.0.3 or newer.
 - Added the [command and API reference](docs/REFERENCE.md), [contribution guide](CONTRIBUTING.md) and [security guidance](SECURITY.md). The test suite checks internal documentation links and runnable examples.
 

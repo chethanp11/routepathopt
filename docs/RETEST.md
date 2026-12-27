@@ -43,3 +43,7 @@ python -m unittest discover -s tests -p test_changes.py -v
 python -m unittest discover -s tests -p test_retest.py -v
 python -m unittest discover -s tests -p test_reassessment.py -v
 ```
+
+---
+
+[All guides](../README.md#documentation) · [Visual guide](VISUALS.md) · [Troubleshooting](REFERENCE.md#troubleshooting)

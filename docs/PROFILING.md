@@ -15,6 +15,16 @@ python scripts/check_selection.py
 
 Both runs have the same pass rate. Inspect the score comparison for each group before interpreting the difference in cost. The script supplies synthetic attempt records. In a real assessment, obtain observed usage and elapsed times from your test harness.
 
+### Read the two runs
+
+| Field printed by the script | Matching run | Regression run |
+| --- | --- | --- |
+| `status` | `recommend` | `retain_incumbent` |
+| `failures` | Empty | `standard.score` |
+| `saving` | `66.0` | `null` |
+
+The script reports a saving only after the paired evaluation. If a group regresses, inspect its cases and revisit the candidate on selection data. Reserve a fresh holdout for the next comparison. [Follow the decision diagram](VISUALS.md#what-would-overturn-the-recommendation).
+
 ## Collect usage by stage
 
 | Source | What it supplies |
@@ -69,3 +79,7 @@ flowchart TD
   K -->|Yes| L[Recommend for review]
   K -->|No| J
 ```
+
+---
+
+[All guides](../README.md#documentation) · [Visual guide](VISUALS.md) · [Troubleshooting](REFERENCE.md#troubleshooting)

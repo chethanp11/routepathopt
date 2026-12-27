@@ -44,3 +44,7 @@ The labels below preserve the original planning sequence. Check the [package met
 | [10](https://github.com/chethanp11/routepathopt/issues/10) | 3.0 | Demonstrate release and rollback | Publish integration notes and resilience results |
 
 For each sprint, demonstrate a working example and a failure, reconcile the arithmetic against an independent baseline, update diagrams and limits, and link passing checks. Use synthetic data in this repository. Review external costs and data permissions before any provider trials. Package registry publication requires a separate decision.
+
+---
+
+[All guides](../README.md#documentation) · [Visual guide](VISUALS.md) · [Troubleshooting](REFERENCE.md#troubleshooting)

@@ -256,3 +256,7 @@ Run `python scripts/review_evidence.py` from an installed checkout. The [demonst
 There are 50 routine requests and 50 investigations. At $0.10 each the fixed design costs $10. The candidate costs 50 × $0.05 plus 50 × $0.09, or $7. Classification costs another $0.20 and extra upkeep is $0.50 for this batch. With correct predictions the difference is $2.30. A mislabelled investigation saves $0.04 on inference and adds $0.10 correction plus one minute at $30/hour. Six mistakes consume $3.36. The candidate now costs $1.06 more, loses six grades and breaches the cohort latency limit.
 
 The recorded pairs are evaluated before the separate prediction sensitivity test. `review_replay` preserves exclusions as a reason to seek evidence even if the surviving pairs look good. Removing one recorded response demonstrates that safeguard. The [integration tests](../tests/test_evidence_review.py) also remove a price, vary usage, reviewer effort and tariff independently, and stop a benchmark early. These examples test arithmetic and control flow. Real performance depends on representative, independently graded evidence.
+
+---
+
+[All guides](../README.md#documentation) · [Visual guide](VISUALS.md) · [Troubleshooting](REFERENCE.md#troubleshooting)

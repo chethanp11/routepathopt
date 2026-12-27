@@ -53,6 +53,8 @@ Fixing analysis costs $0.016 extra per accepted answer at this volume. Fixing ei
 
 At 2,000 requests the selective bill is $132 plus $80. Fixed costs $180. The first winning whole-number volume is 3,334 since the saving per request is 80% of three cents. Workload shares are expectations, so group counts can be fractional.
 
+[Inspect the chart and test the boundary in Python](VISUALS.md#check-the-break-even-point).
+
 ## Challenge the recommendation
 
 1. Try `--volume 3333 --compare 3334`.
@@ -63,3 +65,7 @@ At 2,000 requests the selective bill is $132 plus $80. Fixed costs $180. The fir
 ## Move from simulation to evidence
 
 Use [profiling and matched evaluation](PROFILING.md) for your own workflow. A real pilot should replay identical cases, including misclassified requests, measure actual costs, and record lost as well as gained answers. Never use reference labels unavailable to the dispatcher.
+
+---
+
+[All guides](../README.md#documentation) · [Visual guide](VISUALS.md) · [Troubleshooting](REFERENCE.md#troubleshooting)

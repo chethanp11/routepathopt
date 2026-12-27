@@ -150,3 +150,7 @@ The two branches have separate entry points. Allocation cannot dispatch. The opt
 ## From a shortlist to approved lookup
 
 [Profiling and quality comparison](PROFILING.md) feed a review decision. The [runtime resolver](RESOLUTION.md) loads a separate, externally approved artefact. Neither a successful assessment nor a proposed policy can activate runtime behaviour. Local [trace projections and window checks](EXPORTS.md) can flag missing evidence. [Change and retest planning](RETEST.md) estimates the additional work before any later decision.
+
+---
+
+[All guides](../README.md#documentation) · [Visual guide](VISUALS.md) · [Troubleshooting](REFERENCE.md#troubleshooting)

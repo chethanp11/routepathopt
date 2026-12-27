@@ -14,6 +14,17 @@
 
 Commands below run from the checkout after [installation](../README.md#quick-start). Use separate destinations for each run.
 
+### Choose the right report
+
+| Question | Inspect | Common mistake |
+| --- | --- | --- |
+| Which model runs where? | `recommendation.mapping` and the stage order in the optimisation report | Treating a single group’s sequence as a policy for every request |
+| Can a stage stay fixed? | `stage_analysis`, its lock penalty and evidence status | Treating an unknown penalty as zero |
+| What if demand changes? | `comparison.decision` after `optimise --compare` | Reading a second-volume simulation as a quality comparison |
+| Did the final answer hold up? | `comparison.validated_savings_usd` in an assessment with matched evidence | Reporting a simulated saving as a validated one |
+
+The [visual walkthrough](VISUALS.md) connects these fields to the example outputs.
+
 ## CLI
 
 ### Assess a profile
@@ -99,3 +110,7 @@ For advanced workflows, follow the [profiling example](../scripts/check_selectio
 | Unknown stage penalty | Inspect lock evidence and widen the search. Unknown is different from zero. |
 
 Exit 0 means the command completed under its own contract. Review the report before using the result. Keep every proposal separate from an [approved resolution policy](RESOLUTION.md).
+
+---
+
+[All guides](../README.md#documentation) · [Visual guide](VISUALS.md) · [Troubleshooting](REFERENCE.md#troubleshooting)

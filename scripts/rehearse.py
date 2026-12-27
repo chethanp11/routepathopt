@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory() as root:
 
     run("python","-m","pip","install","--no-index",str(companion),str(wheel))
     run("python","-m","pip","check")
-    assert "Recommendation: C" in run("routecostcheck")
+    assert "Recommendation: C" in run("routecostcheck", "--scenario", "default")
     run("routepathopt","example","card_portfolio","case.json")
     run("routepathopt","example","card_portfolio","case.json",code=2)
     sim=json.loads(run("routepathopt","simulate","--config","case.json"))
