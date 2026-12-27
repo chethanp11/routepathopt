@@ -62,3 +62,24 @@ def approved(data):
     step(r,"reviewed",20)
     step(r,"approved",30)
     return r
+
+
+def trial(data):
+    from routepathopt.sandbox import Trial
+    r = approved(data)
+    assert r.replay(now=35,pin=r.pin)["passed"]
+    step(r,"trial",40)
+    return r,Trial(r)
+
+
+revisions = {"A":"r1","B":"r2","R":"r3"}
+
+
+def traffic(tr,key,now,*,passed=True,unknown=False):
+    started = tr.begin(key,"standard",now=now,revisions=revisions)
+    values = {k:{"grading":.005,"incumbent":.072,"shadow":.048,"canary":.048}[k]
+              for k in started["reserved"]}
+    if unknown:
+        values["grading"] = None
+    return tr.finish(key,now=now+1,passed=passed,charges=values,
+                     outputs={k:k for k in values if k!="grading"})
