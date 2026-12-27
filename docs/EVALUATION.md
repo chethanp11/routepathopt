@@ -206,3 +206,9 @@ Run `python -m unittest discover -s tests -v` from the checkout after installati
 | #67 | test_graph.py | Dispatched $0.04 and 450 ms survive unknown allowances. Explicit recovery yields $0.09 and 700 ms. |
 | #70 | test_economics.py | Roles, partial bills, shared grading and operating cost reversal are separate from selection. |
 | #71 | test_modes.py and check_studio.py | Empty input, two deployments, edits, fallback, export and reload across Python, CLI and local Studio. |
+
+## Optional trial boundary
+
+Use [trial(plan)](../src/routepathopt/trial.py) for a dry run. The [fake adapter example](../tests/test_trial.py) builds a dated synthetic batch. Inspect data_fields, intended calls, versions, per-call bounds, batch ceiling and limits. The bound uses the highest of the three input rates times gross input cap, plus capped output and other units. Every bucket needs an explicit rate. A changed batch needs fresh independent consent to its plan_id.
+
+Execution additionally requires opt_in=True, that exact approval, local credentials and a caller-supplied adapter that enforces all caps before billing. It receives only the listed dispatch fields and a separate credential. The caller must verify the adapter actually enforces these caps, that dataset references resolve to immutable synthetic inputs, and obtain external approval before any paid trial. A plan fingerprint is a consistency check, not authentication. No provider SDK is bundled. A timeout preserves its reservation and stops the batch. Inspect per-attempt source to distinguish computed amounts from bills.
