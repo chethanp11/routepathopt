@@ -7,9 +7,11 @@ from routepathopt.comparison import freeze_comparison
 from routepathopt.profiling import collect,profile_plan
 
 
-def example(*,loss=False):
-    p=json.loads(Path("docs/assessment.json").read_text())
+def example(*,loss=False,consolidate=False):
+    p=json.loads((Path(__file__).resolve().parents[1]/"docs"/"assessment.json").read_text())
     w=p["workflow"]
+    if consolidate:
+        w["cohorts"]["exception"]["allowed"]={}
     for model in w["models"].values():
         del model["ms"],model["usd"]
     selection=[dict(id=g+"-dev",cohort=g,split="selection") for g in w["cohorts"]]
