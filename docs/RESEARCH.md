@@ -127,3 +127,9 @@ cost $56 more than fixed. The handoff scenario withholds the ratio when
 grades or coverage are inadequate. Inspect per-case gains, losses and
 missing grades before using the totals. Neither a passing arithmetic
 test nor six held-out examples support a production savings claim.
+
+## Budgeted comparison design
+
+[allocate](../src/routepathopt/allocation.py) consumes a frozen partition from partitions.split and marginal estimates from measured or user inputs. A pair is one selection observation ID and one candidate path. Submit a pre-evaluation uncertainty score in [0,1], the incremental model, tool and grading USD and a defensible upper charge. With no ceiling or price the pair is excluded. Records outside selection are counted without reading their outcomes. No calls are made.
+
+Reserve minimum observations per cohort in rounds, starting with the cheapest ceiling. Stop on a coverage gap. Beyond this floor compare material scores per expected dollar (free first) against a uniform seeded shuffle. Both use the same pool, initial shuffle, coverage floor and ceiling. Report expected, reserved and remaining budget separately. The sum of outstanding scores is a planning proxy, not a measured improvement. Replan with fresh evidence after each batch. [Tests](../tests/test_allocation.py) include a case where uniform allocation leaves less unresolved uncertainty.
