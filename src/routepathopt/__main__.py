@@ -8,7 +8,8 @@ from . import load_config, optimise
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="routepathopt", description=__doc__)
+    parser = argparse.ArgumentParser(prog="routepathopt", description=__doc__,
+        epilog="Use routepathopt benchmark --help for paired offline card comparisons.")
     if sys.argv[1:2] == ["benchmark"]:
         from .benchmark import main as benchmark_main
         return benchmark_main(sys.argv[2:])

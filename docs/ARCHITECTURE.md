@@ -32,6 +32,14 @@ flowchart TD
 | [replay.py](../src/routepathopt/replay.py) | Check ordered attempts and reproduce serial handoffs in memory |
 | [manifest.py](../src/routepathopt/manifest.py) | Require compatible experiment revisions before replay |
 
+The [paired benchmark](EVALUATION.md#paired-offline-benchmark) connects
+[case partitions](../src/routepathopt/partitions.py), the
+[experiment budget](../src/routepathopt/budget.py) and
+[recorded card responses](../src/routepathopt/cards.py) to the optimiser.
+[Portfolio accounting](../src/routepathopt/portfolio.py) computes the
+[held-out comparison](RESEARCH.md#how-much-does-a-second-path-buy)
+after selection. No external provider or runtime policy is involved.
+
 See [the replay flow and its limits](EVALUATION.md#pin-the-experiment-before-reusing-evidence).
 
 ## Decision records

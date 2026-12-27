@@ -10,7 +10,7 @@ How much value remains if we restrict variation to a small number of stages and 
 
 The hypothesis is that joint accounting for variable stages, shared handoffs and recurring qualification work can change which policy is worth operating. The MVP illustrates the mechanism. It provides no claim of research priority or measured savings.
 
-For a future empirical comparison, freeze workload partitions first. Fit routing rules only to observable signals. Compare single, fixed, independent stage, unrestricted and capped policies on the same held-out requests. Include classification errors and evaluation spend. Report variable cost benefit capture only when the unrestricted policy beats fixed under common quality and coverage requirements. Treat 95% as a hypothesis. Report total net benefit and lost cases separately.
+For future comparisons on measured workloads, freeze workload partitions first. Fit routing rules only to observable signals. Compare single, fixed, independent stage, unrestricted and capped policies on the same held-out requests. Include classification errors and evaluation spend. Report variable cost benefit capture only when the unrestricted policy beats fixed under common quality and coverage requirements. Treat 95% as a hypothesis. Report total net benefit and lost cases separately.
 
 ## Freeze the cases first
 
@@ -33,3 +33,97 @@ Run `python -m unittest discover -s tests -p test_partitions.py -v`.
 Inspect `insufficient` before drawing conclusions. A missing cohort or
 one below the minimum calls for more cases. Keep held-out responses
 separate until the candidate assignments are frozen.
+
+## How much does a second path buy?
+
+The [benchmark](EVALUATION.md#paired-offline-benchmark) tests whether two
+paths retain at least 95% of variable savings. These are controlled
+arithmetic examples with synthetic responses. The cases do not estimate
+the performance of any real model.
+
+```sh
+routepathopt benchmark --scenario base
+routepathopt benchmark --scenario counterexample
+routepathopt benchmark --scenario handoff
+routepathopt benchmark --volume 1000
+routepathopt benchmark --upkeep-usd 120
+```
+
+### What gets compared
+
+Use the same eligible paths, model prices, held-out requests and grading
+rule for every comparison. The plan always uses Capable. Analysis can use
+Small, Medium or Capable. Drafting allows Small or Capable. A call costs
+$0.01, $0.02 or $0.04 for Small, Medium or Capable respectively.
+The test rates exclude a dispatcher fee. Each additional maintained path
+costs $80 per month by default.
+
+| Report key | How the path is chosen |
+|---|---|
+| single | One eligible model at every stage for all groups |
+| fixed | One shared sequence of specialists |
+| independent | Cheapest eligible model at each stage, ignoring joint upkeep. The assembled path must also qualify |
+| unrestricted | Cheapest variable cost across qualifying assignments with no path cap beyond the number of groups |
+| cap_1 through cap_3 | Lowest variable cost using at most that many distinct paths |
+| selective | Best design that actually varies a stage, including upkeep. It can cost more than fixed |
+
+Each group must pass on training cases before its paths can qualify
+on selection cases. The optimiser evaluates 4 × 2 × 6 = 48 eligible
+mappings per objective. `search.selected_on_development` compares priced
+selective routing with staying fixed. The winning stage assignments are
+in the corresponding strategy's `mapping`. Evaluation never reselects on
+held-out grades. The independent and unrestricted designs can coincide.
+
+```mermaid
+flowchart TD
+  D["Qualified assignments"] --> V["Minimise variable cost"]
+  D --> P["Include monthly upkeep"]
+  V --> U["Unrestricted reference"]
+  V --> K["At most K paths"]
+  P --> F["Fixed specialists"]
+  P --> S["Best selective alternative"]
+  U --> H{"Matched held-out cases pass?"}
+  K --> H
+  F --> H
+  H -->|Yes| A["Check positive reference savings"]
+  H -->|No| N["Withhold benefit ratio"]
+  A -->|Positive| C["Calculate share captured"]
+  A -->|Otherwise| N
+  S --> L["Compare monthly spend after upkeep"]
+  F --> L
+```
+
+### What the figures mean
+
+Variable cost includes calls, billed retries and corrections. Weight each
+group's mean by its declared workload share. For fixed-policy spend F, capped
+cost K and unrestricted cost U, measured here as **monthly variable spend**,
+the captured fraction is `(F − K) / (F − U)`. Require matched cases, passing
+grades, full coverage, acceptable latency, an exact reference and F > U.
+Otherwise the fraction and threshold result are null. This benchmark
+uses exact enumeration. A sampled reference cannot establish 95% capture.
+Net savings deduct upkeep separately. Experiment charges are reported
+once in `experiment` and excluded from projected monthly spend.
+
+At 100,000 monthly requests, the base mix is 80% routine, 5% breakdown
+and 15% investigation. Fixed uses Capable → Capable → Small. Two paths
+switch analysis to Small for routine cases. The third introduces Medium
+for breakdowns. The counterexample changes only the mix to 40%, 40%, 20%.
+With two paths it assigns Medium to both routine and breakdown cases.
+
+| Mix | Cap | Variable USD | Upkeep USD | Total USD | Savings captured | Net saving vs fixed |
+|---|---:|---:|---:|---:|---:|---:|
+| Base | 1 | 9,000 | 0 | 9,000 | 0% | $0 |
+| Base | 2 | 6,600 | 80 | 6,680 | 96% | $2,320 |
+| Base | 3 | 6,500 | 160 | 6,660 | 100% | $2,340 |
+| Counterexample | 1 | 9,000 | 0 | 9,000 | 0% | $0 |
+| Counterexample | 2 | 7,400 | 80 | 7,480 | 80% | $1,520 |
+| Counterexample | 3 | 7,000 | 160 | 7,160 | 100% | $1,840 |
+
+The third path adds $20 net in the base mix and $320 in the second mix.
+With $120 upkeep the third path costs $20 more than two in the base mix.
+At 1,000 requests two paths still capture 96% of variable savings, yet
+cost $56 more than fixed. The handoff scenario withholds the ratio when
+grades or coverage are inadequate. Inspect per-case gains, losses and
+missing grades before using the totals. Neither a passing arithmetic
+test nor six held-out examples support a production savings claim.

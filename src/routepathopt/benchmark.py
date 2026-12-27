@@ -7,7 +7,8 @@ from pathlib import Path
 
 from .budget import Budget, measure
 from .cards import CEILINGS, RATES, STAGES, fixture, observe, pins
-from .optimise import optimise
+from .portfolio import account, select
+from .simulation import positive
 from .partitions import split
 
 POOLS = (["Capable"], ["Small", "Medium", "Capable"], ["Small", "Capable"])
@@ -77,12 +78,12 @@ def paired(reference, events):
 
 def _compare(held, policies, observed):
     reports = {}
+    baseline = {k: observed[k, PATHS.index(tuple(policies["fixed"]["mapping"][r["cohort"]]))]
+                for k, r in held.items()}
     for key, policy in policies.items():
         paths = policy["mapping"]
         events = {k: observed[k, PATHS.index(tuple(paths[r["cohort"]]))]
                   for k, r in held.items()}
-        if key == "fixed":
-            baseline = events
         cohorts = {}
         for label in ("routine", "complex"):
             subset = {k: e for k, e in events.items()
@@ -93,8 +94,14 @@ def _compare(held, policies, observed):
     return reports
 
 
-def benchmark(scenario="base", *, micros=100_000_000, calls=10000, source=None):
-    if scenario not in ("base", "handoff"):
+def benchmark(scenario="base", *, micros=100_000_000, calls=10000, source=None,
+              volume=100000, upkeep=80):
+    positive(volume)
+    if type(upkeep) is not int or not 0 <= upkeep <= 10**12:
+        raise ValueError("Expected nonnegative whole USD per extra path")
+    weights = (dict(routine=40, breakdown=40, investigation=20)
+               if scenario == "counterexample" else WEIGHTS)
+    if scenario not in ("base", "handoff", "counterexample"):
         raise ValueError("Unknown workload")
     source = fixture(scenario) if source is None else source
     if tuple(map(tuple, source["paths"])) != PATHS:
@@ -103,7 +110,9 @@ def benchmark(scenario="base", *, micros=100_000_000, calls=10000, source=None):
     manifest = pins(source, scenario, partition)
     budget = Budget(micros, calls, CEILINGS)
     rows = {row["id"]: row for row in source["cases"]}
-    report = dict(schema="paired/1", synthetic=True, partition=partition, manifest=manifest.record())
+    report = dict(schema="paired/1", synthetic=True, partition=partition, manifest=manifest.record(),
+                  weights=weights, monthly_requests=volume, extra_path_usd=upkeep,
+                  stage_rates={m: dict(micros=c, ms=t) for m, (c, t) in RATES.items()}, max_ms=MAX_MS)
     if (partition["insufficient"] or set(partition["counts"]["train"]) != set(WEIGHTS)
             or any(len(row["responses"]) != len(PATHS) for row in rows.values())):
         return dict(report, status="insufficient", experiment=budget.report())
@@ -123,32 +132,39 @@ def benchmark(scenario="base", *, micros=100_000_000, calls=10000, source=None):
     if report["status"] == "partial":
         report["held_out_pending"] = ids["held_out"]
         return report
-    config = _selection(development, observed, ids, WEIGHTS, 100000, 80)
-    result = optimise(config)
-    policies = dict(fixed=result["baselines"]["fixed"], selective=result["baselines"]["routed"])
-    if not all(policies.values()):
+    config = _selection(development, observed, ids, weights, volume, upkeep)
+    policies, effort = select(config)
+    if not policies or not all(policies.values()):
         return dict(report, status="insufficient")
     held = {k: rows[k] for k in ids["held_out"]}
     plan = sorted({(k, PATHS.index(tuple(p["mapping"][row["cohort"]])))
                    for k, row in held.items() for p in policies.values()})
     tested = collect(plan)
     if report["status"] == "complete":
-        report["strategies"] = _compare(held, policies, tested)
+        strategies = _compare(held, policies, tested)
+        frontier = account(strategies, held, weights, volume, upkeep, effort["reference"], MAX_MS)
+        report.update(strategies=strategies, search=effort, path_caps=frontier,
+                      comparison_supported=all(strategies[k]["eligible"]
+                                               for k in ("fixed", "selective", "unrestricted")),
+                      held_out_replays=len(tested))
     return report
 
 
 def main(args):
     parser = argparse.ArgumentParser(prog="routepathopt benchmark", description=__doc__)
-    parser.add_argument("--scenario", choices=["base", "handoff"], default="base")
+    parser.add_argument("--scenario", choices=["base", "handoff", "counterexample"], default="base")
     parser.add_argument("--max-usd", default="100")
     parser.add_argument("--max-calls", type=int, default=10000)
+    parser.add_argument("--volume", type=int, default=100000)
+    parser.add_argument("--upkeep-usd", type=int, default=80)
     parser.add_argument("--output", type=Path)
     opts = parser.parse_args(args)
     try:
         micros = Fraction(opts.max_usd) * 1000000
         if micros.denominator != 1:
             raise ValueError("Use whole microdollars")
-        report = benchmark(opts.scenario, micros=int(micros), calls=opts.max_calls)
+        report = benchmark(opts.scenario, micros=int(micros), calls=opts.max_calls,
+                           volume=opts.volume, upkeep=opts.upkeep_usd)
         text = json.dumps(report, indent=2, sort_keys=True, allow_nan=False)
         if opts.output:
             with opts.output.open("x", encoding="utf8") as dest:

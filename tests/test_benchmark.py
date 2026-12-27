@@ -65,3 +65,13 @@ class Paired(unittest.TestCase):
             self.assertEqual(cli("--scenario", "handoff", "--output", str(out)).returncode, 0)
             self.assertEqual(cli("--output", str(out)).returncode, 2)
             self.assertEqual(a.stdout, out.read_text())
+
+    def test_selection_reacts_only_to_development_changes(self):
+        for day in ("1", "2"):
+            data = fixture("base")
+            for row in data["cases"]:
+                if row["id"] == f"r{day}1":
+                    row["responses"] = "MMFFFF"
+            changed = benchmark(source=data)
+            self.assertEqual(changed["strategies"]["unrestricted"]["mapping"]["routine"][1],
+                             "Medium")

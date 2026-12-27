@@ -59,7 +59,7 @@ cost 40,000 + 20,000 + 1,000 + 10,000 + 10,000 = 81,000 microdollars
 ($0.081) and take 910 ms in sequence. This is one synthetic execution.
 
 The `replay/1` format stores the case, ordered attempts, handoff, retry
-and terminal decisions, status and final Boolean grade. Response codes
+and terminal decisions, status and final grade (true, false or null for ungraded). Response codes
 such as `A60_B40` are the complete normalised result for this fixture.
 The next stage consumes that code as its input ID. Store no raw transcripts.
 Replaying reads the supplied string in memory. A missing, repeated,

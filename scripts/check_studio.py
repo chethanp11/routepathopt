@@ -92,7 +92,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as out:
             if f == failed_path:
                 p.locator("#results details").filter(has_text="complex").locator("summary").click()
                 diagnostic = p.locator("#results").inner_text()
-                assert "Stopped at breakdown · $0.04 · 450 ms" in diagnostic
+                assert "Failed at breakdown · Total $0.04 · 450 ms" in diagnostic
                 assert "rule · completed" in diagnostic
                 assert p.locator("#proposal").is_disabled()
             if f == branch_path:

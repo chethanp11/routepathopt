@@ -30,6 +30,20 @@ flowchart LR
   C --> D
 ```
 
+## How many paths are worth maintaining?
+
+Run `routepathopt benchmark` after installation. In the bundled synthetic
+workload, two paths capture 96% of the variable savings and a third saves
+only another $20 per month after upkeep. Change the mix with
+`routepathopt benchmark --scenario counterexample` and the same two-path
+limit captures 80%. Lower the volume with `routepathopt benchmark --volume 1000`
+and fixed specialists cost less. These examples test an economic hypothesis.
+They use no live models and demonstrate no realised savings.
+
+[Compare the strategies](docs/RESEARCH.md#how-much-does-a-second-path-buy)
+· [Run the paired evaluation](docs/EVALUATION.md#paired-offline-benchmark)
+· [Inspect the case matrix](src/routepathopt/fixtures/cards.json)
+
 ## Can I trust the comparison?
 
 - **Check what changed.** A calculation required only for complex requests can create two execution shapes with a single model choice. [Graph caps and fees](docs/CONFIGURATION.md#graph-path-accounting-and-migration) now count routing choices by default.
