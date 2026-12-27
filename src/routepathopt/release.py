@@ -4,6 +4,7 @@ from copy import deepcopy
 from .metering import label
 from .reassessment import reassess, verify_routes
 from .resolver import Resolver, digest, _time
+from .simulation import number
 
 
 class Release:
@@ -95,6 +96,8 @@ class Release:
         """Dry-run lookup. The previous policy serves until explicit sandbox activation."""
         if self.state == "retired":
             return dict(status="review",reason="retired",assignments=[])
+        if self.state == "rolled_back":
+            return self._restore(group,now,revisions)
         lookup = self._prior
         if self.state == "active":
             self._check(now,self.pin)
@@ -159,3 +162,75 @@ class Release:
         result["passed"] = not blocked
         self._gate = deepcopy(result)
         return result
+
+    def rollback(self,*,incident,actor,now,reason,revisions,unavailable,observed_ns,clock):
+        """Contain once. Measure local time from the supplied incident clock origin."""
+        incident = label(incident)
+        if self.state == "rolled_back":
+            if incident != self._receipt["incident"]:
+                raise ValueError("Already restored")
+            return deepcopy(self._receipt)
+        if (self.state not in ("trial","canary","active") or reason not in ("quality","outage")
+                or _time(now)<self._history[-1]["now"] or not label(actor)
+                or any(x["event"]==incident for x in self._history)
+                or type(unavailable) is not list or type(revisions) is not dict):
+            raise ValueError("Invalid incident")
+        for alias in unavailable:
+            label(alias)
+
+        def sample():
+            try:
+                return _time(clock())
+            except (OSError,TypeError,ValueError,StopIteration):
+                return None
+
+        detected = sample()
+        self._unavailable = list(unavailable)
+        if self._traffic:
+            self._traffic._halt("stopped",reason)
+        self._record("rolled_back",incident,actor,"operator",now,reason,
+                     digest([self.evidence,unavailable,revisions]))
+        stopped = sample()
+        outcomes = {g:self.resolve(g,now=now,revisions=revisions)
+                    for g in self._data["previous"]["routes"]}
+        restored = sample()
+        times = [observed_ns,detected,stopped,restored]
+        valid = all(type(t) is int and t>=0 for t in times) and times == sorted(times)
+        elapsed = [(t-observed_ns)/1e6 for t in times[1:]] if valid else [None]*3
+        target = self._data["limits"].get("recovery_ms")
+        measured = valid and type(target) is int and target>0
+        ready = all(v["status"]=="resolved" for v in outcomes.values())
+        self._receipt = dict(incident=incident,reason=reason,at=now,previous=self._data["previous"]["version"],
+                             unavailable=self._unavailable,decisions=outcomes,ready=ready,detect_ms=elapsed[0],
+                             stop_ms=elapsed[1],restore_ms=elapsed[2],target_ms=target,
+                             met=(ready and elapsed[2]<=target) if measured else None,
+                             event=digest(self._history[-1]),
+                             trial=self._traffic.snapshot() if self._traffic else None)
+        return deepcopy(self._receipt)
+
+    def _restore(self,group,now,revisions):
+        """Resolve a fresh request, including only eligible bounded substitutions."""
+        request = dict(cohort=group,now=now,revisions=revisions)
+        out = self._prior.resolve(**request)
+        unavailable = self._unavailable
+        if out["status"] != "resolved" or not unavailable:
+            return out
+        policy = self._data["previous"]
+        affected = [row for row in out["assignments"] if row["model"] in unavailable]
+        if not affected:
+            return out
+        hold = dict(status="review",assignments=[],reason="unavailable")
+        if policy["max_usd"] is None:
+            return hold
+        total = sum(number(policy["models"][row["model"]]["ceiling_usd"])
+                    for row in out["assignments"] if row not in affected)
+        for row in affected:
+            recovery = self._prior.recover(row["stage"],request=request,attempts=[],
+                                          unavailable=unavailable,elapsed_ms=0,
+                                          budget_usd=policy["max_usd"],prior_usd=total)
+            if recovery["status"] != "fallback":
+                return recovery
+            row.update(recovery["assignments"][0])
+            total += number(row["ceiling_usd"])
+        out["reason"] = "approved_reserve"
+        return out

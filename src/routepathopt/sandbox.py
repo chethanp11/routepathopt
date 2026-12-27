@@ -110,3 +110,29 @@ class Trial:
                      equal=len(set(hashes.values()))==1 if len(hashes)>1 else None,
                      served=serve if self._status=="healthy" or serve=="incumbent" else None)
         return deepcopy(event)
+
+    def recover_request(self,key,group,*,now,revisions,charges):
+        """Account a new synthetic request after containment. No retry of in-flight IDs."""
+        if self._r.state!="rolled_back" or label(key) in self._events:
+            raise ValueError("Require a new recovery request")
+        if _time(now)<max(self._last,self._r.history[-1]["now"]):
+            raise ValueError("Invalid recovery time")
+        result = self._r.resolve(group,now=now,revisions=revisions)
+        if result["status"]!="resolved":
+            return result
+        policy = self._r._data["previous"]
+        caps = {x["stage"]:policy["models"][x["model"]].get("ceiling_usd")
+                for x in result["assignments"]}
+        fields(charges,[],caps)
+        if (None in caps.values() or now-self._start >= self._limits["duration_ms"]
+                or self._calls+len(caps)>self._limits["calls"]
+                or sum(self._ledger.values())+sum(map(number,caps.values()))>number(self._limits["spend_usd"])):
+            return dict(status="review",reason="recovery_limit",assignments=[])
+        values = {k:number(charges[k]) if charges.get(k) is not None else number(cap)
+                  for k,cap in caps.items()}
+        self._calls += len(caps)
+        self._last = now
+        self._ledger["recovery"] = self._ledger.get("recovery",Fraction())+sum(values.values())
+        self._events[key] = dict(mode="recovery",group=group,started=now,done=True,
+                                 reserved=caps,charges=deepcopy(charges),decision=deepcopy(result))
+        return result

@@ -17,11 +17,11 @@ def policy(report, side):
                 input_pin=report["input_pin"],stages=report["stages"],max_usd=.20,
                 models={"A":dict(eligible=["extract","verify","summarise"],revision="r1",ceiling_usd=.02),
                         "B":dict(eligible=["verify","explain"],revision="r2",ceiling_usd=.05),
-                        "R":dict(eligible=["explain"],revision="r3",ceiling_usd=.04,deadline_ms=80)},
+                        "R":dict(eligible=["verify","explain"],revision="r3",ceiling_usd=.04,deadline_ms=80)},
                 routes={k:dict(zip(report["stages"],v))
                         for k,v in report["comparison"]["designs"][side].items()},
-                recovery={"explain":dict(reserve="R",repeatable=True,max_attempts=2,
-                                         deadline_ms=100,failures=["outage","timeout"])})
+                recovery={stage:dict(reserve="R",repeatable=True,max_attempts=2,
+                                         deadline_ms=100,failures=["outage","timeout"]) for stage in ("verify","explain")})
 
 
 def inputs():
@@ -83,3 +83,11 @@ def traffic(tr,key,now,*,passed=True,unknown=False):
         values["grading"] = None
     return tr.finish(key,now=now+1,passed=passed,charges=values,
                      outputs={k:k for k in values if k!="grading"})
+
+
+def incident(r,*,outage=False,**override):
+    from time import perf_counter_ns
+    args = dict(incident="failure",actor="oncall",now=80,reason="outage" if outage else "quality",
+                revisions=revisions,unavailable=["B"] if outage else [],
+                observed_ns=perf_counter_ns(),clock=perf_counter_ns)
+    return r.rollback(**dict(args,**override))
