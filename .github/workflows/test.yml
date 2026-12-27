@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: chethanp11/routing-decider
-          ref: 75a3336d49f22b23285eb038901d35cdccc1b1fd
+          ref: 3ea42f956eefcf2cf5bf1a08b12da75658bfbab7
           persist-credentials: false
           path: companion
       - name: Rehearse both packages without publishing

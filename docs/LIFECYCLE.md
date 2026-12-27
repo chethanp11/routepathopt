@@ -129,7 +129,7 @@ This cross-check reconciles costs only. The companion's aggregate report cannot 
 | Python | CI 3.10 and 3.12 on Linux | Run from the checkout after installing the wheel. Use the same interpreter for pip and tests. |
 | Assessment | routing-optimizer-assessment/1, measurements/1, comparison/1 | Recollect after material changes. Supply costs or measurements for both sides. Re-freeze cases before replay. |
 | Sandbox | proposal/1 with resolution/1 and approval/1 | Supply a complete ordered sequence per known cohort. Branch skips and feature-rule dispatch need separate adapters. A shortlist alone has no authority. |
-| Companion | Routing Decider 0.1.0 at [the CI pin](https://github.com/chethanp11/routing-decider/commit/75a3336d49f22b23285eb038901d35cdccc1b1fd) | Refresh policy pin and scope together. Supply missing identities, charges and eligible roles. |
+| Companion | Routing Decider 0.1.0 at [the CI pin](https://github.com/chethanp11/routing-decider/commit/3ea42f956eefcf2cf5bf1a08b12da75658bfbab7) | Refresh policy pin and scope together. Supply missing identities, charges and eligible roles. |
 | Trial limits | Positive duration, call and exposure caps, seed, percent, explicit budget and grading ceiling | Check the full worst-case reservation. No automatic budget increase or retry. |
 | Recovery | Prior approved policy and compatible revisions | Supply outage IDs and restore telemetry. Missing clock or target leaves met null. An unpriced reserve goes to review. |
 
