@@ -99,10 +99,10 @@ def crossover(fixed, routed):
 
 
 def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
-             refine=False, max_variable=None, max_upkeep=None):
+             refine=False, max_variable=None, max_upkeep=None, _prices=None):
     spend = options(mode,width,budget,refine,max_variable,max_upkeep)
     bounded = mode == "beam"
-    stages, rates, shares, groups, audit = simulate(config, width=width if bounded else None)
+    stages, rates, shares, groups, audit = simulate(config, width=width if bounded else None, prices=_prices)
     volume = config["volume"] if volume is None else positive(volume)
     limit = config.get("max_paths", len(groups))
     basis = config.get("path_basis", "routing") if config["schema"] == "routepathopt/2" else None

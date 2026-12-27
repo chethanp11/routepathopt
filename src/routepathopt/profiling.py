@@ -8,7 +8,7 @@ from statistics import mean
 from .assessment import fingerprint
 from .graph import compile_graph
 from .metering import label, day, meter
-from .simulation import choices, eligible_pools, fields, name
+from .simulation import choices, eligible_pools, fields, name, number
 from .trial import trial
 
 
@@ -144,3 +144,45 @@ def collect(profile, plan, *, recordings=None, adapter=None, approval=None, cred
                  plan_id=plan["plan_id"],prompts=plan["prompts"],cases=plan["cases"],
                  trial=trial_result,cells=cells),default=float,allow_nan=False))
     return dict(result,pin=fingerprint(result))
+
+
+def measured_rates(profile, evidence):
+    """Validate the frozen selection record and index rates by prefix and attempt."""
+    payload = {k:v for k,v in evidence.items() if k!="pin"}
+    if (evidence["schema"]!="measurements/1" or fingerprint(payload)!=evidence["pin"]
+            or evidence["workflow_pin"]!=binding(profile)):
+        raise ValueError("Stale or incompatible measurements")
+    expected = profile_plan(profile,evidence["cases"],prompts=evidence["prompts"])
+    if expected["plan_id"]!=evidence["plan_id"]:
+        raise ValueError("Measurement context changed")
+    observed, rates, gaps = set(), defaultdict(dict), []
+    for cell in evidence["cells"]:
+        address = {k:cell[k] for k in ("stage","upstream","cohort","model","revision")}
+        cid = fingerprint(address)
+        if cid not in expected["cells"] or cid in observed:
+            raise ValueError("Unexpected or duplicate measurement cell")
+        observed.add(cid)
+        events = defaultdict(list)
+        for e in cell["events"]:
+            token = e["id"]
+            job = expected["jobs"].get(token)
+            if not job or job != dict(case=e["case"],attempt=e["attempt"],cell=cid):
+                raise ValueError("Mismatched observation")
+            if any(old["id"]==token for old in events[e["attempt"]]):
+                raise ValueError("Repeated observation")
+            events[e["attempt"]].append(e)
+        by_attempt = []
+        for attempt,rows in sorted(events.items()):
+            if any(r.get("usd") is None or r.get("elapsed_ms") is None for r in rows):
+                break
+            by_attempt.append(tuple(mean(number(r[k]) for r in rows) for k in ("usd","elapsed_ms")))
+        if by_attempt:
+            terminal = max(events)
+            if (sum(map(len,events.values()))==cell["expected"] and len(by_attempt)==terminal
+                    and all(e["status"]=="ok" for e in events[terminal])):
+                rates[cell["cohort"]][tuple(cell["upstream"]+[cell["model"]])] = by_attempt
+                continue
+        gaps.append(address)
+    if set(expected["cells"])!=observed:
+        raise ValueError("Missing measurement cells")
+    return rates,gaps

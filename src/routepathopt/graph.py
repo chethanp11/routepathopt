@@ -58,27 +58,30 @@ def compile_graph(config, models):
     return {k:nodes[k].get("models", ["@"+k]) for k in order}, plans
 
 
-def timing(stages, plan, path, models):
+def timing(stages, plan, path, models, charges=None):
     if any(exhausted for _, _, exhausted in plan.values()):
-        return _failed_timing(plan, dict(zip(stages, path)), models)
+        return _failed_timing(plan, dict(zip(stages, path)), models, charges)
     finish, traces, ledger = {}, {}, {}
+    total = 0
     for key, model in zip(stages,path):
         if key not in plan:
             continue
         parents, attempts, exhausted = plan[key]
         prev = max(parents, key=lambda x:(finish[x],x), default=None)
-        cost, delay = models[model]
-        finish[key] = finish.get(prev,0) + delay*attempts
+        work = charges[key] if charges else [models[model]]*attempts
+        cost, delay = map(sum,zip(*work))
+        total += cost
+        finish[key] = finish.get(prev,0) + delay
         traces[key] = traces.get(prev,[]) + [key]
-        ledger[key] = dict(attempts=attempts, usd=float(cost*attempts),
+        ledger[key] = dict(attempts=attempts, usd=float(cost),
                            finish_ms=float(finish[key]), exhausted=exhausted)
     last = max(finish, key=finish.get)
     edges = tuple((src, dst) for dst,(deps,_,_) in plan.items() for src in deps)
-    return (sum(models[m][0]*plan[s][1] for s,m in zip(stages,path) if s in plan),
+    return (total,
             finish[last], edges, dict(steps=ledger, critical_path=traces[last]))
 
 
-def _failed_timing(plan, selected, models):
+def _failed_timing(plan, selected, models, charges):
     """Dispatch in waves. Process all completions before starting more work."""
     pending, done, active, ledger = set(plan), set(), {}, {}
     now = total = 0
@@ -86,11 +89,12 @@ def _failed_timing(plan, selected, models):
         ready = sorted(k for k in pending if done.issuperset(plan[k][0]))
         for key in ready:
             pending.remove(key)
-            cost, delay = models[selected[key]]
+            attempts = ledger.get(key, {}).get("attempts", 0) + 1
+            work = charges[key] if charges else [models[selected[key]]]*plan[key][1]
+            cost, delay = work[attempts-1]
             active[key] = now + delay
             total += cost
-            attempts = ledger.get(key, {}).get("attempts", 0) + 1
-            ledger[key] = dict(attempts=attempts, usd=float(cost * attempts),
+            ledger[key] = dict(attempts=attempts, usd=float(sum(x[0] for x in work[:attempts])),
                                finish_ms=float(active[key]), exhausted=False, state="in_flight")
         now = min(active.values())
         failed = []

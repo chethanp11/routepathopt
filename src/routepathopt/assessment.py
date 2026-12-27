@@ -165,7 +165,7 @@ def stages_summary(config):
 
 def _assess(data, fallbacks):
     fields(data, ["schema"], ["as_of", "evidence_revision", "split", "workflow", "attempts", "tariffs", "economics",
-                               "constraints", "synthetic"])
+                               "constraints", "synthetic", "measurements"])
     if data["schema"] != SCHEMA:
         raise ValueError("Expected routepathopt-assessment/1")
     if type(data.get("synthetic", False)) is not bool:
@@ -191,6 +191,20 @@ def _assess(data, fallbacks):
     constraints = {key: inputs.read("constraints."+key, raw,
                                    "stages" if key == "max_variable" else "USD/month", policy=True)
                    for key, raw in caps.items()}
+    prices = None
+    if "measurements" in data:
+        from .profiling import measured_rates
+        prices, gaps = measured_rates(data,data["measurements"])
+        for key, model in config["models"].items():
+            if key not in eligible:
+                continue
+            if "sample" in model or any(model[k] is not None for k in ("usd","ms")):
+                raise ValueError("Choose prefix measurements or flat model rates")
+            for k in ("usd","ms"):
+                inputs.missing.remove(f"models.{key}.{k}")
+        report.update(measurements=data["measurements"],profiling_gaps=gaps)
+        if gaps:
+            inputs.missing.append("complete prefix measurements")
     ledger = meter(data, catalogue, inputs.as_of)
     for key, model in config.get("models", {}).items():
         if "sample" not in model:
@@ -224,7 +238,7 @@ def _assess(data, fallbacks):
         report.update(decision="withheld", reason="Held-out evidence cannot select paths")
     elif not inputs.missing:
         config["models"] = {k: m for k, m in config["models"].items() if k in eligible}
-        solved = optimise(config, **constraints)
+        solved = optimise(config, _prices=prices, **constraints)
         for k in ("schema", "evidence"):
             solved.pop(k)
         report.update(solved)

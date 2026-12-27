@@ -122,7 +122,7 @@ def eligible_pools(group, stages, models, plan=None, width=None):
     return pools, used
 
 
-def _evaluate(group, stages, models, plan=None, width=None):
+def _evaluate(group, stages, models, plan=None, width=None, prices=None):
     fields(group, ["weight", "allowed", "limits", "default"], ["overrides", "outages", "reserves", "failure"])
     allowance = group.get("failure", {})
     fields(allowance, [], ["rework", "extra_ms"])
@@ -164,13 +164,26 @@ def _evaluate(group, stages, models, plan=None, width=None):
         candidates = product(*pools)
     for path in candidates:
         a, c, e, rework, extra = overrides.get(path, base)
+        charges = {}
+        for i,(key,model) in enumerate(zip(stages,path)):
+            if model=="-":
+                continue
+            attempts = plan[key][1] if plan else 1
+            if prices is None or model.startswith("@"):
+                charges[key] = [models[model]] * attempts
+            else:
+                charges[key] = prices[path[:i+1]]
+                if len(charges[key])!=attempts:
+                    raise ValueError("Attempt count differs from graph")
         if plan is None:
-            cost = sum(models[m][0] for m in path)
-            latency = sum(models[m][1] for m in path)
+            cost, latency = map(sum,zip(*(v[0] for v in charges.values())))
             edges, trace = tuple(zip(stages, list(stages)[1:])), None
+            if prices is not None:
+                trace = dict(steps={s:dict(usd=float(v[0][0]),ms=float(v[0][1]),attempts=1)
+                                    for s,v in charges.items()})
         else:
             from .graph import timing
-            cost, latency, edges, trace = timing(stages, plan, path, models)
+            cost, latency, edges, trace = timing(stages, plan, path, models, charges)
         exhausted = bool(trace and "failed_node" in trace)
         if exhausted:
             rework, extra = failure_cost, failure_delay
@@ -201,7 +214,7 @@ def _evaluate(group, stages, models, plan=None, width=None):
                    "failed_checks": rejects, "reserves_used": used}
 
 
-def simulate(config, *, width=None):
+def simulate(config, *, width=None, prices=None):
     fields(config, ["schema", "volume", "models", "stages", "cohorts", "costs"], ["max_paths", "path_basis"])
     if config["schema"] not in ("routepathopt/1", "routepathopt/2"):
         raise ValueError("Unknown scenario schema")
@@ -218,7 +231,7 @@ def simulate(config, *, width=None):
     models = {}
     for key, row in config["models"].items():
         fields(row, ["usd", "ms"])
-        models[name(key)] = number(row["usd"]), number(row["ms"])
+        models[name(key)] = (number(row["usd"]), number(row["ms"])) if prices is None else None
     stages = {}
     if not isinstance(config["stages"], list) or not 1 <= len(config["stages"]) <= 32:
         raise ValueError("Provide 1–32 ordered stages")
@@ -239,7 +252,7 @@ def simulate(config, *, width=None):
     cohorts = config["cohorts"]
     runs, audit = {}, {}
     for key in sorted(cohorts):
-        runs[name(key)], audit[key] = _evaluate(cohorts[key], stages, models, plans.get(key), width)
+        runs[name(key)], audit[key] = _evaluate(cohorts[key], stages, models, plans.get(key), width, None if prices is None else prices[key])
     count_policies = prod(map(len, runs.values()))
     if not width and count_policies > MAX_POLICIES:
         raise ValueError(f"{count_policies} policies exceed exact search limit {MAX_POLICIES}")
