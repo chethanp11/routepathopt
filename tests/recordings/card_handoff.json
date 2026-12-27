@@ -1,0 +1,106 @@
+{
+  "case": "card1",
+  "decisions": [
+    "handoff",
+    "handoff",
+    "retry",
+    "handoff",
+    "deliver"
+  ],
+  "events": [
+    {
+      "micros": 40000,
+      "ms": 300,
+      "output_id": "get_groups",
+      "request": {
+        "attempt": 1,
+        "case": "card1",
+        "input_id": "case1",
+        "kind": "model",
+        "model": "Capable",
+        "revision": "v1",
+        "schema": "evaluation/1",
+        "stage": "plan"
+      },
+      "schema": "evaluation/1",
+      "status": "ok",
+      "tokens": 40
+    },
+    {
+      "micros": 20000,
+      "ms": 350,
+      "output_id": "A60_B40",
+      "request": {
+        "attempt": 1,
+        "case": "card1",
+        "input_id": "get_groups",
+        "kind": "tool",
+        "model": "Totals",
+        "revision": "v2",
+        "schema": "evaluation/1",
+        "stage": "breakdown"
+      },
+      "schema": "evaluation/1",
+      "status": "ok",
+      "tokens": 0
+    },
+    {
+      "micros": 1000,
+      "ms": 60,
+      "output_id": null,
+      "request": {
+        "attempt": 1,
+        "case": "card1",
+        "input_id": "A60_B40",
+        "kind": "model",
+        "model": "Small",
+        "revision": "v1",
+        "schema": "evaluation/1",
+        "stage": "analyse"
+      },
+      "schema": "evaluation/1",
+      "status": "refusal",
+      "tokens": 5
+    },
+    {
+      "micros": 10000,
+      "ms": 100,
+      "output_id": "total100",
+      "request": {
+        "attempt": 2,
+        "case": "card1",
+        "input_id": "A60_B40",
+        "kind": "model",
+        "model": "Small",
+        "revision": "v1",
+        "schema": "evaluation/1",
+        "stage": "analyse"
+      },
+      "schema": "evaluation/1",
+      "status": "ok",
+      "tokens": 30
+    },
+    {
+      "micros": 10000,
+      "ms": 100,
+      "output_id": "total100_only",
+      "request": {
+        "attempt": 1,
+        "case": "card1",
+        "input_id": "total100",
+        "kind": "model",
+        "model": "Small",
+        "revision": "v1",
+        "schema": "evaluation/1",
+        "stage": "draft"
+      },
+      "schema": "evaluation/1",
+      "status": "ok",
+      "tokens": 25
+    }
+  ],
+  "grade": false,
+  "scenario": "cards",
+  "schema": "replay/1",
+  "status": "ok"
+}
