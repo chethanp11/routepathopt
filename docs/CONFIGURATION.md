@@ -25,9 +25,9 @@ A full outcome specifies **acceptance** (delivered and accepted per incoming req
 
 ## Reading the output
 
-Both commands produce schema `routepathopt-report/1` with synthetic provenance, ordered stages, effective monthly volume, search counts, decision and diagnostics. The initial path and mapping counts precede cohort restrictions and outage substitutions. Individual failed checks can overlap. A cap may rule out every mapping even when every cohort has a passing path.
+Both commands produce `routepathopt-report/1` for sequences or `routepathopt-report/2` for graphs with synthetic provenance, ordered stages, effective monthly volume, search counts, decision and diagnostics. The initial path and mapping counts precede cohort restrictions and outage substitutions. Individual failed checks can overlap. A cap may rule out every mapping even when every cohort has a passing path.
 
-**simulate** shows the baseline comparison. **optimise** adds a winner, stage analysis, a proposal and the cheapest policy per achievable path count. A baseline is null if unavailable. A null lock penalty means no solution with that stage fixed. A null crossover means one side is absent. A second volume is solved independently under comparison. The primary case determines exit status. Check comparison.decision separately.
+**simulate** shows the baseline comparison. **optimise** adds a winner, stage analysis, a proposal and the cheapest policy per achievable path count. A baseline is null if unavailable. A null lock penalty requires checking the evidence status. A null crossover means one side is absent. A second volume is solved independently under comparison. The primary case determines exit status. Check comparison.decision separately.
 
 The proposal uses `routepathopt-policy/1` with ordered stages and cohort-to-path arrays. Unseen groups require review. Treat this as a design for a pilot. It carries neither runtime authority nor evidence of provider performance.
 
@@ -110,3 +110,28 @@ Force the $0.04 planner for complex cases and retain the $0.01 routine
 planner. Calls and tools now cost $200, plus one $80 routing fee. A
 one-route cap blocks this switch. Assignment and handoff fees still use
 distinct additional assignments and edge variants, respectively.
+
+## Reading incomplete searches
+
+Read `baseline_evidence.fixed` (also `single` and `routed`),
+`stage_analysis.<stage>.evidence` and each `caps[].evidence`.
+Baseline values retain the original object or null contract.
+
+| Status | What the comparison supports |
+|---|---|
+| optimal | Best feasible value in the fully explored scenario |
+| sampled | Feasible observation. Other candidates could change the cost or penalty |
+| unknown | No match in the sample. Costs and penalties stay null. Cap feasibility is null |
+| infeasible | Exhaustive constraints exclude a match, or an entire cohort provably has no passing path |
+
+Reasons identify prefix pruning, a policy budget, or both. These describe
+search limits, without guessing which discarded path would have passed.
+A full budget alone need not imply truncation. The cap flag is true for a
+feasible observation and false only for proven infeasibility.
+
+Run `routepathopt optimise --config examples/card_portfolio.json --mode beam --width 1 --budget 1`.
+The analysis lock is unknown. Rerun without the beam options. The fixed
+analysis costs $0.09 per accepted answer and the lock penalty is $0.016.
+Before approving an extra model, check the fixed baseline and relevant lock
+and cap evidence. Widen the search or run exact search for missing comparisons.
+Never interpret a missing lock as proof that switching is necessary.

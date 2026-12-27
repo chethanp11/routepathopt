@@ -122,14 +122,14 @@ function present({report:r,chart}) {
     node("h3","$"+winner.monthly_usd+" per month · "+winner.counts.paths+" path(s)",summary);
     if(r.path_basis)node("p",winner.counts.routing_choices+" routing choice(s) · "+
       winner.counts.execution_shapes+" execution shape(s) · Cap and upkeep basis: "+r.path_basis,summary);
-    node("p","Best fixed path · "+(r.baselines.fixed?"$"+r.baselines.fixed.monthly_usd:"unavailable"),summary);
+    node("p","Best fixed path · "+(r.baselines.fixed?"$"+r.baselines.fixed.monthly_usd:r.baseline_evidence.fixed.status),summary);
     node("p","Pairwise comparison · "+(r.break_even?.first_cheaper_integer?
       "two designs cross at "+r.break_even.first_cheaper_integer+" requests (first cheaper integer)":
       r.break_even?.status==="no_volume_advantage"?"no volume advantage":"no comparable pair"),summary);
     node("h3","Inspect a stage",area);
     const groups=Object.keys(winner.mapping);
     const rows=table(area,["Stage","Choice",...groups,"Lock penalty (USD per accepted answer)"],
-      r.stages.map(k=>{const s=r.stage_analysis[k];return [k,s.choice,...groups.map(g=>s.models[g]),s.penalty_if_locked??"Infeasible"];}));
+      r.stages.map(k=>{const s=r.stage_analysis[k];return [k,s.choice,...groups.map(g=>s.models[g]),s.penalty_if_locked??s.evidence.status];}));
     const pane=node("article","Select a model to inspect its path.",area);
     rows.forEach((row,i)=>groups.forEach((g,j)=>{
       const cell=row.children[j+2],label=cell.textContent;cell.replaceChildren();
@@ -150,7 +150,7 @@ function present({report:r,chart}) {
   node("p","Each bar shows monthly USD. Saving compares the next smaller path cap. Gaps indicate infeasible choices.",area);
   const max=Math.max(1,...chart.map(p=>p.monthly_usd||0));
   const rows=table(area,["Volume","Cap","Paths","USD / accepted","Saving","Monthly USD"],
-    chart.map(p=>[p.volume,p.cap,p.paths,p.usd_per_accepted,p.saving_usd,p.monthly_usd??"Gap"]));
+    chart.map(p=>[p.volume,p.cap,p.paths,p.usd_per_accepted,p.saving_usd,p.monthly_usd??p.evidence.status]));
   rows.forEach((tr,i)=>{
     if(chart[i].feasible){
       const m=node("meter","",tr.lastChild);m.max=max;m.value=chart[i].monthly_usd;m.setAttribute("aria-label","Monthly USD");

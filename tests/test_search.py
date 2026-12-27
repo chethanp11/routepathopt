@@ -71,3 +71,46 @@ class Search(unittest.TestCase):
                        for i,x in enumerate([6,9,9,12]) for j,y in [(2,9),(3,12)])
             self.assertAlmostEqual(row["exact"]["cost"],oracle/10000)
             self.assertAlmostEqual(row["swap"]["gap"],0)
+
+    def test_missing_lock_and_cap(self):
+        r = optimise(self.c, mode="beam", width=1, budget=1)
+        lock = r["stage_analysis"]["analyse"]
+        unknown = {"status": "unknown", "reasons": ["prefix_pruning"]}
+        self.assertEqual(lock["evidence"], unknown)
+        self.assertIsNone(lock["best_locked_usd_per_accepted"])
+        self.assertIsNone(lock["penalty_if_locked"])
+        self.assertEqual(r["baseline_evidence"]["fixed"], unknown)
+        self.assertIsNone(r["baselines"]["fixed"])
+        self.assertEqual(r["caps"][0]["evidence"], unknown)
+        self.assertIsNone(r["caps"][0]["feasible"])
+        self.assertIsNone(r["caps"][0]["usd_per_accepted"])
+        self.assertEqual(r["caps"][1]["evidence"]["status"], "sampled")
+        self.assertEqual(r["baseline_evidence"]["routed"]["status"], "sampled")
+        budget = optimise(self.c, mode="beam", width=16, budget=1)
+        self.assertEqual(budget["baseline_evidence"]["fixed"]["reasons"], ["budget"])
+
+    def test_complete_beam_and_impossible_lock(self):
+        exact = optimise(self.c)
+        full = optimise(self.c, mode="beam", width=8, budget=8)
+        self.assertFalse(full["search"]["truncated"])
+        self.assertEqual(full["stage_analysis"], exact["stage_analysis"])
+        self.assertEqual(full["caps"], exact["caps"])
+        lock = full["stage_analysis"]["analyse"]
+        self.assertEqual(lock["evidence"]["status"], "optimal")
+        self.assertEqual(lock["best_locked_usd_per_accepted"], .09)
+        self.assertEqual(lock["penalty_if_locked"], .016)
+        self.c["cohorts"]["routine"]["allowed"]["analyse"] = ["Small"]
+        proven = optimise(self.c)
+        self.assertEqual(proven["stage_analysis"]["analyse"]["evidence"]["status"], "infeasible")
+        self.assertEqual(proven["baseline_evidence"]["fixed"]["status"], "infeasible")
+        self.assertIs(proven["caps"][0]["feasible"], False)
+
+    def test_no_winner_evidence(self):
+        self.c["max_paths"] = 1
+        r = optimise(self.c, mode="beam", width=1, budget=1)
+        self.assertEqual(r["decision"], "inconclusive")
+        self.assertEqual(r["stage_analysis"]["plan"]["evidence"]["status"], "unknown")
+        self.c["cohorts"]["complex"]["outages"] = ["Capable"]
+        blocked = optimise(self.c, mode="beam", width=1, budget=1)
+        self.assertEqual(blocked["decision"], "infeasible")
+        self.assertEqual(blocked["caps"][0]["evidence"]["reasons"], ["no_passing_path"])

@@ -32,13 +32,13 @@ A fixed assignment incurs no routing fee. Every selective policy incurs that fee
 
 The cost of a shared check appears once even if many paths use it. Only reuse a check when its model, prompt, contract and relevant context really match. Split a model ID by version or configuration when required. Allocate a release cost over the chosen months before entry. Never charge the same testing effort as both path upkeep and assignment cost. Common fixed platform overhead is excluded, which can matter when acceptance differs. All cost inputs are USD.
 
-**Stage penalty** is the best locked score less the unrestricted winner's score under the same path cap. Null means fixing that stage would make the policy infeasible. A zero penalty can indicate an equally good alternative. Penalties interact and cannot be added.
+**Stage penalty** is the best locked score less the unrestricted winner's score under the same path cap. For a null penalty, read the lock evidence before drawing a conclusion. A zero penalty can indicate an equally good alternative. Penalties interact and cannot be added.
 
 **Break-even** compares the selected best fixed and best routed policies for this volume. For each, write cost per accepted outcome as v + f/N where v is variable cost per accepted answer and f is monthly overhead divided by the acceptance fraction. Divide the difference in f by the saving in v. If the saving is non-positive, the routed policy has no volume advantage. At equality prefer fixed. Because the best routed policy itself can change with volume, always rerun both searches at the proposed volume. This is a pairwise threshold.
 
 ## Limits
 
-With S stages, C cohorts, at most P paths per cohort and M surviving candidate mappings before the cap, evaluation needs O(CPS + MCS) arithmetic operations excluding ranking ties and exact-number arithmetic. Storage is O(CPS) plus the retained winners. The module refuses more than 4,096 stage combinations or 100,000 passing cohort mappings before the cap. Reduce candidates or cohort granularity explicitly. Decimal JSON numbers become rational values for ranking. Reports round for display to 12 decimal places.
+With S stages, C cohorts, at most P paths per cohort and M surviving candidate mappings before the cap, evaluation needs O(CPS + MCS) arithmetic operations excluding ranking ties and exact-number arithmetic. For graphs, comparing partial routing choices adds up to O(MC²S) work. Storage is O(CPS) plus the retained winners. The module refuses more than 4,096 stage combinations or 100,000 passing cohort mappings before the cap. Reduce candidates or cohort granularity explicitly. Decimal JSON numbers become rational values for ranking. Reports round for display to 12 decimal places.
 
 Exactness is conditional on the discrete choices and the input evidence. A new model, inaccurate request labels, changed correction rates or a missing interaction can reverse the result.
 
@@ -60,8 +60,8 @@ flowchart LR
 ```
 
 Read the canonical order in the report. In paths, @ identifies a fixed operation
-and a dash denotes a skipped stage. Different execution shapes count towards
-the path cap. Only changing an active model makes a stage variable. A replan
+and a dash denotes a skipped stage. Graph caps count routing choices by default. See the
+[legacy accounting option](CONFIGURATION.md#graph-path-accounting-and-migration). Only changing an active model makes a stage variable. A replan
 on a node such as `{"limit":1,"failures":{"complex":1}}` repeats that operation
 until the first success or exhaustion. Arbitrary loops are rejected. Review
 limited rejection examples and the blocking stages per cohort. A rejected
@@ -75,7 +75,7 @@ scored including swaps. It excludes local path construction. Refinement
 replaces one path and considers feasible reassignments. Inspect evaluated
 counts, truncation and initial and final costs. The result may miss valid
 paths, fixed alternatives and better policies. Inconclusive exits 2.
-Only exact search proves infeasibility or optimality. Reproduce comparisons
+A fully explored search proves optimality or infeasibility within the inputs. Reproduce comparisons
 with `routepathopt.search.compare_suite([case], width=2)`. See the seeded
 oracle and counterexample at 2,000 requests in tests/test_search.py.
 

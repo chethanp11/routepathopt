@@ -7,15 +7,19 @@ flowchart TD
   J["Scenario JSON"] --> V["Validate IDs, units and eligibility"]
   V --> S["Simulate complete paths"]
   S --> Q{"All cohorts covered?"}
-  Q -->|No| F["Explain infeasibility"]
+  Q -->|No| E{"Proven constraint or complete search?"}
+  E -->|Yes| F["Explain infeasibility"]
+  E -->|No| U["Inconclusive. Seek more evidence"]
   Q -->|Yes| M["Enumerate cohort mappings"]
-  M --> K{"Any policy within the cap?"}
-  K -->|No| F
+  M --> N["Count execution shapes and model choices"]
+  N --> K{"Any policy within caps on the selected basis?"}
+  K -->|No| E
   K -->|Yes| A["Account for shared costs"]
   A --> B["Baseline and path-count winners"]
   A --> L["Re-optimise with each stage fixed"]
-  L --> D["Decision report"]
-  B --> D
+  L --> T["Label evidence for locks, caps and baselines"]
+  B --> T
+  T --> D["Decision report"]
   D --> P["Proposed policy for review"]
 ```
 

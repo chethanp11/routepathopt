@@ -167,6 +167,27 @@ def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
                      budget_exhausted=len(seen)>=budget,
                      initial_monthly_usd=display(before.total) if before else None,
                      swap_evaluations=len(seen)-audit["initial_evaluations"])
+    # Filling the last budget slot is not proof that anything was skipped.
+    causes = []
+    if bounded and audit["truncated"]:
+        if (any(g["eligible"] > g["evaluated"] for g in audit["cohorts"].values())
+                or audit["mappings_to_score"] > max(len(initial), len(seen))):
+            causes.append("prefix_pruning")
+        if len(initial) > budget or (refine and len(seen) == budget and
+                                    audit["mappings_to_score"] > len(seen)):
+            causes.append("budget")
+    blocked = [k for k, g in audit["cohorts"].items()
+               if not g["passing"] and g["eligible"] == g["evaluated"]]
+
+    def evidence(found):
+        if blocked:
+            return dict(status="infeasible", reasons=["no_passing_path"])
+        if causes:
+            return dict(status="sampled" if found else "unknown", reasons=causes)
+        return (dict(status="optimal", reasons=[]) if found else
+                dict(status="infeasible", reasons=["constraints"]))
+
+    families = ("single", "fixed", "routed")
     result = {"schema": "routepathopt-report/1", "evidence": "synthetic",
               "monthly_requests": volume, "stages": list(stages), "search": audit,
               "max_paths": limit, "policy": None}
@@ -174,10 +195,19 @@ def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
         result["schema"] = "routepathopt-report/2"
         result["path_basis"] = basis
     result["frontier"], result["caps"] = pareto(best,limit,groups,describe)
+    result["baselines"] = {k: describe(best.get(k), groups) for k in families}
+    result["baseline_evidence"] = {k: evidence(k in best) for k in families}
+    for row in result["caps"]:
+        row["evidence"] = evidence(row["feasible"])
+        if row["evidence"]["status"] == "unknown":
+            row.update(feasible=None, monthly_usd=None, usd_per_accepted=None)
     if not best:
-        if bounded and audit["truncated"]:
+        result["stage_analysis"] = {
+            stage: dict(evidence=evidence(False), best_locked_usd_per_accepted=None,
+                        penalty_if_locked=None) for stage in stages}
+        if causes and not blocked:
             return dict(result,decision="inconclusive",reason="Search truncated without a feasible candidate")
-        failed = [k for k, v in groups.items() if not v]
+        failed = blocked
         return dict(result, decision="infeasible", reason=(
             "No passing path for " + ", ".join(failed) if failed else "Constraints prevent coverage: "+", ".join(audit["excluded"])))
     winner = best["winner"]
@@ -186,6 +216,7 @@ def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
     for i, stage in enumerate(stages):
         locked = best.get(("lock", stage))
         analysis[stage] = {
+            "evidence": evidence(locked is not None),
             "choice": "vary" if stage in winner.variable else "fix",
             "models": {k: r.path[i] for k, r in zip(groups, winner.runs)},
             "best_locked_usd_per_accepted": display(locked.rank[0]) if locked else None,
@@ -199,9 +230,8 @@ def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
     if bounded:
         audit["final_monthly_usd"]=chosen["monthly_usd"]
     return dict(result, decision=decision, recommendation=chosen,
-                reason=("Best sampled candidate. Optimality is unknown." if bounded else
+                reason=("Best sampled candidate. Optimality is unknown." if causes else
                         "Lowest cost per accepted answer. Equal costs favour simpler policies."),
-                baselines={k: describe(best.get(k), groups) for k in ("single", "fixed", "routed")},
                 by_path_count={str(i): describe(best[("size", i)], groups)
                                for i in range(1, len(groups)+1) if ("size", i) in best},
                 stage_analysis=analysis,
