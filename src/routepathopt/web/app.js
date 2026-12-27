@@ -120,6 +120,8 @@ function present({report:r,chart}) {
   if(winner){
     const summary=node("article","",area);
     node("h3","$"+winner.monthly_usd+" per month · "+winner.counts.paths+" path(s)",summary);
+    if(r.path_basis)node("p",winner.counts.routing_choices+" routing choice(s) · "+
+      winner.counts.execution_shapes+" execution shape(s) · Cap and upkeep basis: "+r.path_basis,summary);
     node("p","Best fixed path · "+(r.baselines.fixed?"$"+r.baselines.fixed.monthly_usd:"unavailable"),summary);
     node("p","Pairwise comparison · "+(r.break_even?.first_cheaper_integer?
       "two designs cross at "+r.break_even.first_cheaper_integer+" requests (first cheaper integer)":

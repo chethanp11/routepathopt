@@ -25,7 +25,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as out:
             p.wait_for_function('document.querySelector("#status").textContent.indexOf("Checking")!==0')
         def save(key):
             print("Export", width, f.name, key, flush=True)
-            # Fourteen exports are exercised per viewport. Pace user actions to
+            # Seventeen exports are exercised per viewport. Pace user actions to
             # avoid a burst of ten or more downloads in a one-second window.
             time.sleep(0.2)
             with p.expect_download() as download:
@@ -76,9 +76,19 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as out:
         tie["models"]["Small"]["usd"] = 0.01
         tie_path = Path(out) / "exact_tie.json"
         tie_path.write_text(json.dumps(tie))
-        for f in [*sorted(Path("examples").glob("*.json")), tie_path]:
+        branch = json.loads(Path("examples/parallel.json").read_text())
+        branch["stages"] = branch["stages"][:2]
+        branch["stages"][1]["when"] = ["complex"]
+        branch["max_paths"] = 1
+        branch_path = Path(out) / "branch.json"
+        branch_path.write_text(json.dumps(branch))
+        for f in [*sorted(Path("examples").glob("*.json")), tie_path, branch_path]:
             upload(f.read_text())
             solve()
+            if f == branch_path:
+                summary = p.locator("#results").inner_text()
+                assert "1 routing choice(s) · 2 execution shape(s)" in summary
+                assert "$140 per month" in summary
             if f == tie_path:
                 assert p.locator("#status").inner_text().startswith("fixed")
             if f.stem=="handoff": assert "no volume advantage" in p.locator("#results").inner_text()

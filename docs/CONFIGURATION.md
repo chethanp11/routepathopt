@@ -84,3 +84,29 @@ invalidates the previous comparison. Imported JSON keeps the original text
 until edited. Form edits use JavaScript number precision. Use the Python API
 for unusually large or high-precision values. Run `python scripts/check_studio.py`
 for keyboard, phone-width and CLI parity checks.
+
+## Graph path accounting and migration
+
+For `routepathopt/2`, the default `path_basis` is now `routing`. It uses
+`counts.routing_choices` for `counts.paths`, `max_paths`, the frontier,
+the tie-break and `extra_path`. Set `"path_basis": "execution"` in older
+graph inputs to reproduce the previous full-path calculation using
+`counts.execution_shapes`. Compare reports on the same basis. Sequential
+v1 inputs are unchanged. Both graph counts appear in the Python and CLI
+reports and the Studio summary. The full `mapping` retains skipped steps.
+
+An execution shape is a distinct full tuple including model IDs, fixed
+operations and skips. A routing choice keeps only active (stage, model)
+pairs at stages where models vary across cohorts. A subset already covered
+by a fuller choice adds no path. A fixed assignment always has one choice.
+This counts distinct observed choices, without inventing combinations for
+unobserved stages. Retries affect usage, not the path count.
+
+In the [branch test](../tests/test_graph.py), 10,000 planner calls at $0.01
+and 2,000 breakdowns at $0.02 cost $140. Both workflows require the tool
+on complex cases. The $80 shape fee in legacy accounting is common to both
+and excluded from incremental routing upkeep. A one-route cap now passes.
+Force the $0.04 planner for complex cases and retain the $0.01 routine
+planner. Calls and tools now cost $200, plus one $80 routing fee. A
+one-route cap blocks this switch. Assignment and handoff fees still use
+distinct additional assignments and edge variants, respectively.

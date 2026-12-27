@@ -6,7 +6,7 @@
 
 1. Read ordered stages and prequalified models. Apply per-cohort restrictions and known outages. A declared reserve enters only after all allowed primaries for that stage are unavailable.
 2. Enumerate the Cartesian product within each cohort. Use a whole-path outcome override if one exists, otherwise use the cohort default. Add stage durations and expected extra delay. Remove paths missing any service limit or producing zero accepted answers.
-3. Enumerate one passing path for each cohort. Enforce the path cap on the set of distinct paths. A single path shared across cohorts is a fixed assignment. A fixed path repeating one model is also a single-model baseline.
+3. Enumerate one passing path for each cohort. Enforce the cap using the [selected path basis](CONFIGURATION.md#graph-path-accounting-and-migration). A single path shared across cohorts is a fixed assignment. A fixed path repeating one model is also a single-model baseline.
 4. Keep the cheapest policy overall, per path count, by baseline family and with each individual stage locked to one model across all groups. A locked search is free to change the other stages. No greedy pruning or independence assumption is needed.
 5. Rank by exact cost per accepted answer, then fewer paths, fewer variable stages, fewer stage assignments, fewer distinct handoffs and finally lexical model IDs in sorted cohort order. Export a proposal with its diagnostics.
 

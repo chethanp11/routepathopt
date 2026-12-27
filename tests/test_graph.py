@@ -24,6 +24,45 @@ class Graph(unittest.TestCase):
             self.s[1]["after"]=[bad]
             with self.assertRaises(ValueError): optimise(self.c)
 
+    def test_branch_cost_and_cap(self):
+        self.c["costs"]["extra_path"] = 80
+        self.c["max_paths"] = 1
+        report = optimise(self.c)
+        fixed = report["recommendation"]
+        self.assertEqual(report["decision"], "fixed")
+        self.assertEqual(report["path_basis"], "routing")
+        self.assertEqual(fixed["counts"]["execution_shapes"], 2)
+        self.assertEqual(fixed["counts"]["routing_choices"], 1)
+        self.assertEqual(fixed["monthly_usd"], 140)
+        self.assertEqual(fixed["costs_usd"]["extra_path"], 0)
+        self.assertEqual(report["caps"][0]["monthly_usd"], 140)
+        legacy = dict(self.c, path_basis="execution")
+        self.assertEqual(optimise(legacy)["decision"], "infeasible")
+        self.assertEqual(optimise(dict(legacy, max_paths=2))["recommendation"]["monthly_usd"], 220)
+        with self.assertRaises(ValueError):
+            optimise(dict(self.c, path_basis="other"))
+        self.s[0]["models"].append("Capable")
+        self.c["cohorts"]["complex"]["allowed"]["plan"] = ["Capable"]
+        self.c["cohorts"]["routine"]["allowed"]["plan"] = ["Small"]
+        self.assertEqual(optimise(self.c)["decision"], "infeasible")
+        switched = optimise(dict(self.c, max_paths=2))["recommendation"]
+        self.assertEqual(switched["counts"]["routing_choices"], 2)
+        self.assertEqual(switched["costs_usd"]["extra_path"], 80)
+        self.assertEqual(switched["monthly_usd"], 280)
+        self.assertEqual(switched["costs_usd"]["inference"], 200)
+
+    def test_forced_switch_and_optional_work(self):
+        self.s[0]["models"].append("Capable")
+        self.c["cohorts"]["complex"]["allowed"]["plan"] = ["Capable"]
+        self.c["cohorts"]["routine"]["allowed"]["plan"] = ["Small"]
+        self.c["cohorts"]["regular"] = dict(self.c["cohorts"]["complex"])
+        self.c["max_paths"] = 2
+        self.c["costs"]["extra_path"] = 80
+        rec = optimise(self.c)["recommendation"]
+        self.assertEqual(rec["counts"]["execution_shapes"], 3)
+        self.assertEqual(rec["counts"]["routing_choices"], 2)
+        self.assertEqual(rec["costs_usd"]["extra_path"], 80)
+
     def parallel(self):
         self.s[1].pop("when")
         self.s.extend([dict(id="rule",type="rule",usd=.01,ms=200,after=["plan"]),

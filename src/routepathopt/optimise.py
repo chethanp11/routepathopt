@@ -35,7 +35,19 @@ class Policy:
                 self.fixed_cost * self.volume / self.accepted)
 
 
-def score(runs, stages, shares, rates, volume):
+def routing_count(paths, columns):
+    """Ignore deterministic work and stages with a single active model.
+
+    A partial choice already contained in a longer choice needs no extra route.
+    Keep stage indices so the same model at different stages stays distinct.
+    """
+    switches = [i for i, col in enumerate(columns) if len(col) > 1]
+    choices = {frozenset((i, path[i]) for i in switches if path[i] != "-")
+               for path in paths}
+    return sum(not any(choice < other for other in choices) for choice in choices)
+
+
+def score(runs, stages, shares, rates, volume, path_basis=None):
     paths = {r.path for r in runs}
     columns = [set(values)-{"-"} for values in zip(*paths)]
     variable = tuple(s for s, col in zip(stages, columns) if len(col) > 1)
@@ -45,7 +57,11 @@ def score(runs, stages, shares, rates, volume):
         selected = dict(zip(stages,run.path))
         edges.update((a,b,selected[a],selected[b]) for a,b in run.edges)
     counts = dict(paths=len(paths), assignments=assignments, handoffs=len(edges))
-    fixed = {"extra_path": len(paths)-1, "extra_assignment": assignments-sum(bool(c) for c in columns),
+    if path_basis:
+        counts.update(execution_shapes=len(paths), routing_choices=routing_count(paths, columns))
+        if path_basis == "routing":
+            counts["paths"] = counts["routing_choices"]
+    fixed = {"extra_path": counts["paths"]-1, "extra_assignment": assignments-sum(bool(c) for c in columns),
              "extra_handoff": len(edges)-len({e[:2] for e in edges}), "variable_stage": len(variable)}
     costs = {k: qty * rates[k] for k, qty in fixed.items()}
     fixed_cost = sum(costs.values())
@@ -89,6 +105,7 @@ def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
     stages, rates, shares, groups, audit = simulate(config, width=width if bounded else None)
     volume = config["volume"] if volume is None else positive(volume)
     limit = config.get("max_paths", len(groups))
+    basis = config.get("path_basis", "routing") if config["schema"] == "routepathopt/2" else None
     best = {}
     audit["feasible_policies"] = 0
     audit.update(evaluated_policies=0, mode=mode, excluded={}, relaxations=[])
@@ -103,7 +120,7 @@ def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
                 return
             seen.add(key)
         audit["evaluated_policies"] += 1
-        p = score(runs, stages, shares, rates, volume)
+        p = score(runs, stages, shares, rates, volume, basis)
         size = p.counts["paths"]
         violations=[]
         if size>limit:
@@ -138,7 +155,8 @@ def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
         if refine and before:
             while len(seen)<budget:
                 current=best["winner"]
-                for runs in swaps(groups,current,limit):
+                # A routing cap can admit more execution shapes than model choices.
+                for runs in swaps(groups, current, len(groups) if basis == "routing" else limit):
                     if len(seen)>=budget:
                         break
                     consider(runs)
@@ -154,6 +172,7 @@ def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
               "max_paths": limit, "policy": None}
     if config["schema"] == "routepathopt/2":
         result["schema"] = "routepathopt-report/2"
+        result["path_basis"] = basis
     result["frontier"], result["caps"] = pareto(best,limit,groups,describe)
     if not best:
         if bounded and audit["truncated"]:
