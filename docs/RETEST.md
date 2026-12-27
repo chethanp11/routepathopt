@@ -1,0 +1,5 @@
+# Review changes before switching
+
+Use [changes.changes](../src/routepathopt/changes.py) on assumptions/1 snapshots. Supply the external approved fingerprint, comparable windows, source, configuration ID, shares summing to one, and deployment identities with versioned USD tariffs. Each tariff needs explicit selection, inclusive validity and a revision matching the deployment. Each of uncached, read, write, output and other has its own version, price and per (1, 1000 or 1000000). See [examples](../tests/test_changes.py). Keep the snapshots private.
+
+Use absolute share and USD per single unit thresholds. New groups and changed configurations, deployments or revisions are material. A billing divisor change with identical unit price is visible in the snapshots but generates no event by itself. Missing or stale evidence is reported separately and is never copied forward. Save each returned event_id externally and pass processed IDs in seen to suppress duplicates. No approval, scheduling or mutation occurs.
