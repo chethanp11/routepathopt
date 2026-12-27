@@ -64,3 +64,23 @@ Add back $500 to both for $8,542 and $8,142. Amortising $4,800 over
 are 99,000 accepted answers. With unequal acceptance, re-evaluate common
 overhead per accepted answer. The bridge is an explicit approximation of
 the B/C differential and cannot infer individual path outcomes.
+
+## Local workflow studio
+
+From a checkout, install `python -m pip install '.[studio]'` and run
+`playwright install chromium` once. Run `routepathopt studio` and close
+the window to quit. Python communicates over a local browser pipe. The
+context is offline. There is no listening socket or provider client.
+Only open trusted local scenarios. The studio supports exact-size workflows.
+
+Select a template, set model pools, use the cohort controls for eligibility
+and reserves, then compare. Use JSON to add models, edit overrides or set
+a path cap. Apply before switching back to form controls. The ordered list
+shows stage IDs and prerequisites. Graph order is determined by dependencies.
+The chart re-solves each volume, with the best feasible result for each cap.
+Lock penalties are USD per accepted answer. A gap means no eligible choice.
+Reports, proposals and scenarios have separate downloads. A changed input
+invalidates the previous comparison. Imported JSON keeps the original text
+until edited. Form edits use JavaScript number precision. Use the Python API
+for unusually large or high-precision values. Run `python scripts/check_studio.py`
+for keyboard, phone-width and CLI parity checks.

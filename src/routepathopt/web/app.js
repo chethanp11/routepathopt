@@ -1,0 +1,217 @@
+"use strict";
+const by = id => document.getElementById(id);
+const node = (tag, text, parent) => {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  parent.append(el);
+  return el;
+};
+let scenario, result, generation=0, dirty=false;
+function invalidate(message="Inputs changed. Compare again.") {
+  ++generation;
+  result=null;
+  by("results").replaceChildren();
+  by("status").textContent=message;
+  by("error").textContent="";
+  for(const k of ["report","proposal","export"]) by(k).disabled=true;
+}
+function sync() {
+  invalidate();
+  dirty=false;
+  by("source").value=JSON.stringify(scenario,null,2);
+}
+function field(parent,label,obj,key,type="text") {
+  const input=node("input","",node("label",label,parent));
+  input.value=obj[key]??"";
+  if(type==="number") {input.type="number";input.min="0";input.step="any";}
+  input.oninput=()=>{
+    const v=input.value.trim();
+    obj[key]=type==="list"?v.split(",").map(x=>x.trim()).filter(Boolean):
+             type==="number"?(v===""?null:Number(v)):v;
+    if(key==="when"&&!obj[key].length) delete obj[key];
+    sync();
+    if(key==="weight") weights();
+  };
+  return input;
+}
+function grid(parent) {
+  const g=node("div","",parent);g.className="grid";return g;
+}
+function weights() {
+  const groups=Object.entries(scenario.cohorts);
+  const total=groups.reduce((n,[,g])=>n+g.weight,0);
+  by("mix").textContent=groups.map(([k,g])=>k+" "+(total? (100*g.weight/total).toFixed(1)+"%":"—")).join(" · ");
+}
+function render() {
+  const stages=scenario.stages, graph=scenario.schema==="routepathopt/2";
+  by("steps").replaceChildren();
+  stages.forEach((stage,i)=>{
+    const li=node("li","",by("steps")),g=grid(li);
+    field(g,"Stage ID",stage,"id");
+    if(graph) {
+      const t=node("select","",node("label","Operation",g));
+      for(const k of ["model","rule","tool"]) t.add(new Option(k,k));
+      t.value=stage.type;
+      t.onchange=()=>{
+        stage.type=t.value;
+        if(t.value==="model"){delete stage.usd;delete stage.ms;stage.models=Object.keys(scenario.models);}
+        else {delete stage.models;stage.usd=0;stage.ms=0;}
+        render();
+      };
+      field(g,"After",stage,"after","list");
+      field(g,"Only for cohorts",stage,"when","list");
+    }
+    if(stage.models) field(g,"Eligible models",stage,"models","list");
+    else {field(g,"USD",stage,"usd","number");field(g,"Duration (ms)",stage,"ms","number");}
+    for(const [label,d] of [["Move up",-1],["Move down",1],["Remove",0]]) {
+      const b=node("button",label,li);
+      b.disabled=i+d<0||i+d>=stages.length;
+      b.setAttribute("aria-label",label+" "+stage.id);
+      b.onclick=()=>{
+        stages.splice(i,1); if(d) stages.splice(i+d,0,stage);
+        render();by("add").focus();
+      };
+    }
+  });
+  by("graph").disabled=graph;
+  const inputs=by("inputs");inputs.replaceChildren();
+  node("h3","Workload and monthly costs",inputs);
+  const main=grid(inputs);
+  field(main,"Monthly requests",scenario,"volume","number");
+  for(const k of Object.keys(scenario.costs))field(main,k.replaceAll("_"," ")+" (USD)",scenario.costs,k,"number");
+  node("p","",inputs).id="mix";weights();
+  for(const [key,m] of Object.entries(scenario.models)){
+    const g=grid(inputs);
+    field(g,key+" USD per call",m,"usd","number");field(g,key+" ms",m,"ms","number");
+  }
+  for(const [key,c] of Object.entries(scenario.cohorts)){
+    const box=node("details","",inputs);node("summary",key+" · limits and assignments",box);
+    const g=grid(box);field(g,"Weight",c,"weight","number");
+    for(const group of [c.limits,c.default])for(const k of Object.keys(group))field(g,k.replaceAll("_"," "),group,k,"number");
+    field(g,"Offline models",c,"outages","list");
+    const reserves=c.reserves||{};
+    for(const stage of stages.filter(s=>s.models)){
+      const k=stage.id;
+      const a=field(g,k+" allowed",c.allowed,k,"list");
+      a.placeholder="Stage defaults";
+      const r=field(g,k+" reserve",reserves,k);
+      r.addEventListener("input",()=>{c.reserves=reserves;sync();});
+      for(const [input,target] of [[a,c.allowed],[r,reserves]]) input.addEventListener("input",()=>{
+        if(!input.value.trim()) {delete target[k];sync();}
+      });
+    }
+  }
+  sync();
+}
+function table(container,heads,rows) {
+  const wrap=node("div","",container);wrap.className="scroll";wrap.tabIndex=0;
+  const t=node("table","",wrap),head=node("tr","",t);
+  heads.forEach(h=>node("th",h,head).scope="col");
+  return rows.map(values=>{
+    const row=node("tr","",t);
+    values.forEach(v=>node("td",v??"—",row));return row;
+  });
+}
+function present({report:r,chart}) {
+  const area=by("results"),winner=r.recommendation;
+  by("status").textContent=r.decision+" · "+r.reason;
+  by("report").disabled=by("export").disabled=false;
+  by("proposal").disabled=!r.policy;
+  if(winner){
+    const summary=node("article","",area);
+    node("h3","$"+winner.monthly_usd+" per month · "+winner.counts.paths+" path(s)",summary);
+    node("p","Best fixed path · "+(r.baselines.fixed?"$"+r.baselines.fixed.monthly_usd:"unavailable"),summary);
+    node("p","Pairwise comparison · "+(r.break_even?.first_cheaper_integer?
+      "two designs cross at "+r.break_even.first_cheaper_integer+" requests (first cheaper integer)":
+      r.break_even?.status==="no_volume_advantage"?"no volume advantage":"no comparable pair"),summary);
+    node("h3","Inspect a stage",area);
+    const groups=Object.keys(winner.mapping);
+    const rows=table(area,["Stage","Choice",...groups,"Lock penalty (USD per accepted answer)"],
+      r.stages.map(k=>{const s=r.stage_analysis[k];return [k,s.choice,...groups.map(g=>s.models[g]),s.penalty_if_locked??"Infeasible"];}));
+    const pane=node("article","Select a model to inspect its path.",area);
+    rows.forEach((row,i)=>groups.forEach((g,j)=>{
+      const cell=row.children[j+2],label=cell.textContent;cell.replaceChildren();
+      const b=node("button",label,cell);b.setAttribute("aria-label",g+" "+r.stages[i]+" "+label);
+      b.onclick=()=>{pane.textContent=g+" · "+winner.mapping[g].join(" → ")+
+        " · "+winner.outcomes[g].latency+" ms · Shared incremental handoff cost for this policy $"+winner.costs_usd.extra_handoff;};
+    }));
+    node("h3","Efficient alternatives",area);
+    table(area,["Paths","Variable stages","USD / accepted","Monthly USD"],r.frontier.map(p=>[p.counts.paths,p.variable_stages.join(", ")||"Fixed",p.usd_per_accepted,p.monthly_usd]));
+  }
+  for(const [g,d] of Object.entries(r.search.cohorts)){
+    const section=node("details","",area);
+    node("summary",g+" · "+d.passing+" of "+d.eligible+" paths passed",section);
+    if(d.blocked_stages.length)node("p","No eligible model at "+d.blocked_stages.join(", "),section);
+    d.rejections.forEach(v=>node("p",v.path.join(" → ")+" · "+v.checks.join(", "),section));
+  }
+  node("h3","Re-optimised at each volume",area);
+  node("p","Each bar shows monthly USD. Saving compares the next smaller path cap. Gaps indicate infeasible choices.",area);
+  const max=Math.max(1,...chart.map(p=>p.monthly_usd||0));
+  const rows=table(area,["Volume","Cap","Paths","USD / accepted","Saving","Monthly USD"],
+    chart.map(p=>[p.volume,p.cap,p.paths,p.usd_per_accepted,p.saving_usd,p.monthly_usd??"Gap"]));
+  rows.forEach((tr,i)=>{
+    if(chart[i].feasible){
+      const m=node("meter","",tr.lastChild);m.max=max;m.value=chart[i].monthly_usd;m.setAttribute("aria-label","Monthly USD");
+    }
+  });
+}
+async function evaluateCase(source, importing=false){
+  invalidate("Checking scenario…");
+  const token=generation;
+  const volumes=importing?[]:by("volumes").value.split(",").map(Number);
+  const data=await window.calculate({source,volumes});
+  if(token!==generation)return;
+  if(data.error){
+    by("error").textContent=data.error;
+    by("status").textContent=importing?"Import rejected. Current scenario retained.":"Correct the workflow and try again.";
+    return;
+  }
+  if(importing){
+    scenario=JSON.parse(source);render();by("source").value=source;
+    by("status").textContent="Scenario loaded. Compare paths to inspect results.";
+    return;
+  }
+  result=data.report;present(data);
+}
+function start(samples){
+  function load(name) {scenario=JSON.parse(samples[name]);render();}
+  by("reset").onclick=()=>load("card_portfolio");
+  by("parallel").onclick=()=>load("parallel");
+  by("blank").onclick=()=>{
+    load("card_portfolio");scenario.stages=[];scenario.schema="routepathopt/2";
+    for(const g of Object.values(scenario.cohorts))g.allowed={};render();
+  };
+  by("graph").onclick=()=>{
+    scenario.schema="routepathopt/2";
+    scenario.stages.forEach((s,i)=>{s.type="model";s.after=i?[scenario.stages[i-1].id]:[];});
+    render();
+  };
+  by("add").onclick=()=>{
+    const stages=scenario.stages;
+    let n=stages.length+1;
+    while(stages.some(s=>s.id==="stage"+n))n++;
+    const s={id:"stage"+n,models:Object.keys(scenario.models)};
+    if(scenario.schema==="routepathopt/2")Object.assign(s,{type:"model",after:stages.length?[stages.at(-1).id]:[]});
+    stages.push(s);render();by("steps").lastChild.querySelector("input").focus();
+  };
+  by("file").onchange=async e=>{
+    const file=e.target.files[0];if(!file)return;
+    e.target.value="";await evaluateCase(await file.text(),true);
+  };
+  by("source").oninput=()=>{dirty=true;invalidate("Apply JSON to validate these edits.");};
+  by("apply").onclick=()=>evaluateCase(by("source").value,true);
+  by("volumes").oninput=()=>invalidate();
+  by("solve").onclick=()=>{
+    if(dirty){by("error").textContent="Apply JSON edits first.";return;}
+    return evaluateCase(by("source").value);
+  };
+  for(const [id,file] of [["export","scenario"],["report","report"],["proposal","proposal"]]){
+    by(id).onclick=()=>{
+      const text=id==="export"?by("source").value:JSON.stringify(id==="report"?result:result.policy,null,2);
+      const a=document.createElement("a");a.download=file+".json";
+      a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    };
+  }
+  load("card_portfolio");
+}

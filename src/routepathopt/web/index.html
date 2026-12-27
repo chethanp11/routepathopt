@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoutePathOpt | Local workflow simulator</title>
+<style>
+*{box-sizing:border-box}body{background:#eff4f8;color:#132b49;font:16px/1.55 system-ui;margin:0}
+header{background:#102441;color:white;padding:24px max(5%,(100% - 1080px)/2)}main{width:92%;max-width:1080px;margin:20px auto}
+h1,h2,h3,p{margin:0 0 .6em}h1{font-size:clamp(24px,5vw,40px)}
+section,details{background:white;padding:16px;margin:12px 0;border:1px solid #c2d3e3;border-radius:14px}
+summary{cursor:pointer;font-weight:700}label{display:block;font-size:14px;font-weight:600}input,select,textarea,button{font:inherit;border-radius:7px;padding:9px;max-width:100%;min-width:0}
+input,select,textarea{display:block;border:1px solid #7791aa;width:100%;background:white;color:#102441}
+button{border:0;margin:5px 6px 5px 0;background:#124372;color:white;cursor:pointer;font-weight:600}
+button:disabled{opacity:.55;cursor:default}#solve{background:#00675d;padding:14px 24px}
+:focus-visible{outline:3px solid #df6700;outline-offset:2px}.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr))}
+li{margin-bottom:12px}textarea{font:14px/1.5 monospace}#status{font-weight:700;color:#005451}#error{color:#9c2b00}
+div,li,td,th,p,h3{overflow-wrap:anywhere}table{border-collapse:collapse;width:100%}td,th{padding:9px;border-bottom:1px solid #cedfe7;text-align:left}
+.scroll{overflow:auto}meter{width:100%;height:24px}article{padding:14px;background:#e7f7f3;border-radius:10px;margin:10px 0}
+@media(max-width:550px){section,details{padding:11px}ol{padding-left:24px}th,td{font-size:13px;padding:6px}}
+</style>
+<header>ROUTEPATHOPT · OFFLINE STUDIO<h1>Which stages should switch models?</h1>Compare complete workflows using your own assumptions.</header>
+<main>
+<section><h2>1. Start with a scenario</h2><button id="reset">Reset card example</button><button id="parallel">Parallel checks</button><button id="blank">Blank workflow</button>
+<label>Import scenario<input id="file" type="file" accept=".json"></label></section>
+<section><h2>2. Design the workflow</h2><p>In a graph, list the stage IDs that must finish first. Separate IDs with commas. Leave prerequisites empty for a starting step.</p>
+<ol id="steps"></ol><button id="add">Add stage</button><button id="graph">Convert sequence to graph</button>
+<div id="inputs"></div>
+<details><summary>Edit all scenario fields as JSON</summary><textarea id="source" aria-label="Scenario JSON" rows="14"></textarea><button id="apply">Apply JSON</button></details></section>
+<section><h2>3. Compare policies</h2><label>Monthly volumes for the chart<input id="volumes" value="2000,3333,3334,10000"></label>
+<button id="solve">Compare paths</button>
+<div id="error" role="alert"></div><p id="status" role="status"></p>
+<div id="results"></div>
+<button id="export">Save scenario</button><button id="report">Save report</button><button id="proposal">Save proposal</button></section>
+</main></html>

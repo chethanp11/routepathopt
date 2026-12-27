@@ -10,6 +10,9 @@ requires-python = ">=3.10"
 readme = "README.md"
 dependencies = []
 classifiers = ["Programming Language :: Python :: 3"]
+[project.optional-dependencies]
+studio = ["playwright>=1.45"]
+
 [project.urls]
 Repository = "https://github.com/chethanp11/routepathopt"
 Documentation = "https://chethan-space.vercel.app/projects/routepathopt"

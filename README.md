@@ -74,3 +74,9 @@ Expect exit 2, an infeasible decision, a null policy and failed latency checks. 
 [RouteCostCheck](https://chethan-space.vercel.app/frameworks/routecostcheck) compares strategies and asks whether a pilot is worth funding. RoutePathOpt searches across multiple stages and quantifies the cost of removing each choice. The two tools use separate input formats. See [the economics article](https://chethan-space.vercel.app/insights/when-is-a-second-model-worth-it).
 
 The MVP compares single models, fixed specialists and variable assignments. Selection is exact only inside the specified finite search. Live inference, automatic classification, parallel branches, production deployment and continuous learning are outside this release. See [architecture and decisions](docs/ARCHITECTURE.md) and [related work](docs/RESEARCH.md).
+
+## Local workflow editor
+
+Install the optional studio with `python -m pip install '.[studio]'`, then
+`playwright install chromium` and `routepathopt studio`. No server is needed.
+[Explore the controls and local file formats](docs/CONFIGURATION.md#local-workflow-studio).

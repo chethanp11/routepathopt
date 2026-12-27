@@ -9,6 +9,9 @@ from . import load_config, optimise
 
 def main():
     parser = argparse.ArgumentParser(prog="routepathopt", description=__doc__)
+    if sys.argv[1:] == ["studio"]:
+        from .studio import launch
+        return launch()
     if sys.argv[1:2] == ["example"]:
         samples = Path(__file__).parent / "samples"
         parser.add_argument("command")
