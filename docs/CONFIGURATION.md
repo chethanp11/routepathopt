@@ -23,7 +23,7 @@ Use JSON with schema `routing-optimizer/1`. Extra keys, duplicate object keys, n
 | stages | Ordered list of 1–32 unique id and models allow-lists. List only capable, permitted models |
 | cohorts | 1–64 observable request groups. All groups must be served |
 | max_paths | Optional positive cap on distinct paths used. Defaults to cohort count |
-| costs | Five mandatory USD charges. See [accounting](ALGORITHM.md) |
+| costs | Supply `router_per_request` in USD. Legacy monthly fields are optional and excluded. See [accounting](ALGORITHM.md) |
 
 ## Each cohort
 
@@ -39,7 +39,7 @@ A full outcome specifies **acceptance** (delivered and accepted per incoming req
 
 Both commands produce `routing-optimizer-report/1` for sequences or `routing-optimizer-report/2` for graphs with synthetic provenance, ordered stages, effective monthly volume, search counts, decision and diagnostics. The initial path and mapping counts precede cohort restrictions and outage substitutions. Individual failed checks can overlap. A cap may rule out every mapping even when every cohort has a passing path.
 
-**simulate** shows the baseline comparison. **optimise** adds a winner, stage analysis, a proposal and the cheapest policy per achievable path count. A baseline is null if unavailable. A null lock penalty requires checking the evidence status. A null crossover means one side is absent. A second volume is solved independently under comparison. The primary case determines exit status. Check comparison.decision separately.
+**simulate** shows the baseline comparison. **optimise** adds a winner, stage analysis, a proposal and the cheapest policy per achievable path count. A baseline is null if unavailable. A null lock penalty requires checking the evidence status.  A second volume is solved independently under comparison. The primary case determines exit status. Check comparison.decision separately.
 
 Sequence and graph proposals use `routing-optimizer-policy/1` and `routing-optimizer-policy/2` respectively, with ordered stages and cohort-to-path arrays. Unseen groups require review. Treat this as a design for a pilot. It carries neither runtime authority nor evidence of provider performance.
 

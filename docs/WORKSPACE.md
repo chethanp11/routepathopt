@@ -14,7 +14,13 @@ flowchart TD
  F --> B
  E -->|Yes| G{Execution cost lower?}
  G -->|No| H[Retain current or fixed assignment]
- G -->|Yes| I[Review in Routing Decider]
+ G -->|Yes| I{Compatible local receiver?}
+ I -->|Yes| J[Preview and confirm in Routing Decider]
+ I -->|No| K[Save nomination for file import]
+ K --> J
+ J --> L{Saved receipt matches plan?}
+ L -->|Yes| M[Assess investment]
+ L -->|No| N[Reopen or retry the same packet]
 ```
 
 Run `routing-optimizer studio` or add `--no-browser --workspace PATH`. The loopback URL is a private session. Do not share it. Close with Ctrl+C. The local SQLite file is unencrypted. Use a private folder, opaque IDs and redacted data. Remove projects from the toolbar. Preserve owner-side holdout reservation history even after local deletion.
@@ -59,6 +65,16 @@ Run `routing-optimizer nominate --config recording.json --output nomination.json
 
 ## Verification and limits
 
-Run `python -m unittest discover -s tests` and `python scripts/check_studio.py` after installing the browser test extra and Chromium. The local test application executes SQL and scores held-out totals and segment answers. At 80% summaries, measured assignments with **test tariffs** give $0.023 per accepted answer for the incumbent and $0.011 for selective drafting. Both pass four holdout cases. The cheaper fixed draft fails the breakdown. Twenty local requests include selection and validation. This is integration evidence only. It is not a customer benchmark or proof of savings. For production acceptance repeat on your own authorised test harness, verifying effective deployment IDs, billing, service limits and evaluation independence.
+Run `python -m unittest discover -s tests` and `python scripts/check_studio.py` after installing the browser test extra and Chromium. The local test application executes SQL and scores held-out totals and segment answers. At 80% summaries, measured assignments with **test tariffs** give $0.023 per accepted answer for the incumbent and $0.011 for optimized drafting. Both pass four holdout cases. The cheaper fixed draft fails the breakdown. Twenty local requests include selection and validation. This is integration evidence only. It is not a customer benchmark or proof of savings. For production acceptance repeat on your own authorised test harness, verifying effective deployment IDs, billing, service limits and evaluation independence.
 
 Current scope requires stage receipts for every model binding. An opaque or partially observed branch cannot qualify. Use bounded batches under the 16 MB input limit. This is a local single-user tool, not a production gateway.
+
+## Compatibility and recovery
+
+Routing Optimizer 0.2.1 writes `routing-nomination/1`. The [validator](../src/routing_optimizer/nomination.py) defines the canonical fields. Routing Decider 0.2.0 independently recomputes the evidence digest, frozen selection, matched checks and totals. The digest detects changes, it does not authenticate the author. Verify the origin separately. Results with incomplete or failed checks are blocked. No gain means the simpler comparator matched or beat the proposal. Neither permits direct receipt.
+
+A 0.2.0 Optimizer file with this schema can be validated unchanged. Decider 0.1.0 cannot read it. Upgrade the receiver or keep the original download. Direct transfer checks the schema over a local pipe. Confirm the same ID in the second window. After cancellation, expiry or a lost reply, check the receiver workspace and retry the unchanged packet. Saving a browser download requires checking the file locally. Never share the session URL.
+
+Each unique attempt belongs to one plan, split and case. Its billed USD or measured token charges enter execution once. Retries and fallback are individual attempts. Evaluation is counted once in experiment spend and excluded from future operating costs. Supply future build, re-evaluation and maintenance separately downstream. Missing evidence cannot become a free charge.
+
+For older `optimise` forecasts, `optimized_routing` replaces the former variable-path decision label. `monthly_usd` in new forecasts covers execution only. In paired historical reports use `execution_monthly_usd` for the technical comparison and retain `monthly_usd` for reconciliation. Keep prior reports unchanged. The old `--max-upkeep` limit and payback output have been retired.

@@ -7,7 +7,8 @@ from pathlib import Path
 
 from routing_optimizer.budget import Budget, measure
 from .cards import CEILINGS, RATES, STAGES, fixture, observe, pins
-from routing_optimizer.portfolio import account, select
+from routing_optimizer.portfolio import select
+from teaching.account import account
 from routing_optimizer.simulation import positive
 from routing_optimizer.partitions import split
 

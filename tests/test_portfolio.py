@@ -43,7 +43,7 @@ class Portfolio(unittest.TestCase):
     def test_fee_reversal(self):
         report = benchmark(upkeep=120)
         self.assertEqual(report["path_caps"][2]["marginal_net_usd"], -20)
-        self.assertEqual(report["strategies"]["selective"]["paths"], 2)
+        self.assertEqual(report["strategies"]["selective"]["paths"], 3)
         self.assertEqual(report["strategies"]["unrestricted"]["paths"], 3)
         self.assertEqual(report["path_caps"][1]["variable_savings_captured"], .96)
         self.assertEqual(report["experiment"]["spent_micros"], 7924000)
@@ -66,9 +66,9 @@ class Portfolio(unittest.TestCase):
 
     def test_low_volume_and_tie(self):
         low = benchmark(volume=1000)
-        self.assertEqual(low["search"]["selected_on_development"], "fixed")
+        self.assertEqual(low["search"]["selected_on_development"], "optimized_routing")
         self.assertEqual(low["path_caps"][1]["net_monthly_saving_usd"], -56)
         tie = benchmark(volume=80000)
-        self.assertEqual(tie["strategies"]["selective"]["paths"], 2)
+        self.assertEqual(tie["strategies"]["selective"]["paths"], 3)
         self.assertEqual(tie["path_caps"][-1]["marginal_net_usd"], 0)
         self.assertFalse(benchmark("handoff")["comparison_supported"])

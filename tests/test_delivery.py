@@ -19,7 +19,7 @@ class Delivery(unittest.TestCase):
             data=example(loss=loss)
             r=assess(data)
             self.assertEqual(calculate(dict(source=json.dumps(data)))["report"],r)
-            self.assertEqual(r["comparison"]["validated_savings_usd"],None if loss else 66)
+            self.assertEqual(r["comparison"]["validated_savings_usd"],None if loss else 81)
             self.assertEqual(r["policy"] is None,loss)
             self.assertEqual(r["stage_analysis"]["verify"]["models"],{"standard":"A","exception":"B"})
 

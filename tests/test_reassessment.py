@@ -1,6 +1,6 @@
 import runpy
 import unittest
-from routing_optimizer.reassessment import reassess
+from routing_optimizer.reassessment import _historical_review as reassess
 
 demo = runpy.run_path("scripts/check_lifecycle.py")
 

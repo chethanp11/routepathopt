@@ -1,4 +1,4 @@
-"""Exact policy search with stage ablation and shared lifecycle costs."""
+"""Exact policy search on execution charges only."""
 from dataclasses import dataclass
 from fractions import Fraction
 from itertools import product
@@ -19,7 +19,6 @@ class Policy:
     costs: dict
     accepted: Fraction
     total: Fraction
-    fixed_cost: Fraction
     volume: int
 
     @property
@@ -27,12 +26,6 @@ class Policy:
         return (self.total / self.accepted, self.counts["paths"], len(self.variable),
                 self.counts["assignments"], self.counts["handoffs"],
                 tuple(r.path for r in self.runs))
-
-    @property
-    def line(self):
-        # Multiplying cost per accepted answer by volume gives an affine function.
-        return ((self.total - self.fixed_cost) / self.accepted,
-                self.fixed_cost * self.volume / self.accepted)
 
 
 def routing_count(paths, columns):
@@ -61,15 +54,12 @@ def score(runs, stages, shares, rates, volume, path_basis=None):
         counts.update(execution_shapes=len(paths), routing_choices=routing_count(paths, columns))
         if path_basis == "routing":
             counts["paths"] = counts["routing_choices"]
-    fixed = {"extra_path": counts["paths"]-1, "extra_assignment": assignments-sum(bool(c) for c in columns),
-             "extra_handoff": len(edges)-len({e[:2] for e in edges}), "variable_stage": len(variable)}
-    costs = {k: qty * rates[k] for k, qty in fixed.items()}
-    fixed_cost = sum(costs.values())
+    costs = {}
     costs["routing"] = volume * rates["router_per_request"] if variable else 0
     for metric in ("inference", "rework", "acceptance"):
         costs[metric] = volume * sum(w * getattr(r, metric) for w, r in zip(shares, runs))
     accepted = costs.pop("acceptance")
-    return Policy(runs, variable, counts, costs, accepted, sum(costs.values()), fixed_cost, volume)
+    return Policy(runs, variable, counts, costs, accepted, sum(costs.values()), volume)
 
 
 def describe(p, groups):
@@ -86,21 +76,11 @@ def describe(p, groups):
                 for k, r in zip(groups, p.runs)}}
 
 
-def crossover(fixed, routed):
-    if not fixed or not routed:
-        return None
-    slope, fee = fixed.line
-    other, extra = routed.line
-    if slope <= other:
-        return {"status": "no_volume_advantage"}
-    threshold = (extra - fee) / (slope - other)
-    return {"status": "pairwise", "equal_at": display(threshold),
-            "first_cheaper_integer": int(threshold) + 1}
-
-
 def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
              refine=False, max_variable=None, max_upkeep=None, _prices=None):
-    spend = options(mode,width,budget,refine,max_variable,max_upkeep)
+    if max_upkeep is not None:
+        raise ValueError("max_upkeep retired. Assess upkeep in Routing Decider.")
+    options(mode,width,budget,refine,max_variable,None)
     bounded = mode == "beam"
     stages, rates, shares, groups, audit = simulate(config, width=width if bounded else None, prices=_prices)
     volume = config["volume"] if volume is None else positive(volume)
@@ -127,8 +107,6 @@ def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
             violations.append("max_paths")
         if max_variable is not None and len(p.variable)>max_variable:
             violations.append("max_variable")
-        if spend is not None and p.fixed_cost>spend:
-            violations.append("max_upkeep")
         for v in violations:
             audit["excluded"][v]=audit["excluded"].get(v,0)+1
         if len(violations)==1 and violations[0] not in audit["relaxations"]:
@@ -188,7 +166,8 @@ def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
                 dict(status="infeasible", reasons=["constraints"]))
 
     families = ("single", "fixed", "routed")
-    result = {"schema": "routing-optimizer-report/1", "evidence": "synthetic",
+    result = {"schema": "routing-optimizer-report/1", "evidence": "projection", "cost_scope": "execution_only",
+              "excluded_legacy_costs": sorted(set(config["costs"]) - {"router_per_request"}),
               "monthly_requests": volume, "stages": list(stages), "search": audit,
               "max_paths": limit, "policy": None}
     if config["schema"] == "routing-optimizer/2":
@@ -211,7 +190,7 @@ def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
         return dict(result, decision="infeasible", reason=(
             "No passing path for " + ", ".join(failed) if failed else "Constraints prevent coverage: "+", ".join(audit["excluded"])))
     winner = best["winner"]
-    decision = "selective" if winner.variable else "fixed"
+    decision = "optimized_routing" if winner.variable else "fixed"
     analysis = {}
     for i, stage in enumerate(stages):
         locked = best.get(("lock", stage))
@@ -224,9 +203,8 @@ def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
     chosen = describe(winner, groups)
     chosen["binding"]=[key for key,v,cap in [
         ("max_paths",winner.counts["paths"],config.get("max_paths")),
-        ("max_variable",len(winner.variable),max_variable),
-        ("max_upkeep",winner.fixed_cost,spend)] if cap is not None and v==cap]
-    audit["limits"]=dict(max_variable=max_variable,max_upkeep=display(spend) if spend is not None else None)
+        ("max_variable",len(winner.variable),max_variable)] if cap is not None and v==cap]
+    audit["limits"]=dict(max_variable=max_variable)
     if bounded:
         audit["final_monthly_usd"]=chosen["monthly_usd"]
     final = dict(result, decision=decision, recommendation=chosen,
@@ -235,7 +213,7 @@ def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
                 by_path_count={str(i): describe(best[("size", i)], groups)
                                for i in range(1, len(groups)+1) if ("size", i) in best},
                 stage_analysis=analysis,
-                break_even=crossover(best.get("fixed"), best.get("routed")),
+
                 policy={"schema": "routing-optimizer-policy/"+config["schema"][-1], "status": "proposed",
                         "stages": list(stages), "routes": chosen["mapping"],
                         "unknown_cohort": "review"})

@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory() as root:
     licence = Path("LICENSE").read_bytes()
     with tarfile.open(archive) as source:
         assert not any(
-            "/teaching/" in x.name or "/samples/" in x.name for x in source.getmembers()
+            any(part in x.name for part in ("/teaching/","/samples/","/examples/","/tests/")) for x in source.getmembers()
         )
         (notice,) = [p for p in source.getmembers() if p.name.endswith("/LICENSE")]
         assert source.extractfile(notice).read() == licence
@@ -87,6 +87,10 @@ with tempfile.TemporaryDirectory() as root:
     run("python", "-m", "pip", "install", "--no-index", str(companion), str(wheel))
     run("python", "-m", "pip", "check")
     assert "profile" in run("routing-decider", "--help")
+    help_text = run("routing-optimizer", "--help")
+    assert "Routing Optimizer" in help_text and "Routing Decider" in help_text
+    assert "Optimized Routing" in " ".join(help_text.split())
+    run("python", "-I", "-c", "import routing_optimizer.evidence as ev; assert not hasattr(ev, 'fake')")
     (out / "case.json").write_bytes(Path("examples/card_portfolio.json").read_bytes())
     run("routing-optimizer", "example", "card_portfolio", "case.json", code=2)
     sim = json.loads(run("routing-optimizer", "simulate", "--config", "case.json"))
@@ -101,8 +105,8 @@ with tempfile.TemporaryDirectory() as root:
             "2000",
         )
     )
-    assert report["recommendation"]["monthly_usd"] == 740
-    assert report["comparison"]["recommendation"]["monthly_usd"] == 180
+    assert report["recommendation"]["monthly_usd"] == 660
+    assert report["comparison"]["recommendation"]["monthly_usd"] == 132
     (out / "fail.json").write_bytes(Path("examples/no_coverage.json").read_bytes())
     run(
         "routing-optimizer",

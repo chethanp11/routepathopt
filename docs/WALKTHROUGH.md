@@ -31,7 +31,7 @@ flowchart TD
   B --> D["8 eligible mappings"]
   C --> D
   D --> E["2 fixed policies"]
-  D --> F["6 selective policies"]
+  D --> F["6 variable policies"]
   E --> G["Compare cost per accepted answer"]
   F --> G
 ```
@@ -40,20 +40,12 @@ flowchart TD
 
 A Small call costs $0.01. Capable costs $0.04.
 
-| Requests | Fixed execution | Selective execution | Extra upkeep | Selective total | Saving against fixed |
-|---:|---:|---:|---:|---:|---:|
-| 10,000 | $900 | $660 | $80 | $740 | $160 |
-| 2,000 | $180 | $132 | $80 | $212 | −$32 |
+| Requests | Fixed execution | Optimized Routing | Execution reduction |
+|---:|---:|---:|---:|
+| 10,000 | $900 | $660 | $240 |
+| 2,000 | $180 | $132 | $48 |
 
-At 10,000 requests the three baselines differ as follows.
-
-- **Single** uses Capable three times. At $0.12 per request that costs $1,200 for 10,000.
-- **Fixed** uses Capable twice and Small once. At $0.09 per request it costs $900.
-- **Selective** runs 8,000 routine requests at $0.06 and 2,000 investigations at $0.09. Add $80 monthly upkeep to $660 of execution. Total $740.
-
-Fixing analysis costs $0.016 extra per accepted answer at this volume. Fixing either other stage costs nothing. The saving against fixed specialists is $160. Counting the entire $460 difference from Capable everywhere would overstate the value of routing.
-
-At 2,000 requests the selective bill is $132 plus $80. Fixed costs $180. The first winning whole-number volume is 3,334 since the saving per request is 80% of three cents. Workload shares are expectations, so group counts can be fractional.
+At the larger volume 8,000 routine requests cost $0.06 each and 2,000 investigations cost $0.09 each. The old example included $80 monthly upkeep. Only Routing Decider considers future costs. A forecast alone cannot qualify for that decision.
 
 [Inspect the chart and test the boundary in Python](VISUALS.md#check-the-break-even-point).
 

@@ -223,8 +223,13 @@ def simulate(config, *, width=None, prices=None):
         raise ValueError("Use routing or execution path_basis on graph scenarios only")
     positive(config["volume"])
     positive(config.get("max_paths", 1))
-    fields(config["costs"], COSTS)
-    costs = {k: number(config["costs"][k]) for k in COSTS}
+    fields(config["costs"], ["router_per_request"], COSTS[:-1])
+    # Legacy fixed charges may be present in saved configurations. Validate
+    # them for compatibility, but never pass them to the technical scorer.
+    costs = {k: number(v) for k,v in config["costs"].items() if v is not None}
+    if "router_per_request" not in costs:
+        raise ValueError("Provide the variable routing charge, including an explicit zero")
+    costs = {"router_per_request":costs["router_per_request"]}
     for key in ("models", "cohorts"):
         if not isinstance(config[key], dict) or not 1 <= len(config[key]) <= 64:
             raise ValueError(f"Expected 1–64 entries for {key}")

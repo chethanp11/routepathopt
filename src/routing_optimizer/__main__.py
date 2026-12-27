@@ -1,4 +1,4 @@
-"""Local commands. No application adapter or execution credentials required."""
+"""Routing Optimizer · Compare permitted model assignments for an existing workflow at required final quality. Review investment in Routing Decider."""
 
 import argparse
 import sys
@@ -12,7 +12,7 @@ def main():
     parser = argparse.ArgumentParser(
         prog="routing-optimizer",
         description=__doc__,
-        epilog="Run studio for a local workspace, nominate --config RUN for measured plans or assess --config PROFILE for previous assessments.",
+        epilog="Run studio for a local workspace, nominate --config RUN for measured plans or assess --config PROFILE for projected execution costs. Optimized Routing uses measured evidence for transfer.",
     )
     if sys.argv[1:2] == ["assess"]:
         from . import assess
@@ -91,7 +91,8 @@ def main():
     parser.add_argument("--width", type=int, default=16)
     parser.add_argument("--refine", action="store_true")
     parser.add_argument("--max-variable", type=int)
-    parser.add_argument("--max-upkeep", type=float)
+    if any(x.split("=")[0]=="--max-upkeep" for x in sys.argv):
+        parser.error("--max-upkeep retired. Assess implementation and upkeep in Routing Decider.")
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--volume", type=int, help="Override monthly requests")
     parser.add_argument("--compare", type=int, help="Also solve at this volume")
@@ -112,7 +113,7 @@ def main():
         config = load_config(args.config)
         params = {
             k: vars(args)[k]
-            for k in ("mode", "budget", "width", "refine", "max_variable", "max_upkeep")
+            for k in ("mode", "budget", "width", "refine", "max_variable")
         }
         result = optimise(config, volume=args.volume, **params)
         if args.compare is not None:

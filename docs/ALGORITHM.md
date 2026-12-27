@@ -33,24 +33,15 @@ For a monthly volume N, cohort shares w, full path inference costs c, expected r
 ```text
 accepted = N × sum(w × a)
 variable cost = N × (sum(w × (c + r)) + router_per_request when routing)
-monthly cost = variable cost + incremental monthly charges
+monthly cost = variable cost
 score = monthly cost / accepted
 ```
 
-A fixed assignment incurs no routing fee. Every selective policy incurs that fee once per request. All mandatory per-request costs should be represented in calls or rework. The four monthly charges are incremental to one maintained path.
-
-| Rate | Quantity multiplied by this rate |
-|---|---|
-| extra_path | Number of distinct paths minus one |
-| extra_assignment | Distinct (stage, model) pairs minus stage count |
-| extra_handoff | Distinct (stage index, upstream model, downstream model) triples minus the number of adjacent stage boundaries |
-| variable_stage | Number of stages using more than one model |
-
-The cost of a shared check appears once even if many paths use it. Only reuse a check when its model, prompt, contract and relevant context really match. Split a model ID by version or configuration when required. Allocate a release cost over the chosen months before entry. Never charge the same testing effort as both path upkeep and assignment cost. Common fixed platform overhead is excluded, which can matter when acceptance differs. All cost inputs are USD.
+A fixed assignment incurs no routing fee. Charge `router_per_request` once when assignments vary by group. Calls and rework include all other variable execution charges. Supply USD explicitly, including zero. Historical monthly fees are excluded.
 
 **Stage penalty** is the best locked score less the unrestricted winner's score under the same path cap. For a null penalty, read the lock evidence before drawing a conclusion. A zero penalty can indicate an equally good alternative. Penalties interact and cannot be added.
 
-**Break-even** compares the selected best fixed and best routed policies for this volume. For each, write cost per accepted outcome as v + f/N where v is variable cost per accepted answer and f is monthly overhead divided by the acceptance fraction. Divide the difference in f by the saving in v. If the saving is non-positive, the routed policy has no volume advantage. At equality prefer fixed. Because the best routed policy itself can change with volume, always rerun both searches at the proposed volume. This is a pairwise threshold.
+**Investment analysis** belongs in Routing Decider. Execution ties favour simpler assignments.
 
 ## Limits
 
@@ -121,11 +112,11 @@ A fully explored search proves optimality or infeasibility within the inputs. Re
 with `routing_optimizer.search.compare_suite([case], width=2)`. See the seeded
 oracle and counterexample at 2,000 requests in tests/test_search.py.
 
-Combine `--max-variable` and `--max-upkeep` (monthly incremental USD)
+Combine `--max-variable`
 with the scenario path cap. Relaxations identify individually sufficient
 constraint removals among evaluated candidates. Frontier points minimise
 cost per accepted answer, distinct paths and switches. The caps table shows
-monthly deltas after upkeep and changed cohort/stage indices. Check both
+monthly deltas for execution and changed cohort/stage indices. Check both
 deltas when acceptance varies. With bounded search, every comparison,
 including stage locks, is conditional on the sampled set.
 

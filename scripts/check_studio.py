@@ -27,6 +27,9 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.on("dialog", lambda d: d.accept())
             page.goto(http.url)
+            expect(page).to_have_title("Routing Optimizer")
+            expect(page.get_by_role("heading",name="Routing Optimizer",exact=True)).to_be_visible()
+            expect(page.get_by_label("Project ID")).to_have_value("")
 
             def click(k):
                 page.locator("#" + k).press("Enter")

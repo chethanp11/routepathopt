@@ -9,7 +9,7 @@
 | Your input | Interface | Return value |
 |---|---|---|
 | Workflow, deployments, prices and measurements | `assess` | Evidence, missing inputs, proposed paths and optional matched comparison |
-| A simulation with known model costs and outcomes | `optimise` | Recommended assignment, alternatives, stage costs and break-even |
+| A simulation with known model costs and outcomes | `optimise` | Recommended assignment, alternatives, stage costs and execution savings |
 | A scenario for baseline comparison only | `simulate` | Baselines and diagnostics without a proposed policy |
 | New assessment | `studio` | Local assessment workspace |
 | A reproducible research question | `python -m teaching.benchmark` | Source checkout only |
@@ -49,7 +49,7 @@ routing-optimizer optimise --config examples/parallel.json
 |---|---|
 | `--config FILE` | Required [scenario](CONFIGURATION.md) in sequence or graph format |
 | `--volume N`, `--compare N` | Override monthly demand or solve a second volume independently |
-| `--max-variable N`, `--max-upkeep USD` | Constrain variable stages or recurring incremental maintenance |
+| `--max-variable N` | Limit variable stages. The investment cap `--max-upkeep` is retired |
 | `--mode exact` | Default. Search the eligible space within [size limits](ALGORITHM.md#limits) |
 | `--mode beam --width N --budget N` | Limit search breadth and evaluation work. Defaults are 16 and 1,000. Inspect [incomplete results](CONFIGURATION.md#reading-incomplete-searches). |
 | `--refine` | Request local refinement in bounded search |
@@ -84,8 +84,8 @@ assert selection["recommendation"]["mapping"]["standard"] == ["A", "A", "B", "A"
 assert assess("docs/assessment.json", expected_run_id=selection["run_id"]) == selection
 
 scenario = load_config("examples/card_portfolio.json")
-assert optimise(scenario, volume=3333)["decision"] == "fixed"
-assert optimise(scenario, volume=3334)["decision"] == "selective"
+assert optimise(scenario, volume=3333)["decision"] == "optimized_routing"
+assert optimise(scenario, volume=3334)["decision"] == "optimized_routing"
 ```
 
 ### Read reports defensively

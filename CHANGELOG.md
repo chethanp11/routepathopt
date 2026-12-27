@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+Optimized Routing ranks execution charges alone across exact, bounded and measured paths. Removed the upkeep cap and payback output. Direct transfer checks receiver compatibility before sending. See [migration and cost ownership](docs/WORKSPACE.md#compatibility-and-recovery).
+
 ## 0.2.0 · Measured nominations
 
 Local browser workspace, authorised owner-run jobs, recorded import, held-out quality checks and versioned transfer. The installed example and teaching benchmark commands are retired. Use the source checkout and [migration guide](docs/WORKSPACE.md).

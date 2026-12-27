@@ -145,6 +145,52 @@ async function home() {
     );
   });
 }
+function reviewTransfer({ id, evidence, result }) {
+  const scope = evidence.scope,
+    proposed = result.candidate;
+  const details = proposed
+    ? Object.entries(scope.plans[proposed]).flatMap(([group, bindings]) =>
+        Object.entries(bindings)
+          .filter(
+            ([stage, model]) =>
+              scope.plans[scope.incumbent][group][stage] !== model,
+          )
+          .map(([stage, model]) => [
+            group,
+            stage,
+            scope.plans[scope.incumbent][group][stage],
+            model,
+          ]),
+      )
+    : [];
+  const qualified = result.status === "qualified";
+  const gain = qualified
+    ? result.validation[scope.incumbent].usd_per_accepted -
+      result.validation[proposed].usd_per_accepted
+    : null;
+  return (
+    "<h3>Review before sending · Routing Decider</h3><p>Plan " +
+    esc(id) +
+    " · " +
+    esc(scope.revision) +
+    " · " +
+    esc(scope.source) +
+    " · " +
+    esc(scope.as_of) +
+    "</p>" +
+    (details.length
+      ? table(["Group", "Binding", "Current", "Proposed"], details)
+      : "<p>No changed bindings.</p>") +
+    (qualified
+      ? "<p>Execution reduction vs current · " +
+        money(gain) +
+        " per accepted answer. Best fixed plan · " +
+        esc(result.fixed) +
+        ". Review setup, future evaluation and upkeep separately.</p>"
+      : "<p>Diagnostics only. Resolve missing or failed evidence upstream.</p>") +
+    "<p>Use opaque IDs only. Excludes prompts, responses and credentials. Use Save assessment for separate installations.</p>"
+  );
+}
 function comparison(packet) {
   let { result: r, evidence: e } = packet,
     s = e.scope,
@@ -234,6 +280,7 @@ function comparison(packet) {
         ]),
       ),
     ) +
+    reviewTransfer(packet) +
     '<div class="row"><button id="export">Save assessment</button><button id="send" class="primary" ' +
     (r.status === "qualified" ? "" : "disabled") +
     '>Open in Routing Decider</button><button id="change">Change models</button></div><p role="status" id="receipt"></p><small>Transfers redacted case IDs, assignments, checks, usage and charges. Excludes implementation and support costs. No deployment.</small></section>'
@@ -437,12 +484,30 @@ function show(p) {
     await call("stop");
   });
   bind("resolve", async () => show(await call("reconcile")));
-  bind("export", async () => download((await call("export")).text, "nomination.json","application/json;charset=utf-8"));
+  bind("export", async () =>
+    download(
+      (await call("export")).text,
+      "nomination.json",
+      "application/json;charset=utf-8",
+    ),
+  );
   bind("send", async () => {
-    if (!confirm("Send this nomination and the listed evidence locally?"))
+    $("receipt").textContent = "Ready for confirmation";
+    if (!confirm("Send this nomination and the listed evidence locally?")) {
+      $("receipt").textContent = "Cancelled";
       return;
-    let r = await call("send");
-    $("receipt").textContent = r.state;
+    }
+    let r;
+    try {
+      r = await call("send");
+    } catch (err) {
+      $("receipt").textContent = "Unavailable · use Save assessment";
+      throw err;
+    }
+    $("receipt").textContent =
+      r.state === "waiting"
+        ? "Waiting for confirmation in Routing Decider"
+        : r.state;
     while (r.state === "waiting" && current?.id === p.id) {
       await new Promise((ok) => setTimeout(ok, 1000));
       if (current?.id !== p.id) return;

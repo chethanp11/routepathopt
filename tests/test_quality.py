@@ -66,7 +66,7 @@ class Quality(unittest.TestCase):
 
     def test_parity_and_gaps(self):
         p=comparison_profile()
-        self.assertEqual(assess(p)["comparison"]["validated_savings_usd"],160)
+        self.assertEqual(assess(p)["comparison"]["validated_savings_usd"],240)
         p["comparison"]["recordings"]["results"]["routine0"]["candidate"]["charges"]["review"]=None
         r=assess(p)
         self.assertIsNone(r["policy"])

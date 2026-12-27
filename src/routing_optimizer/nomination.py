@@ -64,19 +64,23 @@ def validate_scope(s):
     for k in ("application", "revision", "evidence", "source"):
         key(s[k])
     timestamp(s["as_of"])
-    require(
-        s["source"].lower()
-        not in (
-            "mock",
-            "demo",
-            "synthetic",
-            "example",
-            "mixed",
-            "simulation",
-            "teaching",
-        ),
-        "Teaching or mixed evidence cannot be nominated",
-    )
+    for field in ("source", "evidence"):
+        tags = set(re.split(r"[^a-z0-9]+", s[field].lower()))
+        require(
+            not tags.intersection(
+                {
+                    "mock",
+                    "demo",
+                    "synthetic",
+                    "example",
+                    "mixed",
+                    "simulation",
+                    "teaching",
+                    "simulated",
+                }
+            ),
+            "Teaching or mixed evidence cannot be nominated. Import an authorised recording.",
+        )
     require(s["currency"] == "USD", "Supply USD amounts with explicit units")
     groups = s["groups"]
     stages = s["stages"]

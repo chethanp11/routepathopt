@@ -20,7 +20,14 @@ def _changes(profile):
     return changes
 
 
-def reassess(profile, terms):
+def reassess(profile, terms=None):
+    """Technical review only. Historical transition costs do not enter this decision."""
+    report=assess(profile)
+    return dict(decision=report["decision"], run_id=report["run_id"],
+                proposal=report["policy"], comparison=report.get("comparison"),
+                cost_scope="execution_only", investment_owner="Routing Decider")
+
+def _historical_review(profile, terms):
     """Recompute from the paired input. Costs here are additional one-time USD."""
     fields(terms, ["scope", "months", "minimum_usd", "excluded", "retire_path"],
            ["migration_usd", "test_usd", "hours", "hourly_usd"])
@@ -57,6 +64,9 @@ def reassess(profile, terms):
     migration, tests, hours, rate = (number(terms[k]) for k in costs)
     transition = migration + tests + hours*rate
     saving = result["diagnostic_difference_usd"]
+    if saving is None:
+        gaps.append("historical monthly charges")
+        return snapshot
     net = months*(number(abs(saving)) if saving >= 0 else -number(-saving)) - transition
     snapshot.update(net_usd=float(net), transition_usd=float(transition))
     if result["failures"] or net <= minimum or not snapshot["affected"]:
@@ -82,7 +92,7 @@ def verify_routes(policy, report, side):
         raise ValueError("Policy differs from assessed design")
 
 
-def write_review(active, request, output, *, active_pin, request_pin):
+def _write_historical_review(active, request, output, *, active_pin, request_pin):
     """Publish a complete, new record atomically in an independent directory."""
     import json
     import os
@@ -105,7 +115,7 @@ def write_review(active, request, output, *, active_pin, request_pin):
     fields(inputs, ["profile","terms","version"])
     if label(inputs["version"]) != current["version"]:
         raise ValueError("Wrong incumbent")
-    report = reassess(inputs["profile"],inputs["terms"])
+    report = _historical_review(inputs["profile"],inputs["terms"])
     if "comparison" in report:
         verify_routes(current,report,"incumbent")
     result = dict(report, active_pin=active_pin, request_pin=request_pin, previous=current["version"])

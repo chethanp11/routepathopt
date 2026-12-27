@@ -60,7 +60,6 @@ def pareto(best, limit, groups, describe):
         if prev:
             row.update(saving_usd=float(prev.total-winner.total),
                        saving_per_accepted=float(prev.rank[0]-winner.rank[0]),
-                       upkeep_delta=float(winner.fixed_cost-prev.fixed_cost),
                        changed=[(g,s) for g,x,y in zip(groups,prev.runs,winner.runs)
                                 for s,(a,b) in enumerate(zip(x.path,y.path)) if a!=b])
             row["changed"]=[list(x) for x in row["changed"]]

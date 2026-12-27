@@ -84,7 +84,7 @@ costs $80 per month by default.
 Each group must pass on training cases before its paths can qualify
 on selection cases. The optimiser evaluates 4 × 2 × 6 = 48 eligible
 mappings per objective. `search.selected_on_development` compares priced
-selective routing with staying fixed. The winning stage assignments are
+optimized routing with staying fixed. The winning stage assignments are
 in the corresponding strategy's `mapping`. Evaluation never reselects on
 held-out grades. The independent and unrestricted designs can coincide.
 
@@ -95,7 +95,7 @@ flowchart TD
   V --> U["Unrestricted reference"]
   V --> K["At most K paths"]
   P --> F["Fixed specialists"]
-  P --> S["Best selective alternative"]
+  P --> S["Best variable assignment"]
   U --> H{"Matched held-out cases pass?"}
   K --> H
   F --> H

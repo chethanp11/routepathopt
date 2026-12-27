@@ -19,7 +19,7 @@ class Profile(unittest.TestCase):
     def test_file_and_reuse(self):
         p = profile()
         a = assess(p)
-        self.assertEqual(a["recommendation"]["monthly_usd"], 740)
+        self.assertEqual(a["recommendation"]["monthly_usd"], 660)
         with tempfile.TemporaryDirectory() as tmp:
             f = Path(tmp) / "input.json"
             f.write_text(json.dumps(p))
@@ -37,7 +37,7 @@ class Profile(unittest.TestCase):
         self.assertIn("models.Small.usd", assess(p)["missing"])
         m["usd"]["enabled"] = True
         a = assess(p)
-        self.assertEqual(a["decision"], "selective")
+        self.assertEqual(a["decision"], "optimized_routing")
         self.assertEqual(a["without_fallbacks"]["decision"], "incomplete")
         m["usd"] = dict(value=0, override=.01, enabled=True, reason="forecast", source="measured")
         self.assertEqual(assess(p)["inputs"]["models.Small.usd"]["original"], 0)

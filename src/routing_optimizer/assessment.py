@@ -97,7 +97,12 @@ def _prepare(data, inputs):
             inputs.missing.append(key)
     inputs.resolve(config, "", ["volume"])
     inputs.resolve(config, "", ["max_paths"], policy=True)
-    inputs.resolve(config.setdefault("costs", {}), "costs", COSTS)
+    costs=config.setdefault("costs", {})
+    fields(costs, [], COSTS)
+    inputs.resolve(costs,"costs",["router_per_request"])
+    for k in COSTS[:-1]:
+        if k in costs:
+            inputs.read("costs."+k, costs.pop(k), "USD/month", optional=True)
     catalogue = {}
     eligible = {key for s in config.get("stages", []) for key in s.get("models", [])}
     eligible.update(key for g in config.get("cohorts", {}).values()
@@ -188,6 +193,8 @@ def _assess(data, fallbacks):
     config, catalogue, eligible = _prepare(data, inputs)
     caps = data.get("constraints", {})
     fields(caps, [], ["max_variable", "max_upkeep"])
+    if "max_upkeep" in caps:
+        raise ValueError("Remove max_upkeep from a copy. Evaluate upkeep in Routing Decider.")
     constraints = {key: inputs.read("constraints."+key, raw,
                                    "stages" if key == "max_variable" else "USD/month", policy=True)
                    for key, raw in caps.items()}
@@ -229,10 +236,10 @@ def _assess(data, fallbacks):
     report.update(metering=ledger, inputs=inputs.records, catalogue=catalogue, missing=inputs.missing,
                   projected=inputs.projected, as_of=data["as_of"], split=data["split"],
                   evidence_revision=label(data["evidence_revision"]),
-                  scope="Workflow costs only", stage_inputs=stages_summary(config))
+                  scope="Execution costs only", stage_inputs=stages_summary(config))
     report["derivations"] = dict(
         stage_analysis="lowest USD per accepted answer subject to cohort limits and caps",
-        workflow="volume * weighted mean of dispatch and rework + overhead",
+        workflow="volume * weighted mean of dispatch, rework and variable routing",
         inputs=["stage_inputs", "catalogue", "inputs", "metering"])
     if data["split"] == "held_out":
         report.update(decision="withheld", reason="Held-out evidence cannot select paths")
@@ -245,7 +252,9 @@ def _assess(data, fallbacks):
         if report["policy"]:
             report["policy"].update(run_id=pin, catalogue=catalogue, status="proposed",
                                     synthetic=report["synthetic"], projected=inputs.projected)
+    # Preserve supplied historical lines for reconciliation, never score on them.
     report["economics"] = compare(data.get("economics", {}), report, inputs)
+    report["excluded_legacy_costs"] = sorted(set(data.get("workflow",{}).get("costs",{})) - {"router_per_request"})
     return report
 
 
@@ -268,7 +277,7 @@ def assess(profile, *, expected_run_id=None):
                               reason="No validated improvement over the declared incumbent")
             else:
                 if not report["policy"]:
-                    report["decision"]="selective" if report["recommendation"]["variable_stages"] else "fixed"
+                    report["decision"]="optimized_routing" if report["recommendation"]["variable_stages"] else "fixed"
                     report["policy"]=dict(schema="routing-optimizer-policy/"+selection["workflow"]["schema"][-1],
                                           status="proposed",stages=report["stages"],catalogue=report["catalogue"],
                                           routes=report["recommendation"]["mapping"],unknown_cohort="review",

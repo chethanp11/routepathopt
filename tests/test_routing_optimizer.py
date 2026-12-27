@@ -27,26 +27,26 @@ class SearchTests(unittest.TestCase):
         result = self.solve()
         self.assertEqual(result["search"]["raw_mappings"], 64)
         self.assertEqual(result["search"]["feasible_policies"], 8)
-        self.assertEqual(result["recommendation"]["monthly_usd"], 740)
+        self.assertEqual(result["recommendation"]["monthly_usd"], 660)
         self.assertEqual(result["baselines"]["single"]["monthly_usd"], 1200)
         self.assertEqual(result["baselines"]["fixed"]["monthly_usd"], 900)
         self.assertEqual(result["recommendation"]["variable_stages"], ["analyse"])
-        self.assertEqual(result["stage_analysis"]["analyse"]["penalty_if_locked"], .016)
+        self.assertEqual(result["stage_analysis"]["analyse"]["penalty_if_locked"], .024)
         self.assertEqual(result["policy"]["routes"]["routine"], ["Capable","Small","Small"])
         self.assertEqual(result["policy"]["routes"]["complex"], ["Capable","Capable","Small"])
         self.assertEqual(result["policy"]["status"], "proposed")
 
     def test_volume_and_crossing(self):
         result = self.solve(2000)
-        self.assertEqual(result["decision"], "fixed")
-        self.assertEqual(result["recommendation"]["monthly_usd"], 180)
-        self.assertEqual(result["baselines"]["routed"]["monthly_usd"], 212)
-        self.assertEqual(result["break_even"]["first_cheaper_integer"], 3334)
-        self.assertEqual(self.solve(3333)["decision"], "fixed")
-        self.assertEqual(self.solve(3334)["decision"], "selective")
+        self.assertEqual(result["decision"], "optimized_routing")
+        self.assertEqual(result["recommendation"]["monthly_usd"], 132)
+        self.assertEqual(result["baselines"]["routed"]["monthly_usd"], 132)
+        self.assertNotIn("break_even", result)
+        self.assertEqual(self.solve(3333)["decision"], "optimized_routing")
+        self.assertEqual(self.solve(3334)["decision"], "optimized_routing")
 
     def test_exact_tie(self):
-        self.fees["extra_path"] = 240
+        self.fees["router_per_request"] = .024
         self.assertEqual(self.solve()["decision"], "fixed")
 
     def test_shared_checks(self):
@@ -54,11 +54,11 @@ class SearchTests(unittest.TestCase):
                          router_per_request=.001)
         rec = self.solve()["recommendation"]
         self.assertEqual(rec["counts"], {"paths": 2, "handoffs": 4, "assignments": 4})
-        self.assertEqual(rec["monthly_usd"], 765)
+        self.assertEqual(rec["monthly_usd"], 670)
 
     def test_more_expensive_routing(self):
         self.fees["router_per_request"] = .05
-        self.assertEqual(self.solve()["break_even"]["status"], "no_volume_advantage")
+        self.assertNotIn("break_even", self.solve())
         self.assertEqual(self.solve()["decision"], "fixed")
 
     def test_single_possible_path(self):
@@ -132,7 +132,7 @@ class SearchTests(unittest.TestCase):
         self.routine["default"]["acceptance"] = .98
         r = self.solve()["recommendation"]
         self.assertEqual(r["expected_accepted"], 9840)
-        self.assertAlmostEqual(r["usd_per_accepted"], 740/9840)
+        self.assertAlmostEqual(r["usd_per_accepted"], 660/9840)
 
     def test_cheapest_month_can_lose(self):
         self.routine["limits"]["min_acceptance"] = .5
@@ -198,11 +198,11 @@ class SearchTests(unittest.TestCase):
             for a,b,d,x,y,z in product(range(2), repeat=6):
                 if a == x == y == 1:
                     calls = 8000*(c+price[b]+price[d])+2000*(2*c+price[z])
-                    totals.append(calls + 100*fee*((a,b,d) != (x,y,z)))
+                    totals.append(calls)
             cost = self.solve()["recommendation"]["monthly_usd"]
             self.assertEqual(cost, min(totals)/100)
             self.fees["extra_path"] += 10
-            self.assertGreaterEqual(self.solve()["recommendation"]["monthly_usd"], cost)
+            self.assertEqual(self.solve()["recommendation"]["monthly_usd"], cost)
             self.c["max_paths"] = 1
             self.assertGreaterEqual(self.solve()["recommendation"]["monthly_usd"], cost)
             self.c.pop("max_paths")
@@ -221,7 +221,7 @@ class CommandTests(unittest.TestCase):
             self.assertEqual(self.cli(*args).returncode, 0)
             result = json.loads(report.read_text())
             self.assertEqual(result["policy"], json.loads(policy.read_text()))
-            self.assertEqual(result["comparison"]["decision"],"fixed")
+            self.assertEqual(result["comparison"]["decision"],"optimized_routing")
             self.assertEqual(self.cli(*args).returncode,2)
 
     def test_simulate(self):

@@ -24,7 +24,7 @@ def freeze_comparison(profile, *, incumbent, cases, selection_ids, protocol):
             raise ValueError("Ineligible incumbent")
         mapping[group] = path
     fields(protocol,["rubric","evaluator","scale","direction","confidence","minimum","draws",
-                     "seed","window","scope","monthly_usd","prompts"],["tolerance"])
+                     "seed","window","scope","prompts"],["tolerance","monthly_usd"])
     for k in ("rubric","evaluator","scope","window"):
         label(protocol[k])
     fields(protocol["prompts"],stages)
@@ -46,8 +46,9 @@ def freeze_comparison(profile, *, incumbent, cases, selection_ids, protocol):
         if margin["scope"]!=protocol["scope"] or number(margin["score"])>number(hi)-number(lo):
             raise ValueError("Incompatible non-inferiority margin")
         number(margin["acceptance"],rate=True)
-    fields(protocol["monthly_usd"],["incumbent","candidate"])
-    for v in protocol["monthly_usd"].values():
+    if "monthly_usd" in protocol:
+        fields(protocol["monthly_usd"],["incumbent","candidate"])
+    for v in protocol.get("monthly_usd",{}).values():
         if v is not None:
             number(v)
     if type(selection_ids) is not list or type(cases) is not list:
@@ -161,9 +162,7 @@ def review(profile, plan, *, recordings=None, runner=None):
     cohorts={}
     gaps,failures=[],[]
     weights={}
-    monthly=protocol["monthly_usd"]
-    if None in monthly.values():
-        gaps.append("monthly_cost")
+    monthly=protocol.get("monthly_usd",dict(incumbent=None,candidate=None))
     if report["projected"]:
         gaps.append("projected_inputs")
     for group in profile["workflow"]["cohorts"]:
@@ -209,20 +208,26 @@ def review(profile, plan, *, recordings=None, runner=None):
             if actual is not None and actual*sign < required*sign:
                 failures.append(group+"."+limit)
     total={}
+    technical={}
     for side in monthly:
-        if (monthly[side] is None or any(g.get(side,{}).get("usd") is None or
+        if (any(g.get(side,{}).get("usd") is None or
                                         g["total"]!=g["matched"] for g in cohorts.values())):
-            total[side]=None
+            total[side]=technical[side]=None
         else:
             cost=sum(g[side]["usd"]*weights[k] for k,g in cohorts.items())/sum(weights.values())
-            total[side]=round(float(monthly[side])+cost*report["monthly_requests"],10)
+            technical[side]=round(cost*report["monthly_requests"],10)
+            total[side]=None if monthly[side] is None else round(float(monthly[side])+technical[side],10)
     saving=None if None in total.values() else round(total["incumbent"]-total["candidate"],10)
     if plan["designs"]["candidate"]==plan["designs"]["incumbent"]:
         saving=0 if saving is not None else None
+    gain=None if None in technical.values() else round(technical["incumbent"]-technical["candidate"],10)
+    if plan["designs"]["candidate"]==plan["designs"]["incumbent"] and gain is not None:
+        gain=0
     status=("retain_incumbent" if failures else "gather_evidence" if gaps else
-            "recommend" if saving>0 else "retain_incumbent")
+            "recommend" if gain>0 else "retain_incumbent")
     return dict(pin=plan["pin"],designs=r["designs"],cohorts=cohorts,unmatched=r["unmatched"],
                 status=status,quality="authorised_trade_off" if "tolerance" in protocol else "no_degradation",
                 protocol=protocol,gaps=sorted(set(gaps)),failures=sorted(set(failures)),
                 monthly_usd=total,diagnostic_difference_usd=saving,
-                validated_savings_usd=saving if status=="recommend" else None)
+                execution_monthly_usd=technical, cost_scope="execution_only",
+                validated_savings_usd=gain if status=="recommend" else None)

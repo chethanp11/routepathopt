@@ -8,7 +8,7 @@
 [![Core runtime dependencies 0](https://img.shields.io/badge/Core_dependencies-0-475569)](pyproject.toml)
 [![Visual guide](https://img.shields.io/badge/Visual_guide-Explore-5346a5)](docs/VISUALS.md)
 
-Which stage needs a stronger model? Routing Optimizer searches the model assignments you allow, compares them with single-model and fixed workflows, and shows what each extra path costs per accepted answer.
+**Step 1 of Model Routing Toolkit.** Routing Optimizer compares permitted model assignments for an existing workflow at the required final quality. The Routing Decision Engine framework calls this Optimized Routing. Step 2, Routing Decider, checks whether the execution savings justify the investment.
 
 [Quick start](#quick-start) · [All guides](#documentation) · [Diagrams](docs/VISUALS.md) · [Python and CLI](docs/REFERENCE.md) · [Interactive walkthrough](https://chethan-space.vercel.app/projects/model-routing-toolkit) · [Contribute](CONTRIBUTING.md)
 
@@ -27,20 +27,20 @@ routing-optimizer studio
 
 [Workspace and data contract](docs/WORKSPACE.md) · [Routing Decision Engine](https://chethan-space.vercel.app/frameworks/routing-decision-engine) · [Investment walkthrough](https://github.com/chethanp11/routing-decider/blob/main/docs/WORKSPACE.md)
 
-The browser accepts the new measured-run format. Older assessment JSON belongs to the `assess` command. The examples below illustrate the earlier scenario calculation with explicit upkeep. They are separate from the execution-only nomination.
+Use measured runs in Studio. Older assessment JSON belongs to `assess`. Forecasts cannot be transferred as measured plans.
 
 ## One stage changes the decision
 
 ![Both groups plan with Capable and draft with Small. Routine requests use Small for analysis and investigations use Capable.](docs/diagrams/paths.svg)
 
-In the [card portfolio example](docs/WALKTHROUGH.md), a routine summary and an investigation need different analysis. Planning and drafting can stay fixed. At 10,000 requests a month the second path saves $240 in calls and costs $80 to maintain. **The net saving is $160 a month.** At lower volume, the same change can cost more.
+In the [checkout exercise](docs/WALKTHROUGH.md) only analysis changes. Planning and drafting stay fixed.
 
-| Monthly requests | Best fixed sequence | Two paths including upkeep | Decision |
-|---:|---:|---:|---|
-| 10,000 | $900 | $740 | Vary analysis and save $160 |
-| 2,000 | $180 | $212 | Keep the fixed sequence and save $32 |
+| Monthly requests | Fixed execution | Optimized Routing | Execution reduction |
+|---:|---:|---:|---:|
+| 10,000 | $900 | $810 | $240 |
+| 2,000 | $180 | $132 | $48 |
 
-These figures come from the [synthetic card example](examples/card_portfolio.json). The extra path costs $80 a month to maintain. It first pays for itself at **3,334 requests** with this workload mix. [Check the arithmetic](docs/WALKTHROUGH.md#reconcile-the-bill).
+These teaching prices never appear in a new project. A smaller execution bill leaves less room to pay for integration and maintenance. Take a qualified plan to Routing Decider to check that separately.
 
 > [!IMPORTANT]
 > A cheaper forecast is a candidate for testing. Compare final outputs against your actual no-routing workflow on the same held-out cases. A proposal cannot activate a route or authorise spending.
@@ -92,13 +92,13 @@ from routing_optimizer import load_config, optimise
 workflow = load_config("examples/card_portfolio.json")
 report = optimise(workflow)
 
-assert report["decision"] == "selective"
-assert report["recommendation"]["monthly_usd"] == 740
+assert report["decision"] == "optimized_routing"
+assert report["recommendation"]["monthly_usd"] == 660
 assert report["recommendation"]["mapping"]["routine"] == ["Capable", "Small", "Small"]
 assert report["recommendation"]["mapping"]["complex"] == ["Capable", "Capable", "Small"]
-assert report["stage_analysis"]["analyse"]["penalty_if_locked"] == 0.016
-assert report["break_even"]["first_cheaper_integer"] == 3334
-assert optimise(workflow, volume=2000)["decision"] == "fixed"
+assert report["stage_analysis"]["analyse"]["penalty_if_locked"] == 0.024
+assert report["cost_scope"] == "execution_only"
+assert optimise(workflow, volume=2000)["decision"] == "optimized_routing"
 ```
 
 ### Read the recommendation
@@ -106,9 +106,9 @@ assert optimise(workflow, volume=2000)["decision"] == "fixed"
 | Report field | What it tells you in this example |
 | --- | --- |
 | `recommendation.mapping` | Which model runs at each stage, in the order given by `stages` |
-| `recommendation.costs_usd` | $660 for calls and $80 for the extra path |
-| `stage_analysis.analyse.penalty_if_locked` | Fixing analysis adds $0.016 per accepted answer after re-optimising the remaining stages |
-| `break_even.first_cheaper_integer` | The first monthly volume at which two paths beat fixed specialists |
+| `recommendation.costs_usd` | $810 of execution charges |
+| `stage_analysis.analyse.penalty_if_locked` | Fixing analysis adds $0.024 per accepted answer after re-optimising the remaining stages |
+| `excluded_legacy_costs` | Historical inputs excluded from ranking |
 | `comparison.decision` | The best design after re-running the search at the second volume |
 
 [Inspect the search evidence](docs/CONFIGURATION.md#reading-incomplete-searches) before relying on a bounded search. A budget-limited result may leave better assignments unexplored.
@@ -131,9 +131,7 @@ A **path** assigns one model to each active model stage. A **policy** gives each
 
 ## When a second path pays
 
-![Monthly saving versus fixed is negative $32 at 2,000 requests and positive $160 at 10,000. The first cheaper whole volume is 3,334.](docs/diagrams/break-even.svg)
-
-Try `routing-optimizer optimise --config examples/card_portfolio.json --volume 3333 --compare 3334`. The eligible routine group saves three cents a request. At an 80% share, each incoming request saves an average of $0.024 before upkeep. [Reproduce both sides of the threshold](docs/VISUALS.md#check-the-break-even-point).
+The [worked comparison](docs/VISUALS.md#check-the-break-even-point) shows why a technical win at two different volumes can still lead to different investment decisions.
 
 ## Test the recommendation
 
@@ -144,26 +142,26 @@ Use these independent exercises to challenge different assumptions. Each has its
 | Can the team meet its deadline? | `routing-optimizer optimise --config examples/no_coverage.json` | Exit 2 and no policy when a required cohort fails |
 | Do two paths capture most of the saving? | `python -m teaching.benchmark --scenario counterexample` | The two-path limit captures only 80% in this case |
 | Can routing mistakes reverse the result? | `python scripts/review_evidence.py` | Six misclassified investigations change the decision |
-| Does output quality hold up? | `python scripts/check_selection.py` | A one-point score drop removes the $66 monthly saving from the recommendation |
+| Does output quality hold up? | `python scripts/check_selection.py` | A one-point score drop removes the $81 monthly saving from the recommendation |
 | Can we reverse a change? | `python scripts/check_lifecycle.py` | Independent approval, a capped trial and two rollback exercises |
 
 ### Why check the final answer?
 
-The [matched-quality example](docs/PROFILING.md) uses a separate workload. The incumbent costs $324 a month and the candidate costs $258. Both runs have the same acceptance rate.
+The [matched-quality example](docs/PROFILING.md) uses a separate workload. The incumbent costs $324 a month and the candidate costs $243 in execution (the historical $258 includes $15 upkeep). Both runs have the same acceptance rate.
 
 | Final score in the affected group | Forecast gain | Result |
 | --- | ---: | --- |
-| 90 → 90 | $66 | The sample supports a $66 saving |
-| 90 → 89 | $66 | Retain the incumbent. The saving is withheld. |
+| 90 → 90 | $81 | The sample supports a $81 saving |
+| 90 → 89 | $81 | Retain the incumbent. The saving is withheld. |
 
 Run `python scripts/check_selection.py`. The second result names `standard.score` as the failed check. Inspect scores by group before accepting an aggregate cost result.
 
 ## Assess your own workflow
 
-1. **Supply the business inputs.** Identify eligible deployments and revisions, request groups, workload shares, prices, operating costs and acceptance limits. Start with the [profile guide](docs/ASSESSMENT.md).
+1. **Supply the business inputs.** Identify eligible deployments and revisions, request groups, workload shares, execution rates and acceptance limits. Start with the [profile guide](docs/ASSESSMENT.md).
 2. **Measure stage usage.** Collect token counts, charges and timings by stage and preceding model choices. You do not have to guess the tokens each stage will consume. See [profiling](docs/PROFILING.md).
 3. **Compare like for like.** Freeze the incumbent and candidate before scoring held-out cases. Inspect quality, critical errors, coverage and latency for each group. Keep missing costs unknown and check `comparison.validated_savings_usd`.
-4. **Decide whether to change.** Include migration and testing effort. [Reassess and rehearse](docs/LIFECYCLE.md) before considering any external rollout.
+4. **Decide whether to change.** Assess migration and testing effort in Routing Decider. [Reassess and rehearse](docs/LIFECYCLE.md) before considering any external rollout.
 
 [Routing Decider](https://github.com/chethanp11/routing-decider) helps decide whether routing warrants a pilot. Routing Optimizer evaluates the specific stage assignments. Follow the [companion exchange](https://github.com/chethanp11/routing-decider/blob/main/docs/HANDOFF.md) to return a candidate for a matched pilot. The [cost bridge](docs/LIFECYCLE.md#cost-bridge) reconciles compatible inputs across the two packages. [Read the economics article](https://chethan-space.vercel.app/insights/when-is-a-second-model-worth-it).
 

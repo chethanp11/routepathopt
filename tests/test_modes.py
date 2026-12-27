@@ -76,7 +76,7 @@ class Modes(unittest.TestCase):
         lines[0].update(basis="per_release", count=2)
         lines[-1].update(basis="per_case",count=3, usd=20)
         economics = self.compare(p)["economics"]
-        self.assertEqual(economics["payback_months"],4)
-        self.assertEqual(economics["net_benefit_usd"],800)
+        self.assertIsNone(economics["payback_months"])
+        self.assertIsNone(economics["net_benefit_usd"])
         lines[0].pop("count")
         self.assertIsNone(self.compare(p)["economics"]["payback_months"])

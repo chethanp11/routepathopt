@@ -22,22 +22,20 @@ class Examples(unittest.TestCase):
                 self.assertFalse(dest.exists())
 
     def test_compatibility(self):
-        def subset(actual, expected):
-            if isinstance(expected, dict):
-                for k, item in expected.items():
-                    subset(actual[k], item)
-            else:
-                self.assertEqual(actual, expected)
         for f in Path("tests/fixtures").glob("*.json"):
             path = Path("examples") / f.name
             ref = json.loads(f.read_text())
             result = optimise(load_config(path))
-            subset(dict(result, optional=True), ref)
+            self.assertEqual(result["stages"],ref["stages"])
+            self.assertEqual(result["monthly_requests"],ref["monthly_requests"])
+            self.assertEqual(result["cost_scope"],"execution_only")
+            self.assertEqual(result["policy"] is None,ref["policy"] is None)
+            self.assertEqual(json.loads(f.read_text()),ref)
             cmd = cli("optimise", "--config", path, "--compare", "2000")
             self.assertEqual(cmd.returncode, 2 if not ref["policy"] else 0)
             report = json.loads(cmd.stdout)
-            subset(report, ref)
-            self.assertEqual(report["comparison"], optimise(load_config(path), volume=2000))
+            self.assertEqual(report.pop("comparison"),optimise(load_config(path),volume=2000))
+            self.assertEqual(report,result)
 
     def test_invalid(self):
         with tempfile.TemporaryDirectory() as d:

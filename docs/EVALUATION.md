@@ -21,7 +21,7 @@ Run `python -m unittest discover -s tests -v` after installing the package. The 
 
 | Check | Evidence expected |
 |---|---|
-| High and low volume | $740 and $180 winners. Break-even at 3,334 requests |
+| High and low volume | $660 and $132 in execution at the two volumes |
 | Exact tie | The $240 fee fixture retains the fixed assignment |
 | Oracle | Independent integer-cent enumeration of 64 raw mappings for each of 40 seeded price schedules |
 | Cost attribution | Shared checks charged once, fees and request overhead reconciled |
@@ -44,7 +44,8 @@ Pass an ordered list of requests and a callable returning one outcome for
 each request. The default examples and fake adapter require only Python.
 
 ```python
-from routing_optimizer.evidence import Request, evaluate, fake
+from routing_optimizer.evidence import Request, evaluate
+from teaching.fixture import fake
 
 step = Request("card1", "analyse", "Small", "v1", "inputs1")
 run = evaluate([step], fake("refusal"))
@@ -93,7 +94,8 @@ the pins has no effect. Changing a revision invalidates the comparison.
 
 ```python
 from dataclasses import replace
-from routing_optimizer.evidence import Request, evaluate, fake
+from routing_optimizer.evidence import Request, evaluate
+from teaching.fixture import fake
 from routing_optimizer.manifest import Manifest
 from routing_optimizer.replay import freeze, replay
 
@@ -139,7 +141,8 @@ call limit applies even to zero-cost attempts.
 
 ```python
 from routing_optimizer.budget import Budget, measure
-from routing_optimizer.evidence import Request, fake
+from routing_optimizer.evidence import Request
+from teaching.fixture import fake
 
 limits = Budget(100, 2, {("model", "Small", "v1"): 100})
 def assess(ledger):

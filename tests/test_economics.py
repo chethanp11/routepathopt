@@ -22,14 +22,14 @@ class Costs(unittest.TestCase):
     def test_reversal(self):
         p = setup()
         result = assess(p)["economics"]
-        self.assertEqual(result["monthly_savings_usd"], 100)
-        self.assertEqual(result["payback_months"], 2)
-        self.assertEqual(result["net_benefit_usd"], 1000)
+        self.assertIsNone(result["monthly_savings_usd"])
+        self.assertIsNone(result["payback_months"])
+        self.assertIsNone(result["net_benefit_usd"])
         self.assertEqual(result["costs"]["fixed"]["monthly"], 20)
         p["economics"]["lines"][-1]["usd"] = 180
         r = assess(p)
-        self.assertEqual(r["decision"], "selective")
-        self.assertEqual(r["economics"]["lower_spend"], "fixed")
+        self.assertEqual(r["decision"], "optimized_routing")
+        self.assertNotIn("lower_spend",r["economics"])
         self.assertIsNone(r["economics"]["payback_months"])
 
     def test_partial(self):

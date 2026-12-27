@@ -25,7 +25,7 @@ def policy(report, side):
 
 
 def inputs():
-    from routing_optimizer.reassessment import reassess
+    from routing_optimizer.reassessment import _historical_review as reassess
     from routing_optimizer.resolver import digest
     from routing_optimizer.comparison import freeze_comparison
     profile, t = example(), terms()
@@ -99,7 +99,7 @@ def exercise():
     import tempfile
     from copy import deepcopy
     from routing_optimizer import assess
-    from routing_optimizer.reassessment import write_review, reassess
+    from routing_optimizer.reassessment import _historical_review as reassess, _write_historical_review as write_review
     from routing_optimizer.resolver import digest
     from routing_optimizer.overhead import benchmark_lookup
     from routing_optimizer.release import Release

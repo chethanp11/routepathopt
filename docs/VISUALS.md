@@ -16,29 +16,31 @@ What happens if we require the same model for one stage across both groups? The 
 
 | Stage fixed | Best cost per accepted answer | Increase at 10,000 accepted answers |
 | --- | ---: | ---: |
-| Plan | $0.074 | $0 |
-| Analyse | $0.090 | $160 |
-| Draft | $0.074 | $0 |
+| Plan | $0.066 | $0 |
+| Analyse | $0.090 | $240 |
+| Draft | $0.066 | $0 |
 
 The increase identifies the value of keeping that choice. Never sum the penalties across stages. Each row comes from a separate search. [Read how stage locks work](ALGORITHM.md#choose-a-search-method).
 
 ## Check the break-even point
 
+**Separate investment illustration.** Assume an owner reports $80 in added monthly costs. These costs never affect model selection.
+
 ![Savings against the fixed path reach zero between 3,333 and 3,334 requests. At 10,000 requests the monthly saving reaches $160.](diagrams/break-even.svg)
 
 Only the 80% routine share saves $0.03 per request. Monthly saving in dollars is `0.80 × 0.03 × requests − 80`. At 3,333 requests the result is −$0.008. At 3,334 it is +$0.016. Compare before rounding. This threshold assumes a stable mix, the same quality and no other cost changes.
 
-From the installed checkout, reproduce the figures and test the boundary.
+Verify the technical result on both sides of that investment threshold.
 
 ```python
 from routing_optimizer import load_config, optimise
 
 workflow = load_config("examples/card_portfolio.json")
 report = optimise(workflow)
-for stage, penalty in {"plan": 0, "analyse": 0.016, "draft": 0}.items():
+for stage, penalty in {"plan": 0, "analyse": 0.024, "draft": 0}.items():
     assert report["stage_analysis"][stage]["penalty_if_locked"] == penalty
-assert optimise(workflow, volume=3333)["decision"] == "fixed"
-assert optimise(workflow, volume=3334)["decision"] == "selective"
+assert optimise(workflow, volume=3333)["decision"] == "optimized_routing"
+assert optimise(workflow, volume=3334)["decision"] == "optimized_routing"
 ```
 
 [Reconcile the bill](WALKTHROUGH.md#reconcile-the-bill) · [Change the assumptions](WALKTHROUGH.md#challenge-the-recommendation)
@@ -56,7 +58,7 @@ flowchart TD
   F -->|Yes| G["Recommend for independent review"]
 ```
 
-Run `python scripts/check_selection.py` from the checkout. In this **separate example**, standard requests lose one score point in the second run. The pass rate stays the same. The proposed monthly cost remains $258 against $324, but `saving` changes from `66.0` to `null`. Look for `standard.score` and `retain_incumbent`. [See the paired test](PROFILING.md#reproduce-the-quality-gate).
+Run `python scripts/check_selection.py` from the checkout. In this **separate example**, standard requests lose one score point in the second run. The pass rate stays the same. The proposed monthly cost remains $243 in execution ($258 including historical upkeep) against $324, but `saving` changes from `81.0` to `null`. Look for `standard.score` and `retain_incumbent`. [See the paired test](PROFILING.md#reproduce-the-quality-gate).
 
 ## Diagram index
 

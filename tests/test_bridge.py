@@ -1,6 +1,6 @@
 import unittest
 from routing_optimizer import optimise
-from routing_optimizer.bridge import from_routing_decider
+from teaching.bridge import from_routing_decider
 
 
 class Mapping(unittest.TestCase):
@@ -17,7 +17,7 @@ class Mapping(unittest.TestCase):
         limits = dict(min_coverage=.9, min_acceptance=.95, max_critical_error=0, max_ms=6000)
         args = dict(legacy_example=True, outcomes=dict(routine=out, complex=out), limits=dict(routine=limits, complex=limits),
                     durations=dict(Capable=2000, Medium=1000, Small=500))
-        for amortise, expected in [(False, 8142), (True, 8342)]:
+        for amortise, expected in [(False, 7532), (True, 7532)]:
             r = optimise(from_routing_decider(report, amortise=amortise, **args))
             self.assertEqual(r["baselines"]["fixed"]["monthly_usd"] + 500, 8542)
             self.assertEqual(r["recommendation"]["monthly_usd"] + 500, expected)

@@ -12,9 +12,9 @@ class Search(unittest.TestCase):
 
     def test_frontier(self):
         r=optimise(self.c)
-        self.assertEqual([p["monthly_usd"] for p in r["frontier"]],[740,900])
-        self.assertEqual(r["caps"][1]["saving_usd"],160)
-        self.c["costs"]["extra_path"]=240
+        self.assertEqual([p["monthly_usd"] for p in r["frontier"]],[660,900])
+        self.assertEqual(r["caps"][1]["saving_usd"],240)
+        self.c["costs"]["router_per_request"]=.024
         self.assertEqual(len(optimise(self.c)["frontier"]),1)
         self.assertEqual(optimise(self.c)["caps"][1]["saving_usd"],0)
 
@@ -32,14 +32,14 @@ class Search(unittest.TestCase):
     def test_refine(self):
         self.c["volume"]=2000
         result=optimise(self.c,mode="beam",width=2,budget=8,refine=True)
-        self.assertEqual(result["recommendation"]["monthly_usd"],180)
+        self.assertEqual(result["recommendation"]["monthly_usd"],132)
         self.assertGreater(result["search"]["swap_evaluations"],0)
         self.assertLessEqual(result["search"]["evaluated_policies"],8)
         self.assertEqual(result["recommendation"]["mapping"]["complex"][1],"Capable")
 
     def test_benchmark(self):
         self.assertEqual(benchmark(self.c)["beam"]["gap"],0)
-        self.c["costs"]["extra_path"]=240
+        self.c["costs"]["router_per_request"]=.024
         self.assertEqual(benchmark(self.c)["swap"]["decision"],"fixed")
         for row in self.c["models"].values(): row["usd"]=0
         self.assertIsNone(benchmark(self.c)["beam"]["relative_gap"])
@@ -48,8 +48,8 @@ class Search(unittest.TestCase):
 
     def test_joint(self):
         self.assertEqual(optimise(self.c,max_variable=0)["decision"],"fixed")
-        self.assertEqual(optimise(self.c,max_upkeep=79)["decision"],"fixed")
-        self.assertIn("max_upkeep",optimise(self.c,max_upkeep=80)["recommendation"]["binding"])
+        with self.assertRaisesRegex(ValueError,"Routing Decider"): optimise(self.c,max_upkeep=79)
+        self.assertNotIn("max_upkeep",optimise(self.c)["recommendation"]["binding"])
         self.c["cohorts"]["routine"]["allowed"]["analyse"]=["Small"]
         r=optimise(self.c,max_variable=0)
         self.assertEqual(r["search"]["relaxations"],["max_variable"])
@@ -66,7 +66,7 @@ class Search(unittest.TestCase):
         report=compare_suite(cases, width=2)
         self.assertEqual(report["feasible_hit_rate"]["swap"],1)
         for c,row in zip(cases,report["runs"]):
-            fee=c["costs"]["extra_path"]
+            fee=0  # monthly costs cannot affect the oracle
             oracle=min(8000*x/100+2000*y/100+(fee if i!=j else 0)
                        for i,x in enumerate([6,9,9,12]) for j,y in [(2,9),(3,12)])
             self.assertAlmostEqual(row["exact"]["cost"],oracle/10000)
@@ -98,7 +98,7 @@ class Search(unittest.TestCase):
         lock = full["stage_analysis"]["analyse"]
         self.assertEqual(lock["evidence"]["status"], "optimal")
         self.assertEqual(lock["best_locked_usd_per_accepted"], .09)
-        self.assertEqual(lock["penalty_if_locked"], .016)
+        self.assertEqual(lock["penalty_if_locked"], .024)
         self.c["cohorts"]["routine"]["allowed"]["analyse"] = ["Small"]
         proven = optimise(self.c)
         self.assertEqual(proven["stage_analysis"]["analyse"]["evidence"]["status"], "infeasible")

@@ -112,22 +112,7 @@ def compare(config, report, inputs):
             for target in SIDES if side == "common" else (side,):
                 costs[target][period] += amount
     missing.extend(k for k in CATEGORIES if k not in categories)
-    baselines = report.get("baselines", {})
-    if not all(baselines.get(s) for s in SIDES):
-        missing.append("comparable fixed and routed paths")
-    result = dict(lines=lines, missing=missing, excluded=excluded, months=months,
-                  experiment=_experiment(report["metering"], config.get("experiment", {}), grading, inputs),
-                  net_benefit_usd=None, payback_months=None, monthly_savings_usd=None)
-    if missing:
-        return result
-    for side, c in costs.items():
-        c["operating_usd"] = c["monthly"] + Fraction(str(baselines[side]["monthly_usd"]))
-        c["allocated_monthly_usd"] = c["operating_usd"] + c["once"]/months
-    saving = costs["fixed"]["operating_usd"] - costs["routed"]["operating_usd"]
-    investment = costs["routed"]["once"] - costs["fixed"]["once"]
-    benefit = saving * months - investment
-    result.update(costs=costs, monthly_savings_usd=saving, net_benefit_usd=benefit,
-                  payback_months=max(investment, 0)/saving if saving > 0 else None,
-                  lower_spend="fixed" if benefit < 0 else "routed" if benefit > 0 else "equal",
-                  formula="months * (fixed operating - routed operating) - incremental setup")
-    return result
+    return dict(scope="historical_lines_only", decision_owner="Routing Decider",
+                costs=costs, lines=lines, missing=missing, excluded=excluded, months=months,
+                experiment=_experiment(report["metering"], config.get("experiment", {}), grading, inputs),
+                net_benefit_usd=None, payback_months=None, monthly_savings_usd=None)

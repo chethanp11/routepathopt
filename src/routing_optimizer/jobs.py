@@ -194,6 +194,11 @@ class Workspace:
         """The companion receives only the reviewed document over a private pipe."""
         import threading
 
+        validate(packet)
+        require(
+            packet["result"]["status"] == "qualified",
+            "Only qualified plans may be sent",
+        )
         code = packet["id"]
         if code in self.transfers and self.transfers[code]["state"] in (
             "waiting",
@@ -204,6 +209,32 @@ class Workspace:
             importlib.util.find_spec("routing_decider") is not None,
             "Install the compatible companion or save a file",
         )
+        # Older installations expose a CLI but cannot receive an evidence packet.
+        try:
+            probe = subprocess.run(
+                [
+                    sys.executable,
+                    "-I",
+                    "-m",
+                    "routing_decider",
+                    "receive",
+                    "--capabilities",
+                ],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                text=True,
+                timeout=5,
+                check=True,
+            )
+            require(
+                probe.stdout.strip() == packet["schema"],
+                "Unsupported receiver. Upgrade Routing Decider or save the assessment.",
+            )
+        except (OSError, subprocess.SubprocessError):
+            raise ValueError(
+                "Incompatible Routing Decider. Upgrade the companion or save the assessment."
+            ) from None
         status = dict(state="waiting")
         self.transfers[code] = status
 
@@ -220,8 +251,11 @@ class Workspace:
                 process.stdin.close()
                 reply = process.stdout.readline().strip()
                 status["state"] = (
-                    "received" if reply == code else "unavailable or cancelled"
+                    "received"
+                    if reply == code
+                    else "cancelled" if reply == "-" else "unavailable"
                 )
+                process.stdout.close()
                 process.wait()
             except (OSError, ValueError):
                 status["state"] = "unavailable"
@@ -244,6 +278,11 @@ class Workspace:
             )
         if op == "import":
             data = parse(q["text"]) if "text" in q else q["data"]
+            require(
+                isinstance(data, dict)
+                and not (set(data) & {"schema", "synthetic", "example_origin", "demo"}),
+                "Use an authorised scope or measured recording. Reports and examples cannot be imported.",
+            )
             title = q["title"]
             if "application" in data:
                 d = scope_data(data)
