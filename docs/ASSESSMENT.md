@@ -54,3 +54,28 @@ Gross input includes disjoint cache reads and writes. Nine uncached tokens plus 
 Use relative milliseconds on one clock per case. The example took 130 ms, including 20 ms to first token. A token-level stream delivered three intervals over 100 ms, or 30 tokens/s. Non-streaming calls, missing endpoints, one token or zero interval give no decode estimate. Case latency spans earliest start to latest end across overlapping calls. A flat ms value alone provides elapsed time only.
 
 To deliberately model one representative successful call across eligible stages, replace both usd and ms in its model entry with "sample":"a1". Use a matching stage, key and revision. No implicit averaging or retry multiplier applies. Keep measured experiment charges separate from the forecast. The existing evaluation/1 example records remain unchanged.
+
+## Lifecycle and experiment costs
+
+Selection minimises workflow cost per accepted answer. An optional economics section compares cash outlay for the best eligible fixed and routed designs at the same volume. It does not rerank the paths. Check accepted counts and constraints before comparing spend.
+
+```json
+{
+  "months":12,"additional_only":true,"roles":{"engineer":100,"reviewer":40},
+  "lines":[
+    {"id":"build","category":"development","side":"routed","basis":"once","role":"engineer","hours":2},
+    {"id":"connect","category":"integration","side":"routed","basis":"once","usd":0},
+    {"id":"review","category":"review","side":"common","basis":"monthly","role":"reviewer","minutes":30},
+    {"id":"maintain","category":"support","side":"routed","basis":"monthly","usd":60},
+    {"id":"audit","category":"human_grading","side":"common","basis":"experiment","role":"reviewer","minutes":15}
+  ],
+  "excluded":["correction","labelling","migration","retest","release"],
+  "experiment":{"reserved_usd":2,"authorised_usd":10}
+}
+```
+
+Supply complete category totals on the stated basis. Each line represents all work for that side and period, including failed checks. Use common once for work shared by both alternatives. A side-specific line applies only to that side. Add separate rows for other applicable charges. Choose direct USD or total hours (minutes divided by 60) times the supplied USD/hour role rate. Enter a confirmed zero or explicitly exclude each unused category. Use additional_only true to attest that these amounts exclude all charges already in the workflow, including retries, overheads and rework. Duplicate IDs and conflicting bases are rejected. Different IDs for the same economic work cannot be detected automatically.
+
+Monthly savings equal fixed minus routed operating costs including additional monthly lines. Net benefit equals monthly savings times months less incremental one-time investment. Payback uses positive monthly savings and nonnegative incremental investment. Missing prices, categories, attestation, horizon or comparison block these totals. Negative net benefit favours fixed on spend even if workflow selection preferred routing.
+
+Experiment evidence stays separate. Supply one line per shared human grading charge and one record per actual attempt, including failed grader calls. Actual covers recorded measured bills. User estimates are simulated. Measured usage priced from tariffs and effort times role rates are derived. These are subtotals of submitted records only. A missing charge blocks the recorded total. Reserves and authorisation are reported separately and never grant permission. Offline replay has no invoice. Live adapters must enforce approved ceilings and budgets for every call before dispatch. This assessment has no live dispatch.

@@ -94,6 +94,11 @@ def _compare(held, policies, observed):
     return reports
 
 
+def _simulation(budget):
+    return dict(budget, simulated_micros=budget["spent_micros"], invoice_micros=None,
+                mode="synthetic replay")
+
+
 def benchmark(scenario="base", *, micros=100_000_000, calls=10000, source=None,
               volume=100000, upkeep=80):
     positive(volume)
@@ -115,14 +120,14 @@ def benchmark(scenario="base", *, micros=100_000_000, calls=10000, source=None,
                   stage_rates={m: dict(micros=c, ms=t) for m, (c, t) in RATES.items()}, max_ms=MAX_MS)
     if (partition["insufficient"] or set(partition["counts"]["train"]) != set(WEIGHTS)
             or any(len(row["responses"]) != len(PATHS) for row in rows.values())):
-        return dict(report, status="insufficient", experiment=budget.report())
+        return dict(report, status="insufficient", experiment=_simulation(budget.report()))
 
     def collect(plan):
         def job(key, i):
             return lambda ledger: observe(key, PATHS[i], rows[key]["responses"][i], manifest, ledger)
         result = measure(((f"{k}.{i}", job(k, i)) for k, i in plan), budget)
         report.update(status=result["status"], reason=result["reason"],
-                      experiment=result["experiment"], untested=result["untested"])
+                      experiment=_simulation(result["experiment"]), untested=result["untested"])
         return {(k, i): result["results"][f"{k}.{i}"] for k, i in plan
                 if f"{k}.{i}" in result["results"]}
 

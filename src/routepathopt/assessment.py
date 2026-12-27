@@ -7,6 +7,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from .optimise import optimise
+from .economics import compare
 from .simulation import COSTS, OUTCOMES, fields, load_config, name, number
 
 SCHEMA = "routepathopt-assessment/1"
@@ -156,7 +157,7 @@ def stages_summary(config):
 
 
 def _assess(data, fallbacks):
-    fields(data, ["schema"], ["as_of", "evidence_revision", "split", "workflow", "attempts", "tariffs"])
+    fields(data, ["schema"], ["as_of", "evidence_revision", "split", "workflow", "attempts", "tariffs", "economics"])
     if data["schema"] != SCHEMA:
         raise ValueError("Expected routepathopt-assessment/1")
     pin = fingerprint(data)
@@ -208,6 +209,7 @@ def _assess(data, fallbacks):
         report.update(solved)
         if report["policy"]:
             report["policy"].update(run_id=pin, catalogue=catalogue, status="proposed")
+    report["economics"] = compare(data.get("economics", {}), report, inputs)
     return report
 
 
