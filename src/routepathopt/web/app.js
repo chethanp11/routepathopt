@@ -144,7 +144,14 @@ function present({report:r,chart}) {
     const section=node("details","",area);
     node("summary",g+" · "+d.passing+" of "+d.eligible+" paths passed",section);
     if(d.blocked_stages.length)node("p","No eligible model at "+d.blocked_stages.join(", "),section);
-    d.rejections.forEach(v=>node("p",v.path.join(" → ")+" · "+v.checks.join(", "),section));
+    d.rejections.forEach(v=>{
+      node("p",v.path.join(" → ")+" · "+v.checks.join(", "),section);
+      if(v.trace?.failed_nodes){
+        node("p","Stopped at "+v.trace.failed_nodes.join(", ")+" · $"+v.usd+" · "+v.latency_ms+" ms",section);
+        for(const [id,step] of Object.entries(v.trace.steps))
+          node("p",id+" · "+step.state+" · "+step.attempts+" attempt(s) · $"+step.usd,section);
+      }
+    });
   }
   node("h3","Re-optimised at each volume",area);
   node("p","Each bar shows monthly USD. Saving compares the next smaller path cap. Gaps indicate infeasible choices.",area);

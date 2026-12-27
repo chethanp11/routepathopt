@@ -90,7 +90,7 @@ class Graph(unittest.TestCase):
         retry["limit"]=0
         r=optimise(self.c)
         self.assertIsNone(r["policy"])
-        self.assertEqual(r["search"]["cohorts"]["complex"]["rejections"][0]["usd"],.03)
+        self.assertEqual(r["search"]["cohorts"]["complex"]["rejections"][0]["usd"],.04)
         retry["limit"]=-1
         with self.assertRaises(ValueError): optimise(self.c)
 
@@ -117,3 +117,41 @@ class Graph(unittest.TestCase):
         self.assertEqual(r["search"]["cohorts"]["complex"]["blocked_stages"],["draft"])
         self.s[-1]["when"]=["routine"]
         self.assertIsNotNone(optimise(self.c)["policy"])
+
+    def failure(self):
+        return optimise(self.c)["search"]["cohorts"]["complex"]["rejections"][0]
+
+    def test_rename_and_reorder_failure(self):
+        self.parallel()
+        self.s[1]["replan"] = dict(limit=0, failures={"complex": 1})
+        for key in ("breakdown", "zbreakdown"):
+            self.s[1]["id"] = self.s[-1]["after"][1] = key
+            r = self.failure()
+            self.assertEqual((r["usd"], r["latency_ms"]), (.04, 450))
+            self.assertEqual(r["trace"]["steps"]["rule"]["state"], "completed")
+            self.assertNotIn("draft", r["trace"]["steps"])
+            self.s.reverse()
+            self.assertEqual(r, self.failure())
+            self.s.reverse()
+
+    def test_inflight_and_simultaneous(self):
+        self.parallel()
+        self.s[1]["replan"] = dict(limit=0, failures={"complex": 1})
+        self.s[2]["replan"] = dict(limit=3, failures={"complex": 4})
+        r = self.failure()
+        self.assertEqual((r["usd"], r["latency_ms"]), (.05, 450))
+        self.assertEqual(r["trace"]["steps"]["rule"]["attempts"], 2)
+        self.assertEqual(r["trace"]["steps"]["rule"]["state"], "in_flight")
+        self.s[2].update(ms=350, replan=self.s[1]["replan"])
+        self.assertEqual(self.failure()["trace"]["failed_nodes"], ["breakdown", "rule"])
+        self.s[2]["ms"] = 50
+        r = self.failure()
+        self.assertEqual((r["trace"]["failed_node"], r["latency_ms"]), ("rule", 150))
+
+    def test_serial_zero_duration_failure(self):
+        self.s[1].update(ms=0, replan=dict(limit=1, failures={"complex": 2}))
+        self.s.append(dict(id="later", type="rule", ms=0, usd=1, after=["breakdown"],
+                           when=["complex"]))
+        r = self.failure()
+        self.assertEqual((r["usd"], r["latency_ms"]), (.05, 100))
+        self.assertNotIn("later", r["trace"]["steps"])

@@ -59,6 +59,8 @@ def compile_graph(config, models):
 
 
 def timing(stages, plan, path, models):
+    if any(exhausted for _, _, exhausted in plan.values()):
+        return _failed_timing(plan, dict(zip(stages, path)), models)
     finish, traces, ledger = {}, {}, {}
     for key, model in zip(stages,path):
         if key not in plan:
@@ -70,9 +72,39 @@ def timing(stages, plan, path, models):
         traces[key] = traces.get(prev,[]) + [key]
         ledger[key] = dict(attempts=attempts, usd=float(cost*attempts),
                            finish_ms=float(finish[key]), exhausted=exhausted)
-        if exhausted:
-            return sum(models[m][0]*plan[s][1] for s,m in zip(stages,path) if s in ledger), finish[key], (), dict(steps=ledger,failed_node=key)
     last = max(finish, key=finish.get)
     edges = tuple((src, dst) for dst,(deps,_,_) in plan.items() for src in deps)
     return (sum(models[m][0]*plan[s][1] for s,m in zip(stages,path) if s in plan),
             finish[last], edges, dict(steps=ledger, critical_path=traces[last]))
+
+
+def _failed_timing(plan, selected, models):
+    """Dispatch in waves. Process all completions before starting more work."""
+    pending, done, active, ledger = set(plan), set(), {}, {}
+    now = total = 0
+    while True:
+        ready = sorted(k for k in pending if done.issuperset(plan[k][0]))
+        for key in ready:
+            pending.remove(key)
+            cost, delay = models[selected[key]]
+            active[key] = now + delay
+            total += cost
+            attempts = ledger.get(key, {}).get("attempts", 0) + 1
+            ledger[key] = dict(attempts=attempts, usd=float(cost * attempts),
+                               finish_ms=float(active[key]), exhausted=False, state="in_flight")
+        now = min(active.values())
+        failed = []
+        for key in sorted(k for k, end in active.items() if end == now):
+            del active[key]
+            _, attempts, exhausted = plan[key]
+            if ledger[key]["attempts"] < attempts:
+                ledger[key]["state"] = "retry_pending"
+                pending.add(key)
+            elif exhausted:
+                failed.append(key)
+                ledger[key].update(exhausted=True, state="failed")
+            else:
+                ledger[key]["state"] = "completed"
+                done.add(key)
+        if failed:
+            return total, now, (), dict(steps=ledger, failed_node=failed[0], failed_nodes=failed)

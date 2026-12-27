@@ -64,8 +64,27 @@ and a dash denotes a skipped stage. Graph caps count routing choices by default.
 [legacy accounting option](CONFIGURATION.md#graph-path-accounting-and-migration). Only changing an active model makes a stage variable. A replan
 on a node such as `{"limit":1,"failures":{"complex":1}}` repeats that operation
 until the first success or exhaustion. Arbitrary loops are rejected. Review
-limited rejection examples and the blocking stages per cohort. A rejected
-trace stops at the failed operation, excluding later scheduled work.
+limited rejection examples and the blocking stages per cohort. At the first exhausted retry, the failed trace records all completions
+at that instant before dispatching further work. A launched attempt costs
+its full price even if still in flight. Its finish time is scheduled, not
+observed. Pending retries and blocked descendants cost nothing. Zero-time
+work runs in dispatch waves. Simultaneous failures appear in `failed_nodes`
+with the first ID retained in `failed_node` for compatibility.
+
+In `examples/parallel.json`, give breakdown a zero retry limit and one
+complex failure. Under complex rejections, the CLI and Studio show $0.04
+at 450 ms. The planner ($0.01), parallel rule ($0.01) and failed tool
+($0.02) all ran. Drafting never started.
+
+```mermaid
+flowchart LR
+  P["Plan · 100 ms"] --> B["Breakdown fails · 450 ms"]
+  P --> R["Rule completes · 300 ms"]
+  B --> L["Stop and charge launched attempts"]
+  R --> L
+  L --> D["Draft skipped"]
+```
+
 Graph proposals are simulation results only.
 
 For large inputs try `--mode beam --width 16 --budget 500 --refine`.

@@ -25,7 +25,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as out:
             p.wait_for_function('document.querySelector("#status").textContent.indexOf("Checking")!==0')
         def save(key):
             print("Export", width, f.name, key, flush=True)
-            # Seventeen exports are exercised per viewport. Pace user actions to
+            # Nineteen exports are exercised per viewport. Pace user actions to
             # avoid a burst of ten or more downloads in a one-second window.
             time.sleep(0.2)
             with p.expect_download() as download:
@@ -82,9 +82,19 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as out:
         branch["max_paths"] = 1
         branch_path = Path(out) / "branch.json"
         branch_path.write_text(json.dumps(branch))
-        for f in [*sorted(Path("examples").glob("*.json")), tie_path, branch_path]:
+        failed = json.loads(Path("examples/parallel.json").read_text())
+        failed["stages"][1]["replan"] = {"limit": 0, "failures": {"complex": 1}}
+        failed_path = Path(out) / "failed.json"
+        failed_path.write_text(json.dumps(failed))
+        for f in [*sorted(Path("examples").glob("*.json")), tie_path, branch_path, failed_path]:
             upload(f.read_text())
             solve()
+            if f == failed_path:
+                p.locator("#results details").filter(has_text="complex").locator("summary").click()
+                diagnostic = p.locator("#results").inner_text()
+                assert "Stopped at breakdown · $0.04 · 450 ms" in diagnostic
+                assert "rule · completed" in diagnostic
+                assert p.locator("#proposal").is_disabled()
             if f == branch_path:
                 summary = p.locator("#results").inner_text()
                 assert "1 routing choice(s) · 2 execution shape(s)" in summary
