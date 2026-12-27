@@ -50,4 +50,5 @@ with tempfile.TemporaryDirectory() as root:
     run("routepathopt","example","no_coverage","fail.json")
     run("routepathopt","optimise","--config","fail.json","--policy","bad.json",code=2)
     assert not (out/"bad.json").exists()
+    print(run("python", str(Path("scripts/check_bridge.py").resolve())))
     print("Clean install verified",wheel.name)

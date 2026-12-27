@@ -46,7 +46,7 @@ An existing proposal or an input/output alias aborts preflight before the report
 
 See [the worked input](../tests/test_bridge.py). Pass the output of
 `routecostcheck.compare_strategies()` to `routepathopt.bridge.from_cost_check`.
-Both imports remain independent. This maps flat, one-pair B/C comparisons only.
+Set `legacy_example=True` only for this historical example. For user policies use [reconcile](LIFECYCLE.md#cost-bridge). This maps flat, one-pair B/C comparisons only.
 
 | Source | RoutePathOpt |
 |---|---|

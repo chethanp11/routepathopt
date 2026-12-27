@@ -15,7 +15,7 @@ class Mapping(unittest.TestCase):
         report = dict(settings=settings, rows=rows)
         out = dict(coverage=1, acceptance=.99, critical_error=0, rework=.02042, extra_ms=0)
         limits = dict(min_coverage=.9, min_acceptance=.95, max_critical_error=0, max_ms=6000)
-        args = dict(outcomes=dict(routine=out, complex=out), limits=dict(routine=limits, complex=limits),
+        args = dict(legacy_example=True, outcomes=dict(routine=out, complex=out), limits=dict(routine=limits, complex=limits),
                     durations=dict(Capable=2000, Medium=1000, Small=500))
         for amortise, expected in [(False, 8142), (True, 8342)]:
             r = optimise(from_cost_check(report, amortise=amortise, **args))
