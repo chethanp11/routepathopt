@@ -1,276 +1,545 @@
-"use strict";
-const by = id => document.getElementById(id);
-const node = (tag, text, parent) => {
-  const el = document.createElement(tag);
-  el.textContent = text;
-  parent.append(el);
-  return el;
-};
-let scenario, result, generation=0, dirty=false;
-function invalidate(message="Inputs changed. Compare again.") {
-  ++generation;
-  result=null;
-  by("results").replaceChildren();
-  by("status").textContent=message;
-  by("error").textContent="";
-  for(const k of ["report","proposal","export"]) by(k).disabled=true;
-}
-function sync() {
-  invalidate();
-  dirty=false;
-  by("source").value=JSON.stringify(scenario,null,2);
-}
-function field(parent,label,obj,key,type="text") {
-  const input=node("input","",node("label",label,parent));
-  input.value=obj[key]??"";
-  if(type==="number") {input.type="number";input.min="0";input.step="any";}
-  input.oninput=()=>{
-    const v=input.value.trim();
-    obj[key]=type==="list"?v.split(",").map(x=>x.trim()).filter(Boolean):
-             type==="number"?(v===""?null:Number(v)):v;
-    if(key==="when"&&!obj[key].length) delete obj[key];
-    sync();
-    if(key==="weight") weights();
-  };
-  return input;
-}
-function grid(parent) {
-  const g=node("div","",parent);g.className="grid";return g;
-}
-function weights() {
-  const groups=Object.entries(scenario.cohorts);
-  const total=groups.reduce((n,[,g])=>n+g.weight,0);
-  by("mix").textContent=groups.map(([k,g])=>k+" "+(total? (100*g.weight/total).toFixed(1)+"%":"—")).join(" · ");
-}
-const userMode=()=>scenario?.schema==="routing-optimizer-assessment/1";
-function render() {
-  const user=userMode();
-  by("mode").textContent=user
-    ?scenario.synthetic?"Synthetic assessment example · Replace sample data before using your own inputs.":"Your assessment · Import a profile or edit JSON below, apply it, then compare. Missing values stay unknown."
-    :"Synthetic simulation · Example results only. Choose Clear to use an assessment profile.";
-  by("designer").hidden=user;
-  by("volumes").parentElement.hidden=user;
-  by("editor").open=user;
-  if(user){
-    by("volumes").value="";
-    by("steps").replaceChildren();
-    by("inputs").replaceChildren();
-    sync();return;
-  }
-  const stages=scenario.stages, graph=scenario.schema==="routing-optimizer/2";
-  by("steps").replaceChildren();
-  stages.forEach((stage,i)=>{
-    const li=node("li","",by("steps")),g=grid(li);
-    field(g,"Stage ID",stage,"id");
-    if(graph) {
-      const t=node("select","",node("label","Operation",g));
-      for(const k of ["model","rule","tool"]) t.add(new Option(k,k));
-      t.value=stage.type;
-      t.onchange=()=>{
-        stage.type=t.value;
-        if(t.value==="model"){delete stage.usd;delete stage.ms;stage.models=Object.keys(scenario.models);}
-        else {delete stage.models;stage.usd=null;stage.ms=null;}
-        render();
-      };
-      field(g,"After",stage,"after","list");
-      field(g,"Only for cohorts",stage,"when","list");
-    }
-    if(stage.models) field(g,"Eligible models",stage,"models","list");
-    else {field(g,"USD",stage,"usd","number");field(g,"Duration (ms)",stage,"ms","number");}
-    for(const [label,d] of [["Move up",-1],["Move down",1],["Remove",0]]) {
-      const b=node("button",label,li);
-      b.disabled=i+d<0||i+d>=stages.length;
-      b.setAttribute("aria-label",label+" "+stage.id);
-      b.onclick=()=>{
-        stages.splice(i,1); if(d) stages.splice(i+d,0,stage);
-        render();by("add").focus();
-      };
-    }
+const $ = (id) => document.getElementById(id),
+  esc = (x) =>
+    String(x ?? "—").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";"),
+  money = (x) =>
+    x == null || !Number.isFinite(x)
+      ? "Unknown"
+      : "$" + x.toLocaleString("en-US", { maximumFractionDigits: 8 }),
+  entries = Object.entries;
+const secret = location.hash.slice(1) || sessionStorage.getItem("session");
+sessionStorage.setItem("session", secret);
+history.replaceState(null, "", "/");
+let current, timer;
+async function call(op, obj = {}) {
+  let r = await fetch("/api", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Session": secret },
+    body: JSON.stringify({ op, id: current?.id, rev: current?.rev, ...obj }),
   });
-  by("graph").disabled=graph;
-  const inputs=by("inputs");inputs.replaceChildren();
-  node("h3","Workload and monthly costs",inputs);
-  const main=grid(inputs);
-  field(main,"Monthly requests",scenario,"volume","number");
-  for(const k of Object.keys(scenario.costs))field(main,k.replaceAll("_"," ")+" (USD)",scenario.costs,k,"number");
-  node("p","",inputs).id="mix";weights();
-  for(const [key,m] of Object.entries(scenario.models)){
-    const g=grid(inputs);
-    field(g,key+" USD per call",m,"usd","number");field(g,key+" ms",m,"ms","number");
-  }
-  for(const [key,c] of Object.entries(scenario.cohorts)){
-    const box=node("details","",inputs);node("summary",key+" · limits and assignments",box);
-    const g=grid(box);field(g,"Weight",c,"weight","number");
-    for(const group of [c.limits,c.default])for(const k of Object.keys(group))field(g,k.replaceAll("_"," "),group,k,"number");
-    field(g,"Offline models",c,"outages","list");
-    const reserves=c.reserves||{};
-    for(const stage of stages.filter(s=>s.models)){
-      const k=stage.id;
-      const a=field(g,k+" allowed",c.allowed,k,"list");
-      a.placeholder="Stage defaults";
-      const r=field(g,k+" reserve",reserves,k);
-      r.addEventListener("input",()=>{c.reserves=reserves;sync();});
-      for(const [input,target] of [[a,c.allowed],[r,reserves]]) input.addEventListener("input",()=>{
-        if(!input.value.trim()) {delete target[k];sync();}
-      });
-    }
-  }
-  sync();
+  let v = await r.json();
+  if (!r.ok) throw Error(v.error || "Request failed");
+  return v;
 }
-function table(container,heads,rows) {
-  const wrap=node("div","",container);wrap.className="scroll";wrap.tabIndex=0;
-  const t=node("table","",wrap),head=node("tr","",t);
-  heads.forEach(h=>node("th",h,head).scope="col");
-  return rows.map(values=>{
-    const row=node("tr","",t);
-    values.forEach(v=>node("td",v??"—",row));return row;
-  });
+function fail(e) {
+  $("notice").textContent = e.message || "Check the selected inputs.";
 }
-function present({report:r,chart}) {
-  const area=by("results"),winner=r.recommendation;
-  by("status").textContent=r.decision+" · "+r.reason;
-  by("report").disabled=by("export").disabled=false;
-  by("proposal").disabled=!r.policy;
-  if(r.schema==="assessment-report/1"){
-    node("h3",(r.synthetic?"Synthetic assessment example":"Your assessment")+" · workflow costs",area);
-    if(r.comparison){
-      const c=r.comparison;
-      node("h3","Incumbent comparison · "+c.quality.replaceAll("_"," "),area);
-      node("p",c.validated_savings_usd==null?"No validated savings":"Validated monthly savings · $"+c.validated_savings_usd,area);
-      if(c.failures.length||c.gaps.length)node("p","Review · "+[...c.failures,...c.gaps].join(", "),area);
-      table(area,["Cohort","Matched","Incumbent score","Candidate score","Lower bound","Lost"],
-        Object.entries(c.cohorts).map(([k,v])=>[k,v.matched,v.incumbent?.score,v.candidate?.score,v.score?.lower,v.losses]));
-    }else node("p","Selection forecast only · No matched quality comparison",area);
-    if(r.measurements)table(area,["Cohort","Stage","Model","Mean USD","Mean ms","Missing"],
-      r.measurements.cells.map(c=>[c.cohort,c.stage,c.model,c.metrics.usd.mean,c.metrics.elapsed_ms.mean,c.missing]));
-    if(r.missing.length)node("p","Required inputs · "+r.missing.join(", "),area);
-    if(r.projected.length)node("p","Hypothetical changes · "+r.projected.join(", "),area);
-    if(r.without_fallbacks)node("p","Without fallbacks · "+r.without_fallbacks.decision,area);
-    if(r.economics){
-      const e=r.economics;
-      if(!r.comparison)node("p",e.missing.length?"Full cost comparison needs · "+e.missing.join(", "):
-        "Lower spend · "+e.lower_spend+" · Net benefit over "+e.months+" months · $"+e.net_benefit_usd,area);
-      if(Object.keys(r.metering.attempts).length)
-        table(area,["Attempt","Stage","USD","Source","ms","Tokens / s"],Object.values(r.metering.attempts)
-          .map(a=>[a.id,a.stage,a.usd,a.source,a.elapsed_ms,a.tokens_per_second]));
-    }
-    const details=node("details","",area);
-    node("summary","Inputs, sources and model revisions",details);
-    table(details,["Key","Provider","Deployment","Revision"],Object.entries(r.catalogue)
-      .map(([k,v])=>[k,v.provider,v.deployment,v.revision]));
-    table(details,["Input","Value","Unit","Source"],Object.entries(r.inputs)
-      .map(([k,v])=>[k,v.value,v.unit,v.source]));
-    if(!r.search||r.comparison&&r.comparison.status!=="recommend")return;
-  }
-  if(winner){
-    const summary=node("article","",area);
-    node("h3","$"+winner.monthly_usd+" per month · "+winner.counts.paths+" path(s)",summary);
-    if(r.path_basis)node("p",winner.counts.routing_choices+" routing choice(s) · "+
-      winner.counts.execution_shapes+" execution shape(s) · Cap and upkeep basis: "+r.path_basis,summary);
-    node("p","Best fixed path · "+(r.baselines.fixed?"$"+r.baselines.fixed.monthly_usd:r.baseline_evidence.fixed.status),summary);
-    node("p","Pairwise comparison · "+(r.break_even?.first_cheaper_integer?
-      "two designs cross at "+r.break_even.first_cheaper_integer+" requests (first cheaper integer)":
-      r.break_even?.status==="no_volume_advantage"?"no volume advantage":"no comparable pair"),summary);
-    node("h3","Inspect a stage",area);
-    const groups=Object.keys(winner.mapping);
-    const rows=table(area,["Stage","Choice",...groups,"Lock penalty (USD per accepted answer)"],
-      r.stages.map(k=>{const s=r.stage_analysis[k];return [k,s.choice,...groups.map(g=>s.models[g]),s.penalty_if_locked??s.evidence.status];}));
-    const pane=node("article","Select a model to inspect its path.",area);
-    rows.forEach((row,i)=>groups.forEach((g,j)=>{
-      const cell=row.children[j+2],label=cell.textContent;cell.replaceChildren();
-      const b=node("button",label,cell);b.setAttribute("aria-label",g+" "+r.stages[i]+" "+label);
-      b.onclick=()=>{pane.textContent=g+" · "+winner.mapping[g].join(" → ")+
-        " · "+winner.outcomes[g].latency+" ms · Shared incremental handoff cost for this policy $"+winner.costs_usd.extra_handoff;};
-    }));
-    node("h3","Efficient alternatives",area);
-    table(area,["Paths","Variable stages","USD / accepted","Monthly USD"],r.frontier.map(p=>[p.counts.paths,p.variable_stages.join(", ")||"Fixed",p.usd_per_accepted,p.monthly_usd]));
-  }
-  for(const [g,d] of Object.entries(r.search.cohorts)){
-    const section=node("details","",area);
-    node("summary",g+" · "+d.passing+" of "+d.eligible+" paths passed",section);
-    if(d.blocked_stages.length)node("p","No eligible model at "+d.blocked_stages.join(", "),section);
-    d.rejections.forEach(v=>{
-      node("p",v.path.join(" → ")+" · "+v.checks.join(", "),section);
-      if(v.trace?.failed_nodes){
-        const a=v.accounting;
-        const amounts=(cost,delay)=>(cost==null?"unknown cost":"$"+cost)+" · "+(delay==null?"unknown delay":delay+" ms");
-        node("p","Failed at "+v.trace.failed_nodes.join(", ")+" · Total "+amounts(v.usd,v.latency_ms),section);
-        node("p","Dispatched "+amounts(a.dispatched_usd,a.elapsed_ms)+" · Additional rework "+amounts(a.rework_usd,a.extra_ms),section);
-        for(const [id,step] of Object.entries(v.trace.steps))
-          node("p",id+" · "+step.state+" · "+step.attempts+" attempt(s) · $"+step.usd,section);
+function bind(id, fn) {
+  if ($(id))
+    $(id).onclick = async () => {
+      try {
+        $("notice").textContent = "";
+        await fn();
+      } catch (e) {
+        fail(e);
       }
-    });
+    };
+}
+function table(head, rows) {
+  return (
+    '<div class="scroll" tabindex="0"><table><thead><tr>' +
+    head.map((h) => "<th>" + esc(h) + "</th>").join("") +
+    "</tr></thead><tbody>" +
+    rows
+      .map(
+        (row) =>
+          "<tr>" + row.map((c) => "<td>" + esc(c) + "</td>").join("") + "</tr>",
+      )
+      .join("") +
+    "</tbody></table></div>"
+  );
+}
+function tiles(obj) {
+  return (
+    '<div class="grid">' +
+    entries(obj)
+      .map(
+        ([k, v]) =>
+          "<article><small>" +
+          esc(k) +
+          "</small><b>" +
+          esc(v) +
+          "</b></article>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
+function download(data, name, type = "application/json") {
+  let link = document.createElement("a");
+  link.href = URL.createObjectURL(
+    new Blob(
+      [type === "application/json" ? JSON.stringify(data, null, 2) : data],
+      { type },
+    ),
+  );
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+}
+function line(title, items) {
+  let max = Math.max(...items.map((x) => x[1] || 0));
+  return (
+    "<h3>" +
+    esc(title) +
+    "</h3>" +
+    items
+      .map(
+        ([k, v]) =>
+          "<p>" +
+          esc(k) +
+          " · " +
+          money(v) +
+          '<span class="strip" style="width:' +
+          (max ? (100 * v) / max : 0) +
+          '%"></span></p>',
+      )
+      .join("")
+  );
+}
+async function home() {
+  clearTimeout(timer);
+  current = null;
+  $("view").innerHTML = "";
+  let a = await call("list");
+  $("home").innerHTML =
+    '<section><h2>New assessment</h2><p>Use a redacted owner recording or connect to a test application. Opening a project makes no model calls.</p><div class="grid"><label>Project ID<input id="title" required placeholder="Short label without spaces"></label><label>Recorded runs or scope<input type="file" id="file" accept=".json"></label></div><div class="row"><button id="import" class="primary">Import recorded runs</button><button id="connect" ' +
+    (a.connected ? "" : "disabled") +
+    ">Test connection</button></div><small>" +
+    (a.connected
+      ? "Reads permissions and stage metadata only."
+      : "For live testing, launch with --source and your authorised UAT adapter URL.") +
+    "</small></section><section><h2>Resume</h2>" +
+    a.projects
+      .map(
+        (p, i) =>
+          '<p><button id="pr' +
+          i +
+          '">' +
+          esc(p.title) +
+          "</button> · Revision " +
+          p.rev +
+          " · " +
+          new Date(p.updated * 1000).toLocaleString() +
+          "</p>",
+      )
+      .join("") +
+    "<small>" +
+    esc(a.storage) +
+    "</small></section>";
+  a.projects.forEach((p, i) =>
+    bind("pr" + i, async () => show(await call("open", { id: p.id }))),
+  );
+  bind("connect", async () => {
+    let p = await call("connect", { title: $("title").value });
+    if (p.notice) throw Error(p.notice);
+    show(p);
+  });
+  bind("import", async () => {
+    let file = $("file").files[0];
+    if (!file) throw Error("Choose a recording from your application.");
+    show(
+      await call("import", {
+        title: $("title").value,
+        text: await file.text(),
+      }),
+    );
+  });
+}
+function comparison(packet) {
+  let { result: r, evidence: e } = packet,
+    s = e.scope,
+    win = r.candidate;
+  let rows = Object.entries(r.validation),
+    points = rows
+      .map(([name, v]) => [
+        name,
+        v.usd_per_accepted,
+        Object.values(v.groups).map((g) => g.score),
+      ])
+      .filter((x) => x[1] != null && x[2].length);
+  let max = Math.max(...points.map((x) => x[1]), 1e-9),
+    top = Math.max(...points.flatMap((x) => x[2]), 1e-9);
+  return (
+    '<section><div class="over">Execution cost · ' +
+    (r.search.complete
+      ? "All permitted assignments measured"
+      : "Best explored • limited coverage") +
+    "</div><h2>" +
+    esc(r.status) +
+    " · " +
+    esc(win) +
+    '</h2><p class="' +
+    (r.status === "qualified" ? "good" : "warn") +
+    '">' +
+    esc(
+      r.reasons.join(" · ") ||
+        "Quality and service checks passed. Investment still needs review.",
+    ) +
+    "</p>" +
+    tiles({
+      Current: s.incumbent,
+      "No routing": s.no_routing,
+      "Best fixed": r.fixed,
+      "Benchmark spend": money(r.experiment.total_usd),
+    }) +
+    table(
+      ["Selection", "USD / accepted", "Checks"],
+      entries(r.selection).map(([name, v]) => [
+        name,
+        money(v.usd_per_accepted),
+        v.errors.join(", ") || "Passed",
+      ]),
+    ) +
+    '<h3>Held-out results · cost versus final score</h3><svg viewBox="0 0 530 195" role="img" aria-label="Cost increases to the right, group scores increase upwards. Exact values below."><path d="M42 12 V160 H510" fill="none" stroke="#7794ac"/><text x="0" y="12" font-size="11">Score</text><text x="300" y="186" font-size="12">USD per accepted answer →</text>' +
+    points
+      .map(([k, v, ys]) =>
+        ys
+          .map(
+            (y) =>
+              '<circle fill="' +
+              (k === win ? "#007365" : "#2968b8") +
+              '" cx="' +
+              (45 + (440 * v) / max) +
+              '" cy="' +
+              (155 - (130 * y) / top) +
+              '" r="6"><title>' +
+              esc(k) +
+              " · " +
+              y +
+              "</title></circle>",
+          )
+          .join(""),
+      )
+      .join("") +
+    "</svg>" +
+    table(
+      [
+        "Plan",
+        "Cost / accepted",
+        "Group",
+        "Final score",
+        "Accepted",
+        "P95 ms",
+        "Checks",
+      ],
+      rows.flatMap(([k, v]) =>
+        entries(v.groups).map(([g, y]) => [
+          k,
+          money(v.usd_per_accepted),
+          g,
+          y.score,
+          y.accepted + "/" + y.n,
+          y.p95_ms,
+          v.errors.join(", ") || "Passed",
+        ]),
+      ),
+    ) +
+    '<div class="row"><button id="export">Save assessment</button><button id="send" class="primary" ' +
+    (r.status === "qualified" ? "" : "disabled") +
+    '>Open in Routing Decider</button><button id="change">Change models</button></div><p role="status" id="receipt"></p><small>Transfers redacted case IDs, assignments, checks, usage and charges. Excludes implementation and support costs. No deployment.</small></section>'
+  );
+}
+function show(p) {
+  clearTimeout(timer);
+  current = p;
+  let d = p.data,
+    s = d.scope,
+    items = [...d.selection, ...d.holdout],
+    running = ["running", "stopping"].includes(d.state),
+    draft = d.state === "draft";
+  $("home").innerHTML =
+    '<div class="row"><button id="back">All projects</button><b>' +
+    esc(p.title) +
+    "</b><small>Revision " +
+    p.rev +
+    " · " +
+    esc(s.application) +
+    " / " +
+    esc(s.revision) +
+    '</small><button id="copy">Save a copy</button><button id="remove" class="danger">Remove</button></div>';
+  $("view").innerHTML =
+    '<section><div class="over">01 · Read-only application</div><h2>Workflow and eligible assignments</h2><p>' +
+    esc(s.source) +
+    " · " +
+    esc(s.as_of) +
+    '</p><div class="grid">' +
+    entries(s.stages)
+      .map(
+        ([k, v]) =>
+          "<article><small>" +
+          esc(v.kind) +
+          " · " +
+          esc(v.binding || "Locked") +
+          "</small><b>" +
+          esc(k) +
+          "</b>" +
+          esc(v.current || v.kind) +
+          "<br>" +
+          esc(
+            v.eligible?.length > 1
+              ? v.eligible.join(", ")
+              : v.reason || "Locked by owner",
+          ) +
+          "</article>",
+      )
+      .join("") +
+    "</div>" +
+    table(
+      ["Group", "Plan", "Approved bindings"],
+      entries(s.plans).flatMap(([k, a]) =>
+        entries(a).map(([g, m]) => [
+          g,
+          k,
+          entries(m)
+            .map(
+              ([b, v]) =>
+                b +
+                " → " +
+                v +
+                (v !== s.plans[s.incumbent][g][b] ? " (changed)" : ""),
+            )
+            .join(" · "),
+        ]),
+      ),
+    ) +
+    "<details><summary>Evaluation requirements · " +
+    esc(s.protocol.rubric) +
+    "</summary>" +
+    table(
+      [
+        "Group",
+        "Share",
+        "Min score",
+        "Min acceptance",
+        "P95 limit ms",
+        "Min cases",
+      ],
+      entries(s.protocol.rules).map(([k, v]) => [
+        k,
+        s.groups[k],
+        v.min_score,
+        v.min_acceptance,
+        v.max_ms,
+        v.min_cases,
+      ]),
+    ) +
+    "Independent grader · " +
+    esc(s.protocol.scorer) +
+    '</details></section><section><div class="over">02 · ' +
+    esc(d.state) +
+    "</div><h2>Benchmark</h2>" +
+    (draft
+      ? '<p>Select only owner-approved assignments. Comparators stay locked.</p><div class="grid">' +
+        Object.keys(d.original?.plans ?? s.plans)
+          .map(
+            (k) =>
+              '<label class="check"><input type="checkbox" class="choose" ' +
+              (Object.hasOwn(s.plans, k) ? "checked " : "") +
+              'value="' +
+              esc(k) +
+              '" ' +
+              ([s.incumbent, s.no_routing].includes(k) ? "disabled" : "") +
+              ">" +
+              esc(k) +
+              "</label>",
+          )
+          .join("") +
+        '</div><div class="grid">' +
+        entries({
+          requests: "Maximum requests",
+          usd: "Spend cap USD",
+          seconds: "Seconds",
+          per_request_usd: "USD per request including grades",
+        })
+          .map(
+            ([k, v]) =>
+              "<label>" +
+              v +
+              '<input type="number" min="0" id="' +
+              k +
+              '" value="' +
+              esc(s.limits?.[k] ?? "") +
+              '"></label>',
+          )
+          .join("") +
+        '</div><button id="save">Save configuration</button>'
+      : "") +
+    (d.state === "reconcile"
+      ? '<p class="warn">Uncertain receipt. No retry issued.</p><button id="resolve">Reconcile with owner</button>'
+      : "") +
+    (["draft", "stopped", "interrupted"].includes(d.state)
+      ? ' <button id="validate">Validate configuration</button><div id="review"></div>'
+      : "") +
+    (running ? '<button id="stop">Stop after current request</button>' : "") +
+    '<div id="live" role="status"></div></section>' +
+    (d.packet ? comparison(d.packet) : "") +
+    '<details id="inspect"><summary>Inspect results · latest 200 runs</summary><div id="events"></div></details>';
+  update(p);
+  bind("back", home);
+  bind("remove", async () => {
+    if (confirm("Remove this local project?")) {
+      await call("delete");
+      await home();
+    }
+  });
+  bind("copy", async () => {
+    let title = prompt("New project ID");
+    if (title) show(await call("fork", { title }));
+  });
+  bind("change", async () => {
+    if ((await call("list")).connected) {
+      let title = prompt(
+        "New assessment ID. The owner must provide fresh holdout cases.",
+      );
+      if (!title) return;
+      const next = await call("connect", { title, prior: p.id });
+      if (next.notice) throw Error(next.notice);
+      show(next);
+      return;
+    }
+    alert(
+      "New deployments require fresh evidence and unseen holdout cases. Reconnect to a revised assessment or import a new run. Your original remains saved.",
+    );
+    await home();
+  });
+  async function save() {
+    let limits = Object.fromEntries(
+      ["requests", "usd", "seconds", "per_request_usd"].map((k) => [
+        k,
+        $(k).valueAsNumber,
+      ]),
+    );
+    let plans = [...document.querySelectorAll(".choose:checked")].map(
+      (x) => x.value,
+    );
+    show(await call("configure", { plans, limits }));
   }
-  if(!chart.length)return;
-  node("h3","Re-optimised at each volume",area);
-  node("p","Each bar shows monthly USD. Saving compares the next smaller path cap. Gaps indicate infeasible choices.",area);
-  const max=Math.max(1,...chart.map(p=>p.monthly_usd||0));
-  const rows=table(area,["Volume","Cap","Paths","USD / accepted","Saving","Monthly USD"],
-    chart.map(p=>[p.volume,p.cap,p.paths,p.usd_per_accepted,p.saving_usd,p.monthly_usd??p.evidence.status]));
-  rows.forEach((tr,i)=>{
-    if(chart[i].feasible){
-      const m=node("meter","",tr.lastChild);m.max=max;m.value=chart[i].monthly_usd;m.setAttribute("aria-label","Monthly USD");
+  if (draft)
+    $("view").oninput = () => {
+      if ($("review")) $("review").innerHTML = "";
+    };
+  bind("save", save);
+  bind("validate", async () => {
+    if (draft) await save();
+    let a = await call("validate");
+    $("review").innerHTML =
+      tiles({
+        "Requests up to": a.max_requests,
+        "Max USD": money(a.max_usd),
+        "Time limit (s)": a.seconds,
+      }) + '<button id="start" class="primary">Start benchmark</button>';
+    bind("start", async () => {
+      if (confirm("Authorise the reviewed UAT limits?"))
+        show(await call("start", { approval: a }));
+    });
+  });
+  bind("stop", async () => {
+    await call("stop");
+  });
+  bind("resolve", async () => show(await call("reconcile")));
+  bind("export", async () => download((await call("export")).text, "nomination.json","application/json;charset=utf-8"));
+  bind("send", async () => {
+    if (!confirm("Send this nomination and the listed evidence locally?"))
+      return;
+    let r = await call("send");
+    $("receipt").textContent = r.state;
+    while (r.state === "waiting" && current?.id === p.id) {
+      await new Promise((ok) => setTimeout(ok, 1000));
+      if (current?.id !== p.id) return;
+      r = await call("receipt");
+      $("receipt").textContent = r.state;
     }
   });
 }
-async function evaluateCase(source, importing=false){
-  invalidate("Checking scenario…");
-  const token=generation;
-  const volumes=importing||userMode()||!by("volumes").value.trim()?[]:by("volumes").value.split(",").map(Number);
-  const data=await window.calculate({source,volumes});
-  if(token!==generation)return;
-  if(data.error){
-    by("error").textContent=data.error;
-    by("status").textContent=importing?"Import rejected. Current scenario retained.":"Correct the workflow and try again.";
-    return;
-  }
-  if(importing){
-    by("volumes").value="";scenario=JSON.parse(source);render();by("source").value=source;
-    by("status").textContent="Scenario loaded. Compare paths to inspect results.";
-    return;
-  }
-  result=data.report;present(data);
+function update(p) {
+  current = p;
+  let d = p.data,
+    s = d.scope,
+    rows = [...d.selection, ...d.holdout],
+    sum = rows.reduce(
+      (x, r) =>
+        x +
+        r.evaluation_usd +
+        r.attempts.reduce(
+          (v, a) =>
+            v +
+            (a.usd ??
+              (a.input_tokens * a.input_per_million) / 1e6 +
+                (a.output_tokens * a.output_per_million) / 1e6),
+          0,
+        ),
+      0,
+    );
+  let max =
+    Object.keys(s.cases.selection).length * Object.keys(s.plans).length +
+    Object.keys(s.cases.holdout).length *
+      (d.packet?.result.holdout.length ??
+        Math.min(4, Object.keys(s.plans).length));
+  $("live").innerHTML =
+    tiles({
+      "Recorded runs": rows.length + " / " + max,
+      "Observed spend": money(
+        Number.isFinite(sum) && rows.every((r) => r.evaluation_usd != null)
+          ? sum
+          : null,
+      ),
+      "Budget remaining": money(
+        s.limits &&
+          Number.isFinite(sum) &&
+          rows.every((r) => r.evaluation_usd != null)
+          ? s.limits.usd - sum
+          : null,
+      ),
+      Phase: d.packet ? d.state : d.frozen ? "Final validation" : "Selection",
+    }) +
+    '<progress value="' +
+    rows.length +
+    '" max="' +
+    max +
+    '"></progress>';
+  $("events").innerHTML = table(
+    [
+      "Case",
+      "Plan",
+      "Stage",
+      "Status",
+      "Input",
+      "Output",
+      "ms",
+      "Bill USD",
+      "Score",
+    ],
+    rows
+      .slice(-200)
+      .flatMap((r) =>
+        r.attempts.map((a) => [
+          r.case,
+          r.plan,
+          a.stage,
+          a.kind + " · " + a.status,
+          a.input_tokens,
+          a.output_tokens,
+          a.ms,
+          money(
+            a.usd ??
+              (a.input_tokens * a.input_per_million +
+                a.output_tokens * a.output_per_million) /
+                1e6,
+          ),
+          r.score,
+        ]),
+      ),
+  );
+  if (["running", "stopping"].includes(d.state))
+    timer = setTimeout(async () => {
+      try {
+        let v = await call("open");
+        if (current?.id !== p.id) return;
+        if (["running", "stopping"].includes(v.data.state)) update(v);
+        else show(v);
+      } catch (e) {
+        fail(e);
+      }
+    }, 500);
 }
-function start(samples){
-  function load(name) {by("volumes").value="2000,3333,3334,10000";scenario=JSON.parse(samples[name]);render();}
-  by("reset").onclick=()=>load("card_portfolio");
-  by("parallel").onclick=()=>load("parallel");
-  by("blank").onclick=()=>{
-    scenario={schema:"routing-optimizer-assessment/1",as_of:null,evidence_revision:null,split:null,
-      workflow:{schema:"routing-optimizer/1",volume:null,max_paths:null,models:{},stages:[],cohorts:{},costs:{}}};
-    render();
-  };
-  by("graph").onclick=()=>{
-    scenario.schema="routing-optimizer/2";
-    scenario.stages.forEach((s,i)=>{s.type="model";s.after=i?[scenario.stages[i-1].id]:[];});
-    render();
-  };
-  by("add").onclick=()=>{
-    const stages=scenario.stages;
-    let n=stages.length+1;
-    while(stages.some(s=>s.id==="stage"+n))n++;
-    const s={id:"stage"+n,models:Object.keys(scenario.models)};
-    if(scenario.schema==="routing-optimizer/2")Object.assign(s,{type:"model",after:stages.length?[stages.at(-1).id]:[]});
-    stages.push(s);render();by("steps").lastChild.querySelector("input").focus();
-  };
-  by("file").onchange=async e=>{
-    const file=e.target.files[0];if(!file)return;
-    e.target.value="";await evaluateCase(await file.text(),true);
-  };
-  by("source").oninput=()=>{dirty=true;invalidate("Apply JSON to validate these edits.");};
-  by("apply").onclick=()=>evaluateCase(by("source").value,true);
-  by("volumes").oninput=()=>invalidate();
-  by("solve").onclick=()=>{
-    if(dirty){by("error").textContent="Apply JSON edits first.";return;}
-    return evaluateCase(by("source").value);
-  };
-  for(const [id,file] of [["export","scenario"],["report","report"],["proposal","proposal"]]){
-    by(id).onclick=()=>{
-      const text=id==="export"?by("source").value:JSON.stringify(id==="report"?result:result.policy,null,2);
-      const a=document.createElement("a");a.download=file+".json";
-      a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.click();
-      setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-    };
-  }
-  by("blank").click();
-}
+home().catch(fail);

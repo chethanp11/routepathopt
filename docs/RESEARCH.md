@@ -56,11 +56,11 @@ arithmetic examples with synthetic responses. The cases do not estimate
 the performance of any real model.
 
 ```sh
-routing-optimizer benchmark --scenario base
-routing-optimizer benchmark --scenario counterexample
-routing-optimizer benchmark --scenario handoff
-routing-optimizer benchmark --volume 1000
-routing-optimizer benchmark --upkeep-usd 120
+python -m teaching.benchmark --scenario base
+python -m teaching.benchmark --scenario counterexample
+python -m teaching.benchmark --scenario handoff
+python -m teaching.benchmark --volume 1000
+python -m teaching.benchmark --upkeep-usd 120
 ```
 
 ### What gets compared

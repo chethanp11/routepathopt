@@ -1,5 +1,7 @@
 # Assess your own workflow
 
+[Current workspace and handoff](WORKSPACE.md) · Use `nominate` to compare measured execution alone. The scenario and profile APIs below remain separate.
+
 [Documentation](../README.md#documentation) · [Sample profile](assessment.json) · [Field reference](CONFIGURATION.md) · [Run and verify](#run-and-verify)
 
 ## What do I need to supply?

@@ -1,0 +1,64 @@
+# Routing Optimizer workspace
+
+[README](../README.md) · [API](REFERENCE.md) · [Routing Decider](https://github.com/chethanp11/routing-decider)
+
+## Measured workflow
+
+```mermaid
+flowchart TD
+ A[Owner records or UAT adapter] --> B[Validate unchanged workflow]
+ B --> C[Rank permitted assignments]
+ C --> D[Freeze candidate and comparators]
+ D --> E{Matched final quality passes?}
+ E -->|No| F[Inspect gaps and retest on fresh cases]
+ F --> B
+ E -->|Yes| G{Execution cost lower?}
+ G -->|No| H[Retain current or fixed assignment]
+ G -->|Yes| I[Review in Routing Decider]
+```
+
+Run `routing-optimizer studio` or add `--no-browser --workspace PATH`. The loopback URL is a private session. Do not share it. Close with Ctrl+C. The local SQLite file is unencrypted. Use a private folder, opaque IDs and redacted data. Remove projects from the toolbar. Preserve owner-side holdout reservation history even after local deletion.
+
+**Offline** · Enter a short project ID, select the owner's measured recording and choose **Import recorded runs**. A snapshot never dispatches. A scope alone supports inspection. An owner must supply a compliant adapter for live tests. No fixture is selected for you.
+
+**UAT** · Launch with `--source https://your-approved-adapter`. Set ROUTING_TOKEN through a local secret manager if required. **Test connection** reads capabilities. Review the map and uncheck unneeded alternatives. Reduce the owner limits as appropriate. **Validate configuration** previews a conservative bound. **Start benchmark** requests confirmation. **Stop** prevents further dispatch after the outstanding request. Reconnect to the same workspace and adapter to resume. An uncertain call requires its original receipt. Never repeat it manually without reconciliation.
+
+**Read the result** · Selection uses weighted USD per accepted answer, including failed work, retries and routing. Group weights apply to the measured workload. The denominator is the weighted accepted fraction. The cheaper selection must also pass independent, disjoint holdout grades against the incumbent, best fixed and no-routing comparator in every group. Scores are higher-is-better. Coverage must be complete. Checks, correction limits and nearest-rank P95 must pass. A tie favours simpler assignments. A limited search never proves a global optimum. No labour, release or maintenance prices enter selection. Spent evaluations appear separately.
+
+**Inspect and transfer** · Inspect the ledger, then save the nomination locally. **Open in Routing Decider** requires a compatible companion installed alongside this package. It sends a reviewed document to a local child process. Complete receipt in that browser or use a file on another machine. Diagnostic packets cannot justify a pilot. Changes require a new assessment and disjoint cases. This release reruns the permitted variants conservatively. No automatic reuse of previous grades.
+
+## Owner integration
+
+The [executable owner harness](../tests/owner_app.py) documents the Python shapes and a local SQL query with two text classifiers. Its test rates, cases and models are illustrative. The package does not ship them. The application owns orchestration, model calls, data access, side effects and all internal retries. Provide only an isolated UAT endpoint with enforced aggregate per-request cost (including evaluation) and time limits. HTTPS is required except on 127.0.0.1. No redirects.
+
+| Operation | Required behaviour |
+|---|---|
+| GET /capabilities | Return revision, visibility (stages or final), isolated, enforces_caps and scope for stages. The revision must match the scope. Opaque applications allow no override. |
+| POST /execute | Resolve the opaque case on the owner's side. Verify revision, protocol, bindings, split, scope and evidence. Honour cap_usd and seconds before any call. Deduplicate by id across restarts. Return one completed observation. |
+| GET /receipts/{id} | Return the saved observation for the original request, without executing anything. |
+
+The request also includes the run ID, application, plan and approval context. The package limits whole application requests. The harness must enforce internal call limits and reject stale credentials or unknown bindings. A snapshot is refreshed while running. The local events operation accepts a project ID and cursor for up to 100 confirmed events at a time. Only one Studio process should own a running workspace.
+
+## Evidence contract
+
+The [executable schema and validator](../src/routing_optimizer/nomination.py) define `routing-nomination/1`. Use a separate recording per unchanged workflow. An attributed owner source is a trust boundary. Content checks detect accidental mutation, not who signed the data. Review provenance separately.
+
+| Field | Contract |
+|---|---|
+| scope | application, revision, evidence revision, source, timezone-aware as_of and USD currency. Use opaque identifiers only. |
+| stages | Ordered stage map. A model has a shared binding key, current deployment@revision and optional eligible list. No list means locked. Only an existing request_group signal permits different choices per group. Other stages stay locked. |
+| groups, plans | Positive shares totalling one. Unique owner-approved plans map group to binding to deployment. Supply incumbent and no_routing IDs. Reuse the ID when equivalent. Unknown no_routing blocks promotion. |
+| cases, protocol | Disjoint selection and holdout maps from opaque IDs to group. Supply rubric, independent scorer revision, blind flag, mandatory checks and rules for each group. Declare min_cases, min_score, min_acceptance, max_ms and max_corrections fraction. |
+| limits | Live requests, usd, seconds and per_request_usd. Use explicit zero for confirmed free work. |
+| selection, holdout | Each observation includes case, plan, revision, observed_at, effective bindings, score, accepted, corrected, checks, end-to-end ms, evaluation_usd and actual attempts. Include every bill once. |
+| attempts | Unique id, stage, deployment (null for tools), kind (model, retry, fallback, cache, routing, tool or other), status, ms and optional start_ms. Provide usd or measured input_tokens and output_tokens with both USD rates per million. Unknown is never free. |
+| frozen | Before collecting holdout observations, compute `choice = rank(scope, selection)`, persist `digest(choice)` and use only the IDs in `choice["holdout"]`. Never tune on the test split. |
+| packet | schema, evidence, result and id. Recomputed by validate. Measured ledger, cohort denominators and scores, search coverage, status and exclusions travel together. No raw answers, prompts, credentials or hidden costs. |
+
+Run `routing-optimizer nominate --config recording.json --output nomination.json` on that owner recording, or call `nominate(recording)`. Exit 2 also covers a diagnostic result. Use a fresh output path. The receiver independently rechecks the schema. A previous all-in report cannot be converted to an execution saving. Re-export from the original measurements. For the earlier Toolkit download use the pinned CLI in the guide. The illustrated benchmark moved to `python -m teaching.benchmark` in a checkout.
+
+## Verification and limits
+
+Run `python -m unittest discover -s tests` and `python scripts/check_studio.py` after installing the browser test extra and Chromium. The local test application executes SQL and scores held-out totals and segment answers. At 80% summaries, measured assignments with **test tariffs** give $0.023 per accepted answer for the incumbent and $0.011 for selective drafting. Both pass four holdout cases. The cheaper fixed draft fails the breakdown. Twenty local requests include selection and validation. This is integration evidence only. It is not a customer benchmark or proof of savings. For production acceptance repeat on your own authorised test harness, verifying effective deployment IDs, billing, service limits and evaluation independence.
+
+Current scope requires stage receipts for every model binding. An opaque or partially observed branch cannot qualify. Use bounded batches under the 16 MB input limit. This is a local single-user tool, not a production gateway.

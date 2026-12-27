@@ -1,5 +1,7 @@
 # How Routing Optimizer selects paths
 
+[Current workspace and handoff](WORKSPACE.md) · Use `nominate` to compare measured execution alone. The scenario and profile APIs below remain separate.
+
 [Documentation](../README.md#documentation) · [Worked example](WALKTHROUGH.md) · [Architecture](ARCHITECTURE.md) · [Input reference](CONFIGURATION.md) · [Implementation](../src/routing_optimizer/optimise.py)
 
 ## Choose a search method
@@ -60,7 +62,7 @@ Exactness is conditional on the discrete choices and the input evidence. A new m
 
 ### Parallel work
 
-Run `routing-optimizer example parallel graph.json` and `routing-optimizer optimise --config graph.json`.
+Run `cp examples/parallel.json graph.json` and `routing-optimizer optimise --config graph.json`.
 In schema `routing-optimizer/2`, each node names its prerequisites in `after`.
 Use type `model` with a model pool, or `rule` or `tool` with fixed USD and ms.
 Optional `when` lists the executing cohorts. All required parents must run.

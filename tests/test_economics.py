@@ -2,7 +2,7 @@ import unittest
 
 from routing_optimizer import assess
 from test_metering import sample
-from routing_optimizer.benchmark import benchmark
+from teaching.benchmark import benchmark
 
 
 def setup():

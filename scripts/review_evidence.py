@@ -2,7 +2,7 @@
 import json
 
 from routing_optimizer.assessment import fingerprint
-from routing_optimizer.benchmark import benchmark
+from teaching.benchmark import benchmark
 from routing_optimizer.classification import classify
 from routing_optimizer.coverage import coverage
 from routing_optimizer.history import import_traces

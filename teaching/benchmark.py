@@ -5,11 +5,11 @@ from fractions import Fraction
 from itertools import product
 from pathlib import Path
 
-from .budget import Budget, measure
+from routing_optimizer.budget import Budget, measure
 from .cards import CEILINGS, RATES, STAGES, fixture, observe, pins
-from .portfolio import account, select
-from .simulation import positive
-from .partitions import split
+from routing_optimizer.portfolio import account, select
+from routing_optimizer.simulation import positive
+from routing_optimizer.partitions import split
 
 POOLS = (["Capable"], ["Small", "Medium", "Capable"], ["Small", "Capable"])
 PATHS = tuple(product(*POOLS))
@@ -179,3 +179,7 @@ def main(args):
         return 0 if report["status"] == "complete" else 2
     except (ValueError, OSError, ZeroDivisionError) as error:
         parser.error(str(error))
+
+if __name__=="__main__":
+ import sys
+ raise SystemExit(main(sys.argv[1:]))

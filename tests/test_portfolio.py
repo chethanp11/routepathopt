@@ -2,8 +2,8 @@ import unittest
 from fractions import Fraction
 from itertools import product
 
-from routing_optimizer.benchmark import benchmark
-from routing_optimizer.cards import fixture
+from teaching.benchmark import benchmark
+from teaching.cards import fixture
 from routing_optimizer.portfolio import capture
 
 

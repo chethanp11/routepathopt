@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased · Package rename
+## 0.2.0 · Measured nominations
+
+Local browser workspace, authorised owner-run jobs, recorded import, held-out quality checks and versioned transfer. The installed example and teaching benchmark commands are retired. Use the source checkout and [migration guide](docs/WORKSPACE.md).
+
+## Package rename
 
 Install `routing-optimizer` from this repository in a fresh environment. Use `routing-optimizer` in the terminal and `routing_optimizer` for Python imports. Update saved schema identifiers and regenerate paired evidence before comparing results. The [Toolkit](https://chethan-space.vercel.app/projects/model-routing-toolkit) provides matching example inputs.
 

@@ -1,5 +1,7 @@
 # One stage changes the decision
 
+[Current workspace and handoff](WORKSPACE.md) · Use `nominate` to compare measured execution alone. The scenario and profile APIs below remain separate.
+
 [Documentation](../README.md#documentation) · [Scenario](../examples/card_portfolio.json) · [Costs and search](ALGORITHM.md)
 
 ## Run the decision

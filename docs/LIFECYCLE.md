@@ -1,5 +1,7 @@
 # From a routing decision to a rollback rehearsal
 
+[Current workspace and handoff](WORKSPACE.md) · Use `nominate` to compare measured execution alone. The scenario and profile APIs below remain separate.
+
 [Documentation](../README.md#documentation) · [Run](#run-from-a-clean-checkout) · [Authority](#decision-and-authority) · [Recovery](#failure-sequence) · [Compatibility](#compatibility-and-troubleshooting)
 
 Use this exercise to decide whether a workflow change merits an independently reviewed trial. All data and roles are synthetic. The package never connects to a provider, authorises a real expense or changes production traffic.

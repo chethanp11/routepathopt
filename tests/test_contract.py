@@ -18,9 +18,8 @@ class Examples(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             for original in Path("examples").glob("*.json"):
                 dest = Path(root) / original.name
-                self.assertEqual(cli("example", original.stem, dest).returncode, 0)
                 self.assertEqual(cli("example", original.stem, dest).returncode, 2)
-                self.assertEqual(original.read_bytes(), dest.read_bytes())
+                self.assertFalse(dest.exists())
 
     def test_compatibility(self):
         def subset(actual, expected):

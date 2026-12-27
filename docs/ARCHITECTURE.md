@@ -1,5 +1,7 @@
 # Architecture and design choices
 
+[Current workspace and handoff](WORKSPACE.md) · Use `nominate` to compare measured execution alone. The scenario and profile APIs below remain separate.
+
 [Documentation](../README.md#documentation) · [Search details](ALGORITHM.md) · [Delivery history](BACKLOG.md)
 
 ## Component map
@@ -51,7 +53,7 @@ flowchart TD
 The [paired benchmark](EVALUATION.md#paired-offline-benchmark) connects
 [case partitions](../src/routing_optimizer/partitions.py), the
 [experiment budget](../src/routing_optimizer/budget.py) and
-[recorded card responses](../src/routing_optimizer/cards.py) to the optimiser.
+[recorded card responses](../teaching/cards.py) to the optimiser.
 [Portfolio accounting](../src/routing_optimizer/portfolio.py) computes the
 [held-out comparison](RESEARCH.md#how-much-does-a-second-path-buy)
 after selection. No external provider or runtime policy is involved.

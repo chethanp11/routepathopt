@@ -3,9 +3,9 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
-from .evidence import Outcome, Request, Run
-from .manifest import Manifest
-from .replay import freeze, replay
+from routing_optimizer.evidence import Outcome, Request, Run
+from routing_optimizer.manifest import Manifest
+from routing_optimizer.replay import freeze, replay
 
 STAGES = ("plan", "analyse", "draft")
 # Per attempt (microdollars, milliseconds). Grading is experiment-only.

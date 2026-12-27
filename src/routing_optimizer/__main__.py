@@ -1,4 +1,5 @@
 """Local commands. No application adapter or execution credentials required."""
+
 import argparse
 import sys
 import json
@@ -8,12 +9,18 @@ from . import load_config, optimise
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="routing-optimizer", description=__doc__,
-        epilog="Use assess --config PROFILE for your data or benchmark for the synthetic card example.")
+    parser = argparse.ArgumentParser(
+        prog="routing-optimizer",
+        description=__doc__,
+        epilog="Run studio for a local workspace, nominate --config RUN for measured plans or assess --config PROFILE for previous assessments.",
+    )
     if sys.argv[1:2] == ["assess"]:
         from . import assess
+
         parser.add_argument("command")
-        parser.add_argument("--config", type=Path, required=True, help="Your offline assessment JSON")
+        parser.add_argument(
+            "--config", type=Path, required=True, help="Your offline assessment JSON"
+        )
         parser.add_argument("--expected-run-id")
         parser.add_argument("--output", type=Path)
         args = parser.parse_args()
@@ -28,33 +35,63 @@ def main():
             return 0 if report["policy"] else 2
         except (ValueError, OSError) as exc:
             parser.error(str(exc))
-    if sys.argv[1:2] == ["benchmark"]:
-        from .benchmark import main as benchmark_main
-        return benchmark_main(sys.argv[2:])
-    if sys.argv[1:] == ["studio"]:
-        from .studio import launch
-        return launch()
-    if sys.argv[1:2] == ["example"]:
-        samples = Path(__file__).parent / "samples"
+    if sys.argv[1:2] == ["studio"]:
+        from .local import launch, Source
+        from .jobs import Workspace
+
         parser.add_argument("command")
-        parser.add_argument("name", choices=sorted(p.stem for p in samples.glob("*.json")))
-        parser.add_argument("destination", type=Path)
+        parser.add_argument("--source")
+        parser.add_argument("--no-browser", action="store_true")
+        parser.add_argument("--port", type=int, default=0)
+        parser.add_argument("--workspace", default="~/.routing-optimizer")
         args = parser.parse_args()
+        import sqlite3
+
         try:
-            print("Synthetic example only", file=sys.stderr)
-            content = (samples / (args.name + ".json")).read_bytes()
-            with args.destination.open("xb") as f:
-                f.write(content)
-        except OSError as error:
-            parser.error(str(error))
+            launch(
+                Workspace(args.workspace, Source(args.source) if args.source else None),
+                args.port,
+                args.no_browser,
+            )
+        except (ValueError, OSError, sqlite3.Error, OverflowError) as e:
+            parser.error(str(e))
         return 0
+    if sys.argv[1:2] == ["nominate"]:
+        from .local import parse, encode
+        from .nomination import nominate
+
+        parser.add_argument("command")
+        parser.add_argument("--config", type=Path, required=True)
+        parser.add_argument("--output", type=Path)
+        a = parser.parse_args()
+        try:
+            packet = nominate(parse(a.config.read_bytes()))
+            if a.output:
+                with a.output.open("x", encoding="utf8") as out:
+                    print(encode(packet), file=out)
+            else:
+                print(encode(packet))
+            return 0 if packet["result"]["status"] == "qualified" else 2
+        except (
+            ValueError,
+            TypeError,
+            KeyError,
+            OSError,
+            OverflowError,
+            AttributeError,
+        ) as e:
+            parser.error(str(e))
+    if sys.argv[1:2] in (["example"], ["benchmark"]):
+        parser.error(
+            "Teaching commands moved to the source checkout. See docs/WORKSPACE.md."
+        )
     parser.add_argument("command", choices=["simulate", "optimise"])
-    parser.add_argument("--mode",choices=["exact","beam"],default="exact")
-    parser.add_argument("--budget",type=int,default=1000)
-    parser.add_argument("--width",type=int,default=16)
-    parser.add_argument("--refine",action="store_true")
-    parser.add_argument("--max-variable",type=int)
-    parser.add_argument("--max-upkeep",type=float)
+    parser.add_argument("--mode", choices=["exact", "beam"], default="exact")
+    parser.add_argument("--budget", type=int, default=1000)
+    parser.add_argument("--width", type=int, default=16)
+    parser.add_argument("--refine", action="store_true")
+    parser.add_argument("--max-variable", type=int)
+    parser.add_argument("--max-upkeep", type=float)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--volume", type=int, help="Override monthly requests")
     parser.add_argument("--compare", type=int, help="Also solve at this volume")
@@ -65,20 +102,33 @@ def main():
         outputs = [p.resolve() for p in (args.config, args.output, args.policy) if p]
         if args.policy and (args.policy.exists() or args.policy.is_symlink()):
             raise ValueError("Proposal destination already exists")
-        if (len(set(outputs)) != len(outputs) or
-                any(a.samefile(b) for i, a in enumerate(outputs) for b in outputs[:i]
-                    if a.exists() and b.exists())):
+        if len(set(outputs)) != len(outputs) or any(
+            a.samefile(b)
+            for i, a in enumerate(outputs)
+            for b in outputs[:i]
+            if a.exists() and b.exists()
+        ):
             raise ValueError("Use distinct input and output paths")
         config = load_config(args.config)
-        params={k:vars(args)[k] for k in ("mode","budget","width","refine","max_variable","max_upkeep")}
-        result = optimise(config, volume=args.volume,**params)
+        params = {
+            k: vars(args)[k]
+            for k in ("mode", "budget", "width", "refine", "max_variable", "max_upkeep")
+        }
+        result = optimise(config, volume=args.volume, **params)
         if args.compare is not None:
-            result["comparison"] = optimise(config, volume=args.compare,**params)
+            result["comparison"] = optimise(config, volume=args.compare, **params)
         if args.command == "simulate":
             if args.policy:
                 raise ValueError("Policy export requires optimise")
-            for item in [result] + ([result["comparison"]] if "comparison" in result else []):
-                for key in ("policy", "recommendation", "stage_analysis", "by_path_count"):
+            for item in [result] + (
+                [result["comparison"]] if "comparison" in result else []
+            ):
+                for key in (
+                    "policy",
+                    "recommendation",
+                    "stage_analysis",
+                    "by_path_count",
+                ):
                     item.pop(key, None)
         payload = json.dumps(result, indent=2, allow_nan=False) + "\n"
         if args.output:
@@ -87,11 +137,18 @@ def main():
             print(payload, end="")
         if args.policy:
             if not result["policy"]:
-                parser.exit(2, "No eligible proposal. No policy written. Discard previous exports.\n")
+                parser.exit(
+                    2,
+                    "No eligible proposal. No policy written. Discard previous exports.\n",
+                )
             with args.policy.open("x", encoding="utf8") as f:
                 json.dump(result["policy"], f, indent=2)
                 f.write("\n")
-        return 2 if result["decision"] in ("infeasible","inconclusive","gather_evidence") else 0
+        return (
+            2
+            if result["decision"] in ("infeasible", "inconclusive", "gather_evidence")
+            else 0
+        )
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
 

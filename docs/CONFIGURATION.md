@@ -45,9 +45,7 @@ Sequence and graph proposals use `routing-optimizer-policy/1` and `routing-optim
 
 ## Installed examples and compatibility
 
-In an empty directory run `routing-optimizer example card_portfolio input.json`, then
-`routing-optimizer optimise --config input.json --compare 2000`. Other names include
-`handoff` and `no_coverage`. Existing files are protected. Invalid or infeasible
+From the checkout, run `routing-optimizer optimise --config examples/card_portfolio.json --compare 2000` for the teaching calculation. The package does not install examples. Invalid or infeasible
 input exits 2. Consumers should ignore new report fields, preserve the declared
 scenario version and reject unknown versions. Breaking changes require a new
 schema identifier and an explicit migration. The v1 regression reports under
@@ -83,25 +81,7 @@ the B/C differential and cannot infer individual path outcomes.
 
 ## Local workflow studio
 
-From a checkout, install `python -m pip install '.[studio]'` and run
-`playwright install chromium` once. Run `routing-optimizer studio` and close
-the window to quit. Python communicates over a local browser pipe. The
-context is offline. There is no listening socket or provider client.
-Only open trusted local scenarios. The studio supports exact-size workflows.
-
-Studio starts empty. For your own data import an [assessment](ASSESSMENT.md) or edit the profile JSON and apply it. Compare paths to see inputs, evidence, missing fields, projected amounts and any proposed policy. Clear removes the scenario and results. Use separate profiles for different volumes.
-
-For a legacy simulation, select a synthetic template, set model pools, use the cohort controls for eligibility
-and reserves, then compare. Use JSON to add models, edit overrides or set
-a path cap. Apply before switching back to form controls. The ordered list
-shows stage IDs and prerequisites. Graph order is determined by dependencies.
-The chart re-solves each volume, with the best feasible result for each cap.
-Lock penalties are USD per accepted answer. A gap means no eligible choice.
-Reports, proposals and scenarios have separate downloads. A changed input
-invalidates the previous comparison. Imported JSON keeps the original text
-until edited. Form edits use JavaScript number precision. Use the Python API
-for unusually large or high-precision values. Run `python scripts/check_studio.py`
-for keyboard, phone-width and CLI parity checks.
+Run `routing-optimizer studio` with the standard library and your system browser. Use [the workspace guide](WORKSPACE.md) for measured inputs and authorised UAT connections. The previous illustrated profile editor has been retired. Use `assess` for assessment profiles, and `optimise` for scenario files.
 
 ## Graph path accounting and migration
 

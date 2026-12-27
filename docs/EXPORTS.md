@@ -1,5 +1,7 @@
 # Import local monitoring exports
 
+[Current workspace and handoff](WORKSPACE.md) · Use `nominate` to compare measured execution alone. The scenario and profile APIs below remain separate.
+
 [Documentation](../README.md#documentation) · [Native trace format](EVALUATION.md#local-trace-projection-v1) · [Change review](RETEST.md)
 
 Use exported observations to see where traffic, cost or performance changed. A trace describes the route that ran. It cannot establish the outcome of an untried route.

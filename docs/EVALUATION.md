@@ -1,5 +1,7 @@
 # Reproducing the checks
 
+[Current workspace and handoff](WORKSPACE.md) · Use `nominate` to compare measured execution alone. The scenario and profile APIs below remain separate.
+
 [Documentation](../README.md#documentation) · [Tests](../tests/test_routing_optimizer.py) · [Example](WALKTHROUGH.md)
 
 ## Pick a check
@@ -161,9 +163,9 @@ This measures experiment effort separately from recurring workflow spend.
 After installation, run these commands in a fresh directory.
 
 ```sh
-routing-optimizer benchmark --scenario base --output base.json
-routing-optimizer benchmark --scenario handoff --output failures.json
-routing-optimizer benchmark --max-usd 1 --max-calls 10
+python -m teaching.benchmark --scenario base --output base.json
+python -m teaching.benchmark --scenario handoff --output failures.json
+python -m teaching.benchmark --max-usd 1 --max-calls 10
 ```
 
 The last command deliberately stops with exit 2. Check `status`, `reason`,
@@ -173,7 +175,7 @@ The budget covers synthetic attempts and one $0.0005 review per distinct
 case and path. Identical paths on the same case share a recording.
 The limits apply to simulated charges. This command cannot call a provider.
 
-The [card matrix](../src/routing_optimizer/fixtures/cards.json) freezes six path
+The [card matrix](../teaching/fixtures/cards.json) freezes six path
 columns for each of 18 invented cases. Each day contains two routine cases,
 two breakdowns and two investigations. Day one qualifies paths, day two
 selects assignments and day three tests them. Each stage must use an
@@ -181,7 +183,7 @@ eligible model. Every evaluated group requires complete answers, full
 coverage and a 1,000 ms deadline. The sample is deliberately small.
 
 The compact response codes expand into ordered synthetic attempts using
-[the card adapter](../src/routing_optimizer/cards.py). F supplies both groups.
+[the card adapter](../teaching/cards.py). F supplies both groups.
 M drops them. R retries once after a billed timeout. T ends on timeout.
 U has no grade. Grading sees only the answer code. The same rule requires
 the total of 100 and contributions of 60 and 40. The recorded grade and

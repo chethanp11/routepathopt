@@ -1,5 +1,7 @@
 # Command line and Python reference
 
+[Current workspace and handoff](WORKSPACE.md) · Use `nominate` to compare measured execution alone. The scenario and profile APIs below remain separate.
+
 [Documentation](../README.md#documentation) · [Quick start](../README.md#quick-start) · [Troubleshooting](#troubleshooting)
 
 ## Choose an entry point
@@ -9,8 +11,8 @@
 | Workflow, deployments, prices and measurements | `assess` | Evidence, missing inputs, proposed paths and optional matched comparison |
 | A simulation with known model costs and outcomes | `optimise` | Recommended assignment, alternatives, stage costs and break-even |
 | A scenario for baseline comparison only | `simulate` | Baselines and diagnostics without a proposed policy |
-| No input file yet | `studio` or `example` | An empty visual editor or a copy of a synthetic fixture |
-| A reproducible research question | `benchmark` | Paired results for the bundled card cases |
+| New assessment | `studio` | Local assessment workspace |
+| A reproducible research question | `python -m teaching.benchmark` | Source checkout only |
 
 Commands below run from the checkout after [installation](../README.md#quick-start). Use separate destinations for each run.
 
@@ -56,20 +58,22 @@ routing-optimizer optimise --config examples/parallel.json
 
 ### Use built-in cases
 
+The following cases now live in the source checkout only.
+
 ```sh
-routing-optimizer example card_portfolio case.json
+cp examples/card_portfolio.json case.json
 routing-optimizer optimise --config case.json
-routing-optimizer benchmark
-routing-optimizer benchmark --scenario counterexample
+python -m teaching.benchmark
+python -m teaching.benchmark --scenario counterexample
 ```
 
-The example destination must be new. Use `routing-optimizer example --help` for installed names. Benchmark scenarios are `base`, `handoff` and `counterexample`. Set `--max-usd`, `--max-calls`, `--volume` and `--upkeep-usd` to explore the recorded benchmark. These demonstration budgets cannot authorise external spending. Benchmark output requires a fresh path.
+Run these teaching commands only from the source checkout. Benchmark scenarios are `base`, `handoff` and `counterexample`. Set `--max-usd`, `--max-calls`, `--volume` and `--upkeep-usd` to explore the recorded benchmark. These demonstration budgets cannot authorise external spending. Benchmark output requires a fresh path.
 
 For visual editing, install [Studio](CONFIGURATION.md#local-workflow-studio) and run `routing-optimizer studio` without additional arguments.
 
 ## Python API
 
-The package exports three entry points. Use a file path or dictionary with `assess`. Use `load_config` to parse scenario JSON before passing it to `optimise`.
+See [measured nominations](WORKSPACE.md) for the current API. Use a file path or dictionary with `assess`. Use `load_config` to parse scenario JSON before passing it to `optimise`.
 
 ```python
 from routing_optimizer import assess, load_config, optimise

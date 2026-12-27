@@ -12,6 +12,23 @@ Which stage needs a stronger model? Routing Optimizer searches the model assignm
 
 [Quick start](#quick-start) · [All guides](#documentation) · [Diagrams](docs/VISUALS.md) · [Python and CLI](docs/REFERENCE.md) · [Interactive walkthrough](https://chethan-space.vercel.app/projects/model-routing-toolkit) · [Contribute](CONTRIBUTING.md)
 
+## Start with your existing application
+
+Install Python 3.10+ and Git. In a fresh environment run
+
+```sh
+python -m pip install git+https://github.com/chethanp11/routing-optimizer.git
+routing-optimizer studio
+```
+
+1. **Connect or import** an authorised test adapter or a recorded assessment. A generic application key alone cannot expose model choices.
+2. **Review and approve** the allowed assignments and hard test limits. Only the application executes requests.
+3. **Inspect** final quality by group and the execution cost per accepted answer. Save the evidence or open a qualified plan in [Routing Decider](https://github.com/chethanp11/routing-decider). No production changes are made.
+
+[Workspace and data contract](docs/WORKSPACE.md) · [Routing Decision Engine](https://chethan-space.vercel.app/frameworks/routing-decision-engine) · [Investment walkthrough](https://github.com/chethanp11/routing-decider/blob/main/docs/WORKSPACE.md)
+
+The browser accepts the new measured-run format. Older assessment JSON belongs to the `assess` command. The examples below illustrate the earlier scenario calculation with explicit upkeep. They are separate from the execution-only nomination.
+
 ## One stage changes the decision
 
 ![Both groups plan with Capable and draft with Small. Routine requests use Small for analysis and investigations use Capable.](docs/diagrams/paths.svg)
@@ -125,7 +142,7 @@ Use these independent exercises to challenge different assumptions. Each has its
 | Question | Run from the checkout | What to look for |
 |---|---|---|
 | Can the team meet its deadline? | `routing-optimizer optimise --config examples/no_coverage.json` | Exit 2 and no policy when a required cohort fails |
-| Do two paths capture most of the saving? | `routing-optimizer benchmark --scenario counterexample` | The two-path limit captures only 80% in this case |
+| Do two paths capture most of the saving? | `python -m teaching.benchmark --scenario counterexample` | The two-path limit captures only 80% in this case |
 | Can routing mistakes reverse the result? | `python scripts/review_evidence.py` | Six misclassified investigations change the decision |
 | Does output quality hold up? | `python scripts/check_selection.py` | A one-point score drop removes the $66 monthly saving from the recommendation |
 | Can we reverse a change? | `python scripts/check_lifecycle.py` | Independent approval, a capped trial and two rollback exercises |
@@ -187,7 +204,7 @@ Run `python scripts/check_selection.py`. The second result names `standard.score
 | Component | Role | Upstream terms |
 | --- | --- | --- |
 | [Python](https://www.python.org/) | Interpreter for the offline package, version 3.10 or newer | [PSF licence and notices](https://docs.python.org/3/license.html) |
-| [Playwright for Python](https://github.com/microsoft/playwright-python) | Optional browser interface and checks for [Studio](docs/CONFIGURATION.md#local-workflow-studio) via `.[studio]` | [Apache 2.0](https://github.com/microsoft/playwright-python/blob/main/LICENSE) |
+| [Playwright for Python](https://github.com/microsoft/playwright-python) | Browser automation tests for [Studio](docs/CONFIGURATION.md#local-workflow-studio) via `.[studio]` | [Apache 2.0](https://github.com/microsoft/playwright-python/blob/main/LICENSE) |
 | [FastAPI](https://fastapi.tiangolo.com/) | External reference for teams building their own web API. No server or FastAPI dependency is included. | [MIT](https://github.com/fastapi/fastapi/blob/master/LICENSE) |
 
 These upstream terms apply to their respective projects. Check the notices for any additional components you distribute.

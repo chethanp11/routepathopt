@@ -1,4 +1,5 @@
 """Local distribution rehearsal. Supply a separately built Routing Decider wheel."""
+
 import email
 import json
 from pathlib import Path, PurePosixPath
@@ -12,20 +13,50 @@ python = sys.executable
 companion = Path(sys.argv[1]).resolve(strict=True)
 with tempfile.TemporaryDirectory() as root:
     out = Path(root)
-    subprocess.run([python, "-c", "import sys, setuptools.build_meta as b; b.build_sdist(sys.argv[1])",
-                    root], check=True)
-    archive, = out.glob("*.tar.gz")
+    subprocess.run(
+        [
+            python,
+            "-c",
+            "import sys, setuptools.build_meta as b; b.build_sdist(sys.argv[1])",
+            root,
+        ],
+        check=True,
+    )
+    (archive,) = out.glob("*.tar.gz")
     licence = Path("LICENSE").read_bytes()
     with tarfile.open(archive) as source:
-        notice, = [p for p in source.getmembers() if p.name.endswith("/LICENSE")]
+        assert not any(
+            "/teaching/" in x.name or "/samples/" in x.name for x in source.getmembers()
+        )
+        (notice,) = [p for p in source.getmembers() if p.name.endswith("/LICENSE")]
         assert source.extractfile(notice).read() == licence
-    subprocess.run([python,"-m","pip","wheel","--no-index","--no-cache-dir","--no-deps",
-                    "--no-build-isolation","-w",root,str(archive)],check=True)
-    wheel, = out.glob("routing_optimizer-*.whl")
+    subprocess.run(
+        [
+            python,
+            "-m",
+            "pip",
+            "wheel",
+            "--no-index",
+            "--no-cache-dir",
+            "--no-deps",
+            "--no-build-isolation",
+            "-w",
+            root,
+            str(archive),
+        ],
+        check=True,
+    )
+    (wheel,) = out.glob("routing_optimizer-*.whl")
     with zipfile.ZipFile(wheel) as z:
-        assert all(x.startswith(("routing_optimizer/", "routing_optimizer-")) for x in z.namelist())
-        assert not any(x.endswith((".env",".pyc",".key")) for x in z.namelist())
-        meta, = [n for n in z.namelist() if n.endswith("/METADATA")]
+        assert all(
+            x.startswith(("routing_optimizer/", "routing_optimizer-"))
+            for x in z.namelist()
+        )
+        assert not any(x.endswith((".env", ".pyc", ".key")) for x in z.namelist())
+        assert not any(
+            x.endswith(("cards.py", "benchmark.py", ".json")) for x in z.namelist()
+        )
+        (meta,) = [n for n in z.namelist() if n.endswith("/METADATA")]
         m = email.message_from_bytes(z.read(meta))
         assert m["Name"] == "routing-optimizer" and m["Version"] in wheel.name
         assert m["Requires-Python"] == ">=3.10"
@@ -34,33 +65,55 @@ with tempfile.TemporaryDirectory() as root:
             "https://github.com/chethanp11/routing-optimizer#documentation",
             "https://github.com/chethanp11/routing-optimizer/issues",
             "https://github.com/chethanp11/routing-optimizer/blob/main/CHANGELOG.md",
-            "https://chethan-space.vercel.app/projects/model-routing-toolkit"}
+            "https://chethan-space.vercel.app/projects/model-routing-toolkit",
+        }
         assert m["License-Expression"] == "MIT"
         assert m.get_all("License-File") == ["LICENSE"]
-        assert z.read(str(PurePosixPath(meta).parent / "licenses" / "LICENSE")) == licence
+        assert (
+            z.read(str(PurePosixPath(meta).parent / "licenses" / "LICENSE")) == licence
+        )
         print(m["Version"], "Licence:", m["License-Expression"])
-    subprocess.run([python,"-m","venv",str(out/"venv")],check=True)
-    scripts=out/"venv"/("Scripts" if sys.platform=="win32" else "bin")
+    subprocess.run([python, "-m", "venv", str(out / "venv")], check=True)
+    scripts = out / "venv" / ("Scripts" if sys.platform == "win32" else "bin")
 
     def run(cmd, *args, code=0):
-        r = subprocess.run([str(scripts/cmd),*args],cwd=root,text=True,capture_output=True)
+        r = subprocess.run(
+            [str(scripts / cmd), *args], cwd=root, text=True, capture_output=True
+        )
         if r.returncode != code:
             raise RuntimeError(r.stderr)
         return r.stdout
 
-    run("python","-m","pip","install","--no-index",str(companion),str(wheel))
-    run("python","-m","pip","check")
-    assert "Recommendation: C" in run("routing-decider", "--scenario", "default")
-    run("routing-optimizer","example","card_portfolio","case.json")
-    run("routing-optimizer","example","card_portfolio","case.json",code=2)
-    sim=json.loads(run("routing-optimizer","simulate","--config","case.json"))
-    assert sim["baselines"]["fixed"]["monthly_usd"]==900
-    report=json.loads(run("routing-optimizer","optimise","--config","case.json","--compare","2000"))
-    assert report["recommendation"]["monthly_usd"]==740
-    assert report["comparison"]["recommendation"]["monthly_usd"]==180
-    run("routing-optimizer","example","no_coverage","fail.json")
-    run("routing-optimizer","optimise","--config","fail.json","--policy","bad.json",code=2)
-    assert not (out/"bad.json").exists()
+    run("python", "-m", "pip", "install", "--no-index", str(companion), str(wheel))
+    run("python", "-m", "pip", "check")
+    assert "profile" in run("routing-decider", "--help")
+    (out / "case.json").write_bytes(Path("examples/card_portfolio.json").read_bytes())
+    run("routing-optimizer", "example", "card_portfolio", "case.json", code=2)
+    sim = json.loads(run("routing-optimizer", "simulate", "--config", "case.json"))
+    assert sim["baselines"]["fixed"]["monthly_usd"] == 900
+    report = json.loads(
+        run(
+            "routing-optimizer",
+            "optimise",
+            "--config",
+            "case.json",
+            "--compare",
+            "2000",
+        )
+    )
+    assert report["recommendation"]["monthly_usd"] == 740
+    assert report["comparison"]["recommendation"]["monthly_usd"] == 180
+    (out / "fail.json").write_bytes(Path("examples/no_coverage.json").read_bytes())
+    run(
+        "routing-optimizer",
+        "optimise",
+        "--config",
+        "fail.json",
+        "--policy",
+        "bad.json",
+        code=2,
+    )
+    assert not (out / "bad.json").exists()
     print(run("python", str(Path("scripts/check_bridge.py").resolve())))
     print(run("python", str(Path("scripts/check_lifecycle.py").resolve())))
-    print("Clean install verified",wheel.name)
+    print("Clean install verified", wheel.name)
