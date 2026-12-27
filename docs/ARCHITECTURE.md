@@ -31,7 +31,7 @@ flowchart TD
 2. **Use whole-path evidence.** A weak handoff can reverse the result even if both models pass standalone checks. Store an expected complete outcome per path rather than multiply individual accuracy estimates.
 3. **Keep the dispatcher outside the optimiser.** An observable group is an input. A model failure during execution needs runtime handling in a later release. The MVP models a known outage only.
 4. **Preserve the assessment boundary.** Keep RouteCostCheck and RoutePathOpt independent. Record assumptions manually until an exchange contract is agreed. The public walkthrough contains synthetic outputs only.
-5. **Install from GitHub.** The source and example data are public. Package registry uploads are disabled in packaging metadata. Use a local checkout for your own scenarios and keep proprietary inputs out of commits and issue reports.
+5. **Install from GitHub.** Access follows repository visibility. The release workflow only builds and checks archives. Registry publication needs a separate owner decision. Use a local checkout for your own scenarios and keep proprietary inputs out of commits and issue reports.
 
 ## Future operational boundary
 
@@ -49,3 +49,20 @@ flowchart TD
 ```
 
 This second diagram is a future design. Logged outcomes alone cannot establish how an untried path would have performed. Replay must suppress side effects.
+
+## Release rehearsal
+
+Use a clean checkout, Python 3.10 or 3.12, setuptools 68+, wheel and pip.
+Run `python scripts/rehearse.py /path/to/routecostcheck.whl`.
+The script builds a wheel from the source archive, checks metadata and contents,
+and runs both commands from a temporary environment. See CI for the pinned
+companion version. No credentials or uploads are needed.
+
+Before any registry release, confirm ownership and availability of the normalised
+name at [PyPI](https://pypi.org/project/routepathopt/), approve a licence and
+distribution rights, review README links and metadata against the intended tag,
+and choose a new unused version. A missing project page does not reserve a name.
+Name reservation and licence approval remain open release decisions. If checks
+fail, discard the build and fix it before tagging. For a bad published build,
+pin the previous known-good version, review yanking and issue a corrected
+version. Never reuse a published version.

@@ -19,3 +19,6 @@ routepathopt = "routepathopt.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+routepathopt = ["samples/*.json", "web/*"]

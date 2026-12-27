@@ -1,5 +1,6 @@
 """Local commands. No application adapter or execution credentials required."""
 import argparse
+import sys
 import json
 from pathlib import Path
 
@@ -8,6 +9,19 @@ from . import load_config, optimise
 
 def main():
     parser = argparse.ArgumentParser(prog="routepathopt", description=__doc__)
+    if sys.argv[1:2] == ["example"]:
+        samples = Path(__file__).parent / "samples"
+        parser.add_argument("command")
+        parser.add_argument("name", choices=sorted(p.stem for p in samples.glob("*.json")))
+        parser.add_argument("destination", type=Path)
+        args = parser.parse_args()
+        try:
+            content = (samples / (args.name + ".json")).read_bytes()
+            with args.destination.open("xb") as f:
+                f.write(content)
+        except OSError as error:
+            parser.error(str(error))
+        return 0
     parser.add_argument("command", choices=["simulate", "optimise"])
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--volume", type=int, help="Override monthly requests")
@@ -17,7 +31,11 @@ def main():
     args = parser.parse_args()
     try:
         outputs = [p.resolve() for p in (args.config, args.output, args.policy) if p]
-        if len(set(outputs)) != len(outputs):
+        if args.policy and (args.policy.exists() or args.policy.is_symlink()):
+            raise ValueError("Proposal destination already exists")
+        if (len(set(outputs)) != len(outputs) or
+                any(a.samefile(b) for i, a in enumerate(outputs) for b in outputs[:i]
+                    if a.exists() and b.exists())):
             raise ValueError("Use distinct input and output paths")
         config = load_config(args.config)
         result = optimise(config, volume=args.volume)

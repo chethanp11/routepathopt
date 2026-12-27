@@ -1,0 +1,38 @@
+{
+  "schema": "routepathopt-report/1",
+  "evidence": "synthetic",
+  "monthly_requests": 10000,
+  "stages": [
+    "plan",
+    "analyse",
+    "draft"
+  ],
+  "search": {
+    "paths": 8,
+    "raw_mappings": 64,
+    "cohorts": {
+      "complex": {
+        "eligible": 2,
+        "passing": 0,
+        "failed_checks": {
+          "latency": 2
+        },
+        "reserves_used": {}
+      },
+      "routine": {
+        "eligible": 4,
+        "passing": 1,
+        "failed_checks": {
+          "latency": 3
+        },
+        "reserves_used": {}
+      }
+    },
+    "mappings_to_score": 0,
+    "feasible_policies": 0
+  },
+  "max_paths": 2,
+  "policy": null,
+  "decision": "infeasible",
+  "reason": "No passing path for complex"
+}

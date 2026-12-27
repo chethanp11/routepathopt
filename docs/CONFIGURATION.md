@@ -30,3 +30,37 @@ Both commands produce schema `routepathopt-report/1` with synthetic provenance, 
 **simulate** shows the baseline comparison. **optimise** adds a winner, stage analysis, a proposal and the cheapest policy per achievable path count. A baseline is null if unavailable. A null lock penalty means no solution with that stage fixed. A null crossover means one side is absent. A second volume is solved independently under comparison. The primary case determines exit status. Check comparison.decision separately.
 
 The proposal uses `routepathopt-policy/1` with ordered stages and cohort-to-path arrays. Unseen groups require review. Treat this as a design for a pilot. It carries neither runtime authority nor evidence of provider performance.
+
+## Installed examples and compatibility
+
+In an empty directory run `routepathopt example card_portfolio input.json`, then
+`routepathopt optimise --config input.json --compare 2000`. Other names include
+`handoff` and `no_coverage`. Existing files are protected. Invalid or infeasible
+input exits 2. Consumers should ignore new report fields, preserve the declared
+scenario version and reject unknown versions. Breaking changes require a new
+schema identifier and an explicit migration. The v1 regression reports under
+`tests/fixtures` freeze the original fields and the complete proposal contract.
+An existing proposal or an input/output alias aborts preflight before the report is written. Use fresh paths for every run. Multi-file writes are not transactional on storage failure.
+
+## RouteCostCheck bridge
+
+See [the worked input](../tests/test_bridge.py). Pass the output of
+`routecostcheck.compare_strategies()` to `routepathopt.bridge.from_cost_check`.
+Both imports remain independent. This maps flat, one-pair B/C comparisons only.
+
+| Source | RoutePathOpt |
+|---|---|
+| Monthly volume and routine percent | volume and integer cohort weights |
+| Input/output prices per million | sum tokens × prices × price factor / 1M per call |
+| Upkeep and incremental release effort | extra_path once. Optional setup amortisation adds hours × rate / months |
+| Common review, retries, reserve | include once in supplied rework. The bridge allocates the incremental repeat and extra review premium to routine Small drafts |
+| Agreement | cannot establish acceptance or coverage. Supply whole-path outcomes, durations and limits separately |
+
+In the matched sample, common rework is $0.02 + $0.0004 + $0.00002.
+B costs $8,042 before $500 common overhead. C saves $1,200 on drafting
+and adds $90 repeats, $100 routing and $610 upkeep, leaving $7,642.
+Add back $500 to both for $8,542 and $8,142. Amortising $4,800 over
+24 months reduces the monthly advantage to $200. Both denominators here
+are 99,000 accepted answers. With unequal acceptance, re-evaluate common
+overhead per accepted answer. The bridge is an explicit approximation of
+the B/C differential and cannot infer individual path outcomes.
