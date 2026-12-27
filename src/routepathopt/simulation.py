@@ -77,6 +77,8 @@ class Run:
     acceptance: Fraction
     coverage: Fraction
     critical_error: Fraction
+    edges: tuple = ()
+    trace: dict | None = None
 
 
 def _outcome(data):
@@ -87,7 +89,7 @@ def _outcome(data):
     return a, c, e, cost, delay
 
 
-def _evaluate(group, stages, models):
+def _evaluate(group, stages, models, plan=None, width=None):
     fields(group, ["weight", "allowed", "limits", "default"], ["overrides", "outages", "reserves"])
     positive(group["weight"])
     limits = group["limits"]
@@ -105,6 +107,14 @@ def _evaluate(group, stages, models):
     fields(reserves, [], stages)
     pools, used = [], {}
     for k in stages:
+        if plan is not None and k not in plan:
+            pools.append(["-"])
+            continue
+        if stages[k][0].startswith("@"):
+            if k in allowed or k in reserves:
+                raise ValueError(f"Cannot route a deterministic operation at {k}")
+            pools.append(stages[k])
+            continue
         primary = choices(allowed.get(k, stages[k]), stages[k])
         pool = [m for m in primary if m not in outages]
         if k in reserves:
@@ -115,7 +125,7 @@ def _evaluate(group, stages, models):
                 pool = [reserve]
                 used[k] = reserve
         pools.append(pool)
-    if prod(map(len, pools)) > MAX_PATHS:
+    if not width and prod(map(len, pools)) > MAX_PATHS:
         raise ValueError("Too many paths")
     base = _outcome(group["default"])
     overrides = {}
@@ -132,24 +142,47 @@ def _evaluate(group, stages, models):
         overrides[tuple(path)] = _outcome(row["outcome"])
 
     valid, rejects = [], {}
-    for path in product(*pools):
+    blocked = [k for k,pool in zip(stages,pools) if not pool]
+    failures_detail = []
+    if width:
+        candidates = [()]
+        for pool in pools:
+            candidates = sorted((prefix+(m,) for prefix in candidates for m in pool),
+                                key=lambda p: (sum(models[m][0] for m in p),p))[:width]
+    else:
+        candidates = product(*pools)
+    for path in candidates:
         a, c, e, rework, extra = overrides.get(path, base)
-        latency = sum(models[m][1] for m in path) + extra
+        if plan is None:
+            cost = sum(models[m][0] for m in path)
+            latency = sum(models[m][1] for m in path)
+            edges, trace = tuple(zip(stages, list(stages)[1:])), None
+        else:
+            from .graph import timing
+            cost, latency, edges, trace = timing(stages, plan, path, models)
+        latency += extra
         failures = {"acceptance": a < minimum or not a, "coverage": c < coverage,
                     "critical_error": e > critical, "latency": latency > deadline}
+        if trace and "failed_node" in trace:
+            failures["replan_exhausted"] = True
         if any(failures.values()):
+            if len(failures_detail)<20:
+                failures_detail.append(dict(path=list(path), checks=[k for k,v in failures.items() if v],
+                                            usd=float(cost+rework), latency_ms=float(latency), trace=trace))
             for reason, failed in failures.items():
                 if failed:
                     rejects[reason] = rejects.get(reason, 0) + 1
         else:
-            valid.append(Run(path, sum(models[m][0] for m in path), rework, latency, a, c, e))
+            valid.append(Run(path, cost, rework, latency, a, c, e, edges, trace))
     return valid, {"eligible": prod(map(len, pools)), "passing": len(valid),
+                   "blocked_stages":blocked, "rejections":failures_detail,
+                   "evaluated":min(prod(map(len,pools)),width) if width else prod(map(len,pools)),
                    "failed_checks": rejects, "reserves_used": used}
 
 
-def simulate(config):
+def simulate(config, *, width=None):
     fields(config, ["schema", "volume", "models", "stages", "cohorts", "costs"], ["max_paths"])
-    if config["schema"] != "routepathopt/1":
+    if config["schema"] not in ("routepathopt/1", "routepathopt/2"):
         raise ValueError("Unknown scenario schema")
     positive(config["volume"])
     positive(config.get("max_paths", 1))
@@ -165,21 +198,26 @@ def simulate(config):
     stages = {}
     if not isinstance(config["stages"], list) or not 1 <= len(config["stages"]) <= 32:
         raise ValueError("Provide 1–32 ordered stages")
-    for stage in config["stages"]:
-        fields(stage, ["id", "models"])
-        key = name(stage["id"])
-        if key in stages:
-            raise ValueError(f"Duplicate stage {key}")
-        stages[key] = choices(stage["models"], models)
+    plans = {}
+    if config["schema"] == "routepathopt/2":
+        from .graph import compile_graph
+        stages, plans = compile_graph(config, models)
+    else:
+        for stage in config["stages"]:
+            fields(stage, ["id", "models"])
+            key = name(stage["id"])
+            if key in stages:
+                raise ValueError(f"Duplicate stage {key}")
+            stages[key] = choices(stage["models"], models)
     count = prod(map(len, stages.values()))
-    if count > MAX_PATHS:
+    if not width and count > MAX_PATHS:
         raise ValueError(f"{count} paths exceed exact search limit {MAX_PATHS}")
     cohorts = config["cohorts"]
     runs, audit = {}, {}
     for key in sorted(cohorts):
-        runs[name(key)], audit[key] = _evaluate(cohorts[key], stages, models)
+        runs[name(key)], audit[key] = _evaluate(cohorts[key], stages, models, plans.get(key), width)
     count_policies = prod(map(len, runs.values()))
-    if count_policies > MAX_POLICIES:
+    if not width and count_policies > MAX_POLICIES:
         raise ValueError(f"{count_policies} policies exceed exact search limit {MAX_POLICIES}")
     weights = [cohorts[k]["weight"] for k in runs]
     shares = [Fraction(w, sum(weights)) for w in weights]

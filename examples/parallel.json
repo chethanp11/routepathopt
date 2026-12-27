@@ -1,0 +1,96 @@
+{
+  "schema": "routepathopt/2",
+  "volume": 10000,
+  "models": {
+    "Small": {
+      "usd": 0.01,
+      "ms": 100
+    },
+    "Writer": {
+      "ms": 50,
+      "usd": 0.01
+    }
+  },
+  "stages": [
+    {
+      "id": "plan",
+      "type": "model",
+      "models": [
+        "Small"
+      ],
+      "after": []
+    },
+    {
+      "id": "breakdown",
+      "type": "tool",
+      "usd": 0.02,
+      "ms": 350,
+      "after": [
+        "plan"
+      ]
+    },
+    {
+      "id": "rule",
+      "type": "rule",
+      "usd": 0.01,
+      "ms": 200,
+      "after": [
+        "plan"
+      ]
+    },
+    {
+      "id": "draft",
+      "type": "model",
+      "models": [
+        "Writer"
+      ],
+      "after": [
+        "rule",
+        "breakdown"
+      ]
+    }
+  ],
+  "cohorts": {
+    "routine": {
+      "weight": 80,
+      "allowed": {},
+      "limits": {
+        "min_acceptance": 0.98,
+        "min_coverage": 0.99,
+        "max_critical_error": 0,
+        "max_ms": 1000
+      },
+      "default": {
+        "acceptance": 1,
+        "coverage": 1,
+        "critical_error": 0,
+        "rework": 0,
+        "extra_ms": 0
+      }
+    },
+    "complex": {
+      "weight": 20,
+      "allowed": {},
+      "limits": {
+        "min_acceptance": 0.98,
+        "min_coverage": 0.99,
+        "max_critical_error": 0,
+        "max_ms": 1000
+      },
+      "default": {
+        "acceptance": 1,
+        "coverage": 1,
+        "critical_error": 0,
+        "rework": 0,
+        "extra_ms": 0
+      }
+    }
+  },
+  "costs": {
+    "extra_path": 80,
+    "extra_assignment": 0,
+    "extra_handoff": 0,
+    "variable_stage": 0,
+    "router_per_request": 0
+  }
+}

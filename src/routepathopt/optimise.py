@@ -4,6 +4,7 @@ from fractions import Fraction
 from itertools import product
 
 from .simulation import simulate, positive
+from .search import beam, swaps, pareto, options
 
 
 def display(x):
@@ -36,13 +37,16 @@ class Policy:
 
 def score(runs, stages, shares, rates, volume):
     paths = {r.path for r in runs}
-    columns = [set(values) for values in zip(*paths)]
+    columns = [set(values)-{"-"} for values in zip(*paths)]
     variable = tuple(s for s, col in zip(stages, columns) if len(col) > 1)
     assignments = sum(map(len, columns))
-    edges = {(i, a, b) for p in paths for i, (a, b) in enumerate(zip(p, p[1:]))}
+    edges = set()
+    for run in runs:
+        selected = dict(zip(stages,run.path))
+        edges.update((a,b,selected[a],selected[b]) for a,b in run.edges)
     counts = dict(paths=len(paths), assignments=assignments, handoffs=len(edges))
-    fixed = {"extra_path": len(paths)-1, "extra_assignment": assignments-len(stages),
-             "extra_handoff": len(edges)-len(stages)+1, "variable_stage": len(variable)}
+    fixed = {"extra_path": len(paths)-1, "extra_assignment": assignments-sum(bool(c) for c in columns),
+             "extra_handoff": len(edges)-len({e[:2] for e in edges}), "variable_stage": len(variable)}
     costs = {k: qty * rates[k] for k, qty in fixed.items()}
     fixed_cost = sum(costs.values())
     costs["routing"] = volume * rates["router_per_request"] if variable else 0
@@ -60,6 +64,7 @@ def describe(p, groups):
             "variable_stages": list(p.variable),
             "costs_usd": {k: display(v) for k, v in p.costs.items()},
             "mapping": {k: list(r.path) for k, r in zip(groups, p.runs)},
+            "execution": {k:r.trace for k,r in zip(groups,p.runs) if r.trace},
             "outcomes": {k: {m: display(getattr(r, m)) for m in (
                 "acceptance", "coverage", "critical_error", "latency")}
                 for k, r in zip(groups, p.runs)}}
@@ -77,33 +82,85 @@ def crossover(fixed, routed):
             "first_cheaper_integer": int(threshold) + 1}
 
 
-def optimise(config, *, volume=None):
-    stages, rates, shares, groups, audit = simulate(config)
+def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
+             refine=False, max_variable=None, max_upkeep=None):
+    spend = options(mode,width,budget,refine,max_variable,max_upkeep)
+    bounded = mode == "beam"
+    stages, rates, shares, groups, audit = simulate(config, width=width if bounded else None)
     volume = config["volume"] if volume is None else positive(volume)
     limit = config.get("max_paths", len(groups))
     best = {}
     audit["feasible_policies"] = 0
-    for runs in product(*groups.values()):
+    audit.update(evaluated_policies=0, mode=mode, excluded={}, relaxations=[])
+    if bounded:
+        audit.update(budget=budget,width=width,approximate=True)
+    seen=set()
+
+    def consider(runs):
+        if bounded:
+            key=tuple(r.path for r in runs)
+            if key in seen:
+                return
+            seen.add(key)
+        audit["evaluated_policies"] += 1
         p = score(runs, stages, shares, rates, volume)
         size = p.counts["paths"]
-        if size > limit:
-            continue
+        violations=[]
+        if size>limit:
+            violations.append("max_paths")
+        if max_variable is not None and len(p.variable)>max_variable:
+            violations.append("max_variable")
+        if spend is not None and p.fixed_cost>spend:
+            violations.append("max_upkeep")
+        for v in violations:
+            audit["excluded"][v]=audit["excluded"].get(v,0)+1
+        if len(violations)==1 and violations[0] not in audit["relaxations"]:
+            audit["relaxations"].append(violations[0])
+        if violations:
+            return
         audit["feasible_policies"] += 1
-        keys = ["winner", ("size", size), "routed" if p.variable else "fixed"]
-        if size == 1 and len(set(runs[0].path)) == 1:
+        keys = ["winner", ("point",size,len(p.variable)), ("size", size), "routed" if p.variable else "fixed"]
+        if not p.variable and len({m for r in runs for m in r.path if m[0] not in "@-"}) == 1:
             keys.append("single")
         keys.extend(("lock", s) for s in stages if s not in p.variable)
         rank = p.rank
         for key in keys:
             if key not in best or rank < best[key].rank:
                 best[key] = p
+    initial=beam(groups,width) if bounded else product(*groups.values())
+    for runs in initial:
+        if bounded and len(seen)>=budget:
+            break
+        consider(runs)
+    if bounded:
+        before=best.get("winner")
+        audit["initial_evaluations"]=len(seen)
+        if refine and before:
+            while len(seen)<budget:
+                current=best["winner"]
+                for runs in swaps(groups,current,limit):
+                    if len(seen)>=budget:
+                        break
+                    consider(runs)
+                if best["winner"] is current:
+                    break
+        audit.update(truncated=any(g["eligible"]>g["evaluated"] for g in audit["cohorts"].values())
+                     or audit["mappings_to_score"]>len(seen),
+                     budget_exhausted=len(seen)>=budget,
+                     initial_monthly_usd=display(before.total) if before else None,
+                     swap_evaluations=len(seen)-audit["initial_evaluations"])
     result = {"schema": "routepathopt-report/1", "evidence": "synthetic",
               "monthly_requests": volume, "stages": list(stages), "search": audit,
               "max_paths": limit, "policy": None}
+    if config["schema"] == "routepathopt/2":
+        result["schema"] = "routepathopt-report/2"
+    result["frontier"], result["caps"] = pareto(best,limit,groups,describe)
     if not best:
+        if bounded and audit["truncated"]:
+            return dict(result,decision="inconclusive",reason="Search truncated without a feasible candidate")
         failed = [k for k, v in groups.items() if not v]
         return dict(result, decision="infeasible", reason=(
-            "No passing path for " + ", ".join(failed) if failed else "Path cap prevents coverage"))
+            "No passing path for " + ", ".join(failed) if failed else "Constraints prevent coverage: "+", ".join(audit["excluded"])))
     winner = best["winner"]
     decision = "selective" if winner.variable else "fixed"
     analysis = {}
@@ -115,13 +172,21 @@ def optimise(config, *, volume=None):
             "best_locked_usd_per_accepted": display(locked.rank[0]) if locked else None,
             "penalty_if_locked": display(locked.rank[0] - winner.rank[0]) if locked else None}
     chosen = describe(winner, groups)
+    chosen["binding"]=[key for key,v,cap in [
+        ("max_paths",winner.counts["paths"],config.get("max_paths")),
+        ("max_variable",len(winner.variable),max_variable),
+        ("max_upkeep",winner.fixed_cost,spend)] if cap is not None and v==cap]
+    audit["limits"]=dict(max_variable=max_variable,max_upkeep=display(spend) if spend is not None else None)
+    if bounded:
+        audit["final_monthly_usd"]=chosen["monthly_usd"]
     return dict(result, decision=decision, recommendation=chosen,
-                reason="Lowest cost per accepted answer. Equal costs favour simpler policies.",
+                reason=("Best sampled candidate. Optimality is unknown." if bounded else
+                        "Lowest cost per accepted answer. Equal costs favour simpler policies."),
                 baselines={k: describe(best.get(k), groups) for k in ("single", "fixed", "routed")},
                 by_path_count={str(i): describe(best[("size", i)], groups)
                                for i in range(1, len(groups)+1) if ("size", i) in best},
                 stage_analysis=analysis,
                 break_even=crossover(best.get("fixed"), best.get("routed")),
-                policy={"schema": "routepathopt-policy/1", "status": "proposed",
+                policy={"schema": "routepathopt-policy/"+config["schema"][-1], "status": "proposed",
                         "stages": list(stages), "routes": chosen["mapping"],
                         "unknown_cohort": "review"})

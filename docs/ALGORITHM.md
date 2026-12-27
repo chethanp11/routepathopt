@@ -41,3 +41,48 @@ The cost of a shared check appears once even if many paths use it. Only reuse a 
 With S stages, C cohorts, at most P paths per cohort and M surviving candidate mappings before the cap, evaluation needs O(CPS + MCS) arithmetic operations excluding ranking ties and exact-number arithmetic. Storage is O(CPS) plus the retained winners. The module refuses more than 4,096 stage combinations or 100,000 passing cohort mappings before the cap. Reduce candidates or cohort granularity explicitly. Decimal JSON numbers become rational values for ranking. Reports round for display to 12 decimal places.
 
 Exactness is conditional on the discrete choices and the input evidence. A new model, inaccurate request labels, changed correction rates or a missing interaction can reverse the result.
+
+## Workflows and bounded search
+
+Run `routepathopt example parallel graph.json` and `routepathopt optimise --config graph.json`.
+In schema `routepathopt/2`, each node names its prerequisites in `after`.
+Use type `model` with a model pool, or `rule` or `tool` with fixed USD and ms.
+Optional `when` lists the executing cohorts. All required parents must run.
+A join waits for the slowest parent. There is no resource contention in this
+model. In the example both checks cost money, with 500 ms of latency.
+
+```mermaid
+flowchart LR
+  P[Plan 100 ms] --> B[Breakdown 350 ms]
+  P --> R[Rule 200 ms]
+  B --> D[Draft 50 ms]
+  R --> D
+```
+
+Read the canonical order in the report. In paths, @ identifies a fixed operation
+and a dash denotes a skipped stage. Different execution shapes count towards
+the path cap. Only changing an active model makes a stage variable. A replan
+on a node such as `{"limit":1,"failures":{"complex":1}}` repeats that operation
+until the first success or exhaustion. Arbitrary loops are rejected. Review
+limited rejection examples and the blocking stages per cohort. A rejected
+trace stops at the failed operation, excluding later scheduled work.
+Graph proposals are simulation results only.
+
+For large inputs try `--mode beam --width 16 --budget 500 --refine`.
+The width bounds candidates per prefix, first by call cost then by summed
+per-group cost per acceptance. The budget counts distinct complete policies
+scored including swaps. It excludes local path construction. Refinement
+replaces one path and considers feasible reassignments. Inspect evaluated
+counts, truncation and initial and final costs. The result may miss valid
+paths, fixed alternatives and better policies. Inconclusive exits 2.
+Only exact search proves infeasibility or optimality. Reproduce comparisons
+with `routepathopt.search.compare_suite([case], width=2)`. See the seeded
+oracle and counterexample at 2,000 requests in tests/test_search.py.
+
+Combine `--max-variable` and `--max-upkeep` (monthly incremental USD)
+with the scenario path cap. Relaxations identify individually sufficient
+constraint removals among evaluated candidates. Frontier points minimise
+cost per accepted answer, distinct paths and switches. The caps table shows
+monthly deltas after upkeep and changed cohort/stage indices. Check both
+deltas when acceptance varies. With bounded search, every comparison,
+including stage locks, is conditional on the sampled set.

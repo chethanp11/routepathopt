@@ -1,0 +1,80 @@
+import json
+from pathlib import Path
+import unittest
+
+from routepathopt import optimise
+
+
+class Graph(unittest.TestCase):
+    def setUp(self):
+        self.c=json.loads(Path("examples/card_portfolio.json").read_text())
+        self.c["schema"]="routepathopt/2"
+        for g in self.c["cohorts"].values():
+            g["allowed"]={}
+        self.s=self.c["stages"]=[
+            dict(id="plan",type="model",models=["Small"],after=[]),
+            dict(id="breakdown",type="tool",usd=.02,ms=350,after=["plan"],when=["complex"])]
+        self.c["costs"]["extra_path"]=0
+
+    def test_skip(self):
+        r=optimise(self.c)["recommendation"]
+        self.assertEqual(r["monthly_usd"],140)
+        self.assertEqual(r["mapping"]["routine"],["Small","-"])
+        for bad in ("breakdown","missing"):
+            self.s[1]["after"]=[bad]
+            with self.assertRaises(ValueError): optimise(self.c)
+
+    def parallel(self):
+        self.s[1].pop("when")
+        self.s.extend([dict(id="rule",type="rule",usd=.01,ms=200,after=["plan"]),
+                       dict(id="draft",type="model",models=["Small"],after=["rule","breakdown"])])
+        self.c["models"]["Small"]["ms"]=100
+        self.c["models"]["Writer"]=dict(ms=50,usd=.01)
+        self.s[-1]["models"]=["Writer"]
+
+    def test_join(self):
+        self.parallel()
+        r=optimise(self.c)
+        self.assertEqual(r["recommendation"]["monthly_usd"],500)
+        self.s.reverse()
+        self.assertEqual(r,optimise(self.c))
+        self.s[1]["when"]=["routine"]
+        with self.assertRaisesRegex(ValueError,"complex/draft"): optimise(self.c)
+
+    def test_replan(self):
+        self.parallel()
+        retry=self.s[1]["replan"]=dict(limit=1,failures={"complex":1})
+        r=optimise(self.c)["recommendation"]
+        self.assertEqual(r["monthly_usd"],540)
+        self.assertEqual(r["outcomes"]["complex"]["latency"],850)
+        self.assertEqual(r["execution"]["routine"]["steps"]["breakdown"]["attempts"],1)
+        retry["limit"]=0
+        r=optimise(self.c)
+        self.assertIsNone(r["policy"])
+        self.assertEqual(r["search"]["cohorts"]["complex"]["rejections"][0]["usd"],.03)
+        retry["limit"]=-1
+        with self.assertRaises(ValueError): optimise(self.c)
+
+    def test_deadline(self):
+        self.parallel()
+        lim=self.c["cohorts"]["complex"]["limits"]
+        lim["max_ms"]=500
+        r=optimise(self.c)["recommendation"]
+        self.assertEqual(r["outcomes"]["complex"]["latency"],500)
+        self.assertEqual(r["execution"]["complex"]["critical_path"],["plan","breakdown","draft"])
+        lim["max_ms"]=499
+        self.assertIsNone(optimise(self.c)["policy"])
+
+    def test_reserve(self):
+        self.parallel()
+        group=self.c["cohorts"]["complex"]
+        group.update(outages=["Writer"],reserves={"draft":"Capable"})
+        r=optimise(self.c)["recommendation"]
+        self.assertEqual(r["mapping"]["complex"][-1],"Capable")
+        self.assertEqual(r["outcomes"]["complex"]["latency"],750)
+        group["outages"].append("Capable")
+        r=optimise(self.c)
+        self.assertIsNone(r["policy"])
+        self.assertEqual(r["search"]["cohorts"]["complex"]["blocked_stages"],["draft"])
+        self.s[-1]["when"]=["routine"]
+        self.assertIsNotNone(optimise(self.c)["policy"])

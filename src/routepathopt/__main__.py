@@ -23,6 +23,12 @@ def main():
             parser.error(str(error))
         return 0
     parser.add_argument("command", choices=["simulate", "optimise"])
+    parser.add_argument("--mode",choices=["exact","beam"],default="exact")
+    parser.add_argument("--budget",type=int,default=1000)
+    parser.add_argument("--width",type=int,default=16)
+    parser.add_argument("--refine",action="store_true")
+    parser.add_argument("--max-variable",type=int)
+    parser.add_argument("--max-upkeep",type=float)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--volume", type=int, help="Override monthly requests")
     parser.add_argument("--compare", type=int, help="Also solve at this volume")
@@ -38,9 +44,10 @@ def main():
                     if a.exists() and b.exists())):
             raise ValueError("Use distinct input and output paths")
         config = load_config(args.config)
-        result = optimise(config, volume=args.volume)
+        params={k:vars(args)[k] for k in ("mode","budget","width","refine","max_variable","max_upkeep")}
+        result = optimise(config, volume=args.volume,**params)
         if args.compare is not None:
-            result["comparison"] = optimise(config, volume=args.compare)
+            result["comparison"] = optimise(config, volume=args.compare,**params)
         if args.command == "simulate":
             if args.policy:
                 raise ValueError("Policy export requires optimise")
@@ -54,11 +61,11 @@ def main():
             print(payload, end="")
         if args.policy:
             if not result["policy"]:
-                parser.exit(2, "Infeasible. No policy written. Discard previous exports.\n")
+                parser.exit(2, "No eligible proposal. No policy written. Discard previous exports.\n")
             with args.policy.open("x", encoding="utf8") as f:
                 json.dump(result["policy"], f, indent=2)
                 f.write("\n")
-        return 2 if result["decision"] == "infeasible" else 0
+        return 2 if result["decision"] in ("infeasible","inconclusive") else 0
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
 
