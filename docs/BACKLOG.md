@@ -8,6 +8,8 @@ Use [GitHub Issues](https://github.com/chethanp11/routepathopt/issues?q=is%3Aiss
 | 2 · Matched quality and approved resolution | #74, #75, #76, #77, #44, #45, #48, #49, #50, #51, #52, #53, #54 | Measure stage usage, validate matched final quality, import two export formats, detect drift, test approved resolution and bounded recovery, then estimate retesting costs. Review #7 and #8. |
 | 3 · Review and recovery | #55, #56, #57, #58, #59, #60, #61, #72 | Reassess changes without activation, rehearse independent approval and rollback in a sandbox and reconcile the RoutePathOpt side of the bridge. Review #9 and #10. |
 
+[Run the delivery sprint 3 walkthrough](LIFECYCLE.md) to check the proposal, replay, controlled trial, rollback and cost bridge.
+
 The bridge is limited to the existing companion contract. Changes to RouteCostCheck itself are separate. The schedule targets a tested package and sandbox walkthrough. Registry publication and live rollout remain independent decisions.
 
 | Sprint | Release | Sprint goal | Review evidence |

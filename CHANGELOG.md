@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- #55–61 · Add paired net reassessment, independent sandbox review, replay, metered trials, rollback and a [clean-install exercise](docs/LIFECYCLE.md).
+- #72 · Reconcile versioned user policies and explicit monthly costs. Historical from_cost_check calls now require legacy_example=True.
+
 - #74–77 · Profile stages by prefix, freeze an explicit incumbent, and gate validated savings on matched final-output scores. A drop in forecast acceptance against the best fixed design now withholds the proposal and returns gather_evidence.
 - #44, #45, #48 · Import sanitised local monitoring projections and compare declared traffic windows.
 - #49–52 · Resolve externally trusted policies locally, check features and reserve limits and measure lookup overhead.

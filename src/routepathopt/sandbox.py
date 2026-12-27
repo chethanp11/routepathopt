@@ -7,18 +7,22 @@ from .resolver import digest, _time
 from .simulation import positive, number, fields
 
 
+def validate_limits(limits):
+    for k in ("duration_ms","calls","exposure","percent"):
+        positive(limits.get(k))
+    if limits["percent"] > 100:
+        raise ValueError("Invalid exposure")
+    label(limits.get("seed"))
+    number(limits.get("spend_usd"))
+    number(limits.get("grader_usd"))
+
+
 class Trial:
     def __init__(self, release):
         if release.state != "trial" or release._traffic is not None:
             raise ValueError("Require a fresh authorised trial")
         limits = release._data["limits"]
-        for k in ("duration_ms","calls","exposure","percent"):
-            positive(limits.get(k))
-        if limits["percent"] > 100:
-            raise ValueError("Invalid exposure")
-        label(limits.get("seed"))
-        number(limits.get("spend_usd"))
-        number(limits.get("grader_usd"))
+        validate_limits(limits)
         self._r = release
         self._limits = limits
         self._start = self._last = release.history[-1]["now"]
@@ -88,7 +92,7 @@ class Trial:
     def finish(self,key,*,now,charges,outputs,passed):
         """Settle once. Unknown costs retain the reservation, overruns stay visible."""
         event = self._events[key]
-        if event["done"] or _time(now)<self._last or type(passed) is not bool:
+        if event["done"] or _time(now)<max(self._last,self._r.history[-1]["now"]) or type(passed) is not bool:
             raise ValueError("Invalid completion")
         caps = event["reserved"]
         fields(charges, [], caps)
@@ -124,7 +128,7 @@ class Trial:
         caps = {x["stage"]:policy["models"][x["model"]].get("ceiling_usd")
                 for x in result["assignments"]}
         fields(charges,[],caps)
-        if (None in caps.values() or now-self._start >= self._limits["duration_ms"]
+        if (self._reason == "recovery_overrun" or None in caps.values() or now-self._start >= self._limits["duration_ms"]
                 or self._calls+len(caps)>self._limits["calls"]
                 or sum(self._ledger.values())+sum(map(number,caps.values()))>number(self._limits["spend_usd"])):
             return dict(status="review",reason="recovery_limit",assignments=[])
@@ -132,6 +136,8 @@ class Trial:
                   for k,cap in caps.items()}
         self._calls += len(caps)
         self._last = now
+        if any(values[k]>number(cap) for k,cap in caps.items()):
+            self._reason = "recovery_overrun"
         self._ledger["recovery"] = self._ledger.get("recovery",Fraction())+sum(values.values())
         self._events[key] = dict(mode="recovery",group=group,started=now,done=True,
                                  reserved=caps,charges=deepcopy(charges),decision=deepcopy(result))

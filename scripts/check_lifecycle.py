@@ -67,7 +67,8 @@ def approved(data):
 def trial(data):
     from routepathopt.sandbox import Trial
     r = approved(data)
-    assert r.replay(now=35,pin=r.pin)["passed"]
+    if not r.replay(now=35,pin=r.pin)["passed"]:
+        raise ValueError("Trial blocked by evidence or missing limits")
     step(r,"trial",40)
     return r,Trial(r)
 
@@ -91,3 +92,89 @@ def incident(r,*,outage=False,**override):
                 revisions=revisions,unavailable=["B"] if outage else [],
                 observed_ns=perf_counter_ns(),clock=perf_counter_ns)
     return r.rollback(**dict(args,**override))
+
+
+def exercise():
+    import json
+    import tempfile
+    from copy import deepcopy
+    from routepathopt import assess
+    from routepathopt.reassessment import write_review, reassess
+    from routepathopt.resolver import digest
+    from routepathopt.overhead import benchmark_lookup
+    from routepathopt.release import Release
+
+    data = inputs()
+    p,t = data["profile"],data["terms"]
+    empty = assess(dict(schema=p["schema"]))
+    assert empty["policy"] is None and empty["missing"]
+    profile = json.loads((Path(__file__).resolve().parents[1]/"docs"/"assessment.json").read_text())
+    rate = profile["workflow"]["models"]["A"]["usd"] = dict(value=None,fallback=.006,
+                                                         enabled=False,reason="illustration")
+    assert "models.A.usd" in assess(profile)["missing"]
+    rate["enabled"] = True
+    scenario = assess(profile)
+    assert scenario["projected"] == ["models.A.usd"]
+    assert scenario["without_fallbacks"]["missing"]
+    missing = reassess(p,dict(t,hourly_usd=None))
+    assert missing["proposal"] is None and missing["net_usd"] is None
+    assert reassess(p,dict(t,hourly_usd=0))["net_usd"]==138
+    assert reassess(example(loss=True),t)["decision"]=="keep"
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        out = root/"reports"
+        out.mkdir()
+        active,request = root/"active",root/"inputs"
+        active.write_text(json.dumps(data["previous"]))
+        snapshot = dict(version="v1",profile=p,terms=t)
+        request.write_text(json.dumps(snapshot))
+        for i in ("first","second"):
+            write_review(active,request,out/i,active_pin=digest(data["previous"]),request_pin=digest(snapshot))
+        assert (out/"first").read_bytes()==(out/"second").read_bytes()
+        data["report"] = json.loads((out/"first").read_text())
+    changed = deepcopy(data)
+    changed["terms"]["hourly_usd"] += 1
+    try:
+        Release(**changed)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Stale approval accepted")
+    blocked = deepcopy(data)
+    blocked["replay"]["comparison"]["recordings"]["results"]["new-standard0"]["candidate"]["score"] = 75
+    rejected = approved(blocked)
+    gate = rejected.replay(now=32,pin=rejected.pin)
+    assert not gate["passed"]
+    r,tr = trial(data)
+    assert traffic(tr,"s",50)["served"]=="incumbent"
+    step(r,"canary",55)
+    for i in range(4):
+        if traffic(tr,"test"+str(i),56+i*2)["served"]=="canary":
+            break
+    assert tr.snapshot()["exposure"]
+    step(r,"active",70)
+    assert r.resolve("standard",now=71,revisions=revisions)["version"]=="v2"
+    fault = incident(r,outage=True)
+    assert fault["ready"] and incident(r,outage=True)==fault
+    restored = tr.recover_request("recovered","standard",now=85,revisions=revisions,
+                                  charges=dict(extract=.01,verify=.03,explain=.03,summarise=.01))
+    assert restored["reason"]=="approved_reserve"
+    q,qt = trial(data)
+    traffic(qt,"loss",60,passed=False)
+    regression = incident(q)
+    assert regression["ready"] and qt.snapshot()["status"]=="stopped"
+    fixture = runpy.run_path(str(Path(__file__).with_name("check_resolution.py")))["fixture"]
+    timings = benchmark_lookup(**fixture(),repeats=2000)
+    return dict(synthetic=True,platform=timings["platform"],python=timings["python"],
+                empty=empty["missing"],missing_people=missing["reasons"],fallback=scenario["projected"],
+                demand=data["report"]["inputs"]["volume"],scope=t["scope"],
+                decision=data["report"]["decision"],net_usd=data["report"]["net_usd"],
+                states=[v["state"] for v in r.history],blocked=gate["blocked"],
+                lookup_p95_ms=timings["resolver"]["p95_ms"],ledger=tr.snapshot()["ledger"],
+                incidents={x["reason"]:{k:x[k] for k in ("detect_ms","stop_ms","restore_ms","met")}
+                           for x in (fault,regression)})
+
+
+if __name__=="__main__":
+    import json
+    print(json.dumps(exercise(),sort_keys=True))

@@ -86,7 +86,7 @@ class Release:
             raise ValueError("Independent decision required")
         if role == "approver" and actor == self._history[1]["actor"]:
             raise ValueError("Separate review and approval")
-        if state == "trial" and not (self._gate and self._gate["passed"]):
+        if state == "trial" and not (self._gate and self._gate["passed"] and now >= self._gate_at):
             raise ValueError("Blocked by replay")
         if state in ("canary","active") and not (self._traffic and self._traffic.ready(now)):
             raise ValueError("Require healthy trial evidence")
@@ -116,7 +116,7 @@ class Release:
 
     def replay(self,*,now,pin):
         """Read recordings only. The second set must be disjoint and use the same protocol."""
-        from .assessment import assess
+        from .sandbox import validate_limits
         from .reassessment import _changes
         from .simulation import fields, number
         self._check(now,pin)
@@ -138,7 +138,10 @@ class Release:
             current, fresh = common(trial)
             if base != current or seen & fresh:
                 raise ValueError("Check protocol or overlapping IDs")
-            report = assess(trial)
+            validate_limits(data["limits"])
+            report = reassess(trial,data["terms"])
+            if not report["proposal"]:
+                blocked.append("insufficient net improvement or evidence")
             comparison = report["comparison"]
             if comparison["designs"] != data["report"]["comparison"]["designs"]:
                 raise ValueError("Changed shortlist")
@@ -160,6 +163,7 @@ class Release:
         except (ValueError,KeyError,TypeError,AttributeError):
             blocked.append("incomplete or incompatible replay evidence")
         result["passed"] = not blocked
+        self._gate_at = now
         self._gate = deepcopy(result)
         return result
 
@@ -172,6 +176,7 @@ class Release:
             return deepcopy(self._receipt)
         if (self.state not in ("trial","canary","active") or reason not in ("quality","outage")
                 or _time(now)<self._history[-1]["now"] or not label(actor)
+                or (self._traffic and now < self._traffic._last)
                 or any(x["event"]==incident for x in self._history)
                 or type(unavailable) is not list or type(revisions) is not dict):
             raise ValueError("Invalid incident")

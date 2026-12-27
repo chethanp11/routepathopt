@@ -30,6 +30,7 @@ Run `python scripts/check_selection.py` after installation. The same synthetic c
 | Import approved local Langfuse or LangSmith projections and compare windows | [Trace evidence](docs/EXPORTS.md) |
 | Rehearse an externally approved route or reserve | [Resolver and fault checks](docs/RESOLUTION.md) |
 | Inspect tariff changes, affected tests and ongoing costs | [Retest planning](docs/RETEST.md) |
+| Reassess a proposal, replay it, rehearse a trial and restore the previous policy | [End-to-end sandbox guide](docs/LIFECYCLE.md) |
 
 ## Would the selected paths survive real routing errors?
 

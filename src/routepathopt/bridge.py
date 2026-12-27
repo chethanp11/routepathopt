@@ -75,7 +75,10 @@ def reconcile(policy, ledger, *, scope):
         for key in pool + ([reserves[stage]] if stage in reserves else []):
             m = models.get(key, {})
             identities[key] = {k: label(m.get(k)) for k in ("provider", "deployment", "revision")}
-    lines, seen, groups = [], set(), set()
+    for group in scope["shares"]:
+        if group not in ("summary", "breakdown") or not policy.get(group) or not set(policy[group]) <= set(routes["draft"]):
+            raise ValueError("Supply the eligible draft pool for each workload")
+    lines, seen, groups, inference = [], set(), set(), 0
     for row in ledger["attempts"]:
         fields(row, ["id", "stage", "model", "kind", "group", "calls", "source"],
                ["input", "output", "usd"])
@@ -85,7 +88,8 @@ def reconcile(policy, ledger, *, scope):
                 or row["group"] not in scope["shares"] or stage not in routes
                 or role not in ("primary", "repeat", "reserve")
                 or key not in identities or (key != reserves.get(stage) if role == "reserve"
-                                             else key not in routes[stage])):
+                                             else key not in routes[stage])
+                or (stage == "draft" and role != "reserve" and key not in policy[row["group"]])):
             raise ValueError("Unmapped or repeated attempt")
         seen.add(row["id"])
         groups.add(row["group"])
@@ -100,6 +104,7 @@ def reconcile(policy, ledger, *, scope):
             if any(type(row.get(k)) is not int for k in rates):
                 raise ValueError("Supply usage per call")
             price = sum(number(row[k])*number(rates[k]) for k in rates)/1000000
+        inference += calls*price
         lines.append(dict(row, rates=rates, monthly_usd=float(calls*price)))
     if groups != scope["shares"].keys():
         raise ValueError("Missing workload evidence")
@@ -112,7 +117,7 @@ def reconcile(policy, ledger, *, scope):
     fees = {k: number(v) for k, v in fixed.items() if k not in scope["excluded"]}
     charges = dict(build=fees.pop("build")/months,
                    release=fees.pop("per_release")*fees.pop("releases"), **fees)
-    monthly = sum(charges.values()) + sum(number(x["monthly_usd"]) for x in lines)
+    monthly = sum(charges.values()) + inference
     return deepcopy(dict(schema="reconciliation/1", policy_pin=digest(policy), pin=digest(ledger),
                          version=label(policy["version"]), routes=routes, reserves=reserves,
                          catalogue=identities, scope=scope, attempts=lines, source=ledger["source"],

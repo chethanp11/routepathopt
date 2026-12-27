@@ -45,6 +45,8 @@ def reassess(profile, terms):
     snapshot.update(comparison=result, stages=report["stages"], catalogue=report["catalogue"],
                     affected=sorted(k for k in a if a[k] != b[k]), **_changes(profile))
     gaps.extend(result["gaps"])
+    if profile.get("economics", {}).get("lines") or profile.get("economics", {}).get("excluded"):
+        gaps.append("reconcile supplemental costs into paired charges and transition terms")
     if (terms["scope"] != "all-in" or result["protocol"]["scope"] != terms["scope"]
             or terms["excluded"] or report["projected"]):
         gaps.append("full cost evidence required")

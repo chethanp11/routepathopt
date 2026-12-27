@@ -54,7 +54,7 @@ See [the replay flow and its limits](EVALUATION.md#pin-the-experiment-before-reu
 4. **Preserve the assessment boundary.** Keep RouteCostCheck and RoutePathOpt independent. Record assumptions manually until an exchange contract is agreed. The public walkthrough contains synthetic outputs only.
 5. **Install from GitHub.** Access follows repository visibility. The release workflow only builds and checks archives. Registry publication needs a separate owner decision. Use a local checkout for your own scenarios and keep proprietary inputs out of commits and issue reports.
 
-## Future operational boundary
+## Sandbox operating boundary
 
 ```mermaid
 flowchart TD
@@ -69,7 +69,7 @@ flowchart TD
   G -->|Pass| H["Promote new policy"]
 ```
 
-This second diagram is a future design. Logged outcomes alone cannot establish how an untried path would have performed. Replay must suppress side effects.
+The [lifecycle rehearsal](LIFECYCLE.md) exercises this sequence with generated traffic and independent sandbox decisions. Logged outcomes alone cannot establish how an untried path would have performed. Replay must suppress side effects.
 
 ## Release rehearsal
 
