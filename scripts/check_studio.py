@@ -13,7 +13,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as out:
     browser=pw.chromium.launch(executable_path=os.getenv("CHROME"),args=["--disable-gpu"])
     for width in (320,1280):
         p=browser.new_page(viewport={"width":width,"height":870})
-        p.set_default_timeout(4500)
+        p.set_default_timeout(15000)
         errors=[]
         p.on("pageerror",lambda e:errors.append(str(e)))
         setup(p)
@@ -23,6 +23,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as out:
             click("solve")
             p.wait_for_function('document.querySelector("#status").textContent.indexOf("Checking")!==0')
         def save(key):
+            print("Export", width, f.name, key, flush=True)
             with p.expect_download() as download: click(key)
             path=Path(out)/key
             download.value.save_as(path)

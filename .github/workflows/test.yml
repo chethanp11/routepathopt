@@ -34,8 +34,9 @@ jobs:
         run: |
           status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 https://pypi.org/pypi/routepathopt/json || true)
           echo "PyPI project lookup HTTP $status. Confirm name rights and licence before publishing." >> "$GITHUB_STEP_SUMMARY"
-      - name: Offline browser parity with system Chrome
+      - name: Offline browser parity with Playwright Chromium
         if: matrix.python == '3.12'
         run: |
           python -m pip install '.[studio]'
-          CHROME="$(command -v google-chrome)" python scripts/check_studio.py
+          python -m playwright install chromium --only-shell
+          python scripts/check_studio.py
