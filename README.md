@@ -28,6 +28,29 @@ These figures come from the [synthetic card example](examples/card_portfolio.jso
 > [!IMPORTANT]
 > A cheaper forecast is a candidate for testing. Compare final outputs against your actual no-routing workflow on the same held-out cases. A proposal cannot activate a route or authorise spending.
 
+**Choose an example.** The [website](https://chethan-space.vercel.app/projects/routepathopt) and quick start use the same three-stage card workflow. The shared walkthrough below uses a separate two-stage assessment. The [quality test](#why-check-the-final-answer) has its own costs and cases.
+
+## Which package should I use?
+
+| Your question | Start here | What to take forward |
+| --- | --- | --- |
+| Would routing pay for the extra work? | [RouteCostCheck](https://github.com/chethanp11/routecostcheck) | A fixed baseline, service limits and the saving needed to justify a change |
+| Which stage needs another model? | [RoutePathOpt](https://github.com/chethanp11/routepathopt) | A candidate assignment for each request group and the cost of keeping each stage fixed |
+| Does the candidate still earn its place? | [Return to RouteCostCheck](https://github.com/chethanp11/routecostcheck/blob/main/docs/HANDOFF.md#run-both-packages) | Repriced work, matched final answers and a decision to hold or consider a pilot |
+
+```mermaid
+flowchart TD
+  A["RouteCostCheck · Establish the best fixed design"] --> B{"Worth exploring a change?"}
+  B -->|No| C["Keep the baseline"]
+  B -->|Yes| D["RoutePathOpt · Nominate a model for each stage"]
+  D --> E["RouteCostCheck · Reprice and compare the same cases"]
+  E --> F{"Quality holds and cost is justified?"}
+  F -->|No or uncertain| G["Hold and review the evidence"]
+  F -->|Yes| H["Consider a controlled pilot"]
+```
+
+Use either package independently. [Run the two-package walkthrough](https://github.com/chethanp11/routecostcheck/blob/main/docs/HANDOFF.md#run-both-packages) to see how a one-point score loss changes a pilot recommendation to a hold. The search and the assessment price overlapping work. Never add their savings together.
+
 ## Quick start
 
 Install from this repository with Python 3.10 or newer. The core package has no runtime dependencies. The examples run offline without API keys.

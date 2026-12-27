@@ -2,6 +2,8 @@
 
 [All guides](../README.md#documentation) · [Run the example](../README.md#quick-start) · [CLI and API](REFERENCE.md)
 
+[How the two packages work together](../README.md#which-package-should-i-use) · [Run the shared example](https://github.com/chethanp11/routecostcheck/blob/main/docs/HANDOFF.md#run-both-packages)
+
 ## Where does model choice help?
 
 ![Planning uses Capable and drafting uses Small for both groups. Analysis uses Small for routine work and Capable for investigations.](diagrams/paths.svg)

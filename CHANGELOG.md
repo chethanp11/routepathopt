@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Add the [two-package decision cycle](README.md#which-package-should-i-use) and a [worked return from search to assessment](https://github.com/chethanp11/routecostcheck/blob/main/docs/HANDOFF.md#run-both-packages).
+
 ### Documentation and distribution
 
 - Added the [visual guide](docs/VISUALS.md), stage and break-even charts and a worked example of checking a forecast against final-answer quality.

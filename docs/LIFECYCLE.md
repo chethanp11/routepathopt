@@ -112,6 +112,8 @@ In-flight canary results are suppressed after a stop. Shadow work never serves i
 
 ## Cost bridge
 
+For a complete example, [run both packages on one workload](https://github.com/chethanp11/routecostcheck/blob/main/docs/HANDOFF.md#run-both-packages). The walkthrough shows which stage varies, then holds the candidate when its final score drops.
+
 For a new nomination, follow the [RouteCostCheck exchange](https://github.com/chethanp11/routecostcheck/blob/main/docs/HANDOFF.md). Freeze scope before searching. Reprice the nominated design with observed charges, then compare the same held-out cases against the original alternatives. The narrower ledger check below is useful when a discrepancy needs investigation.
 
 Use [check_bridge.py](../scripts/check_bridge.py) with both packages installed. Pass an explicit RouteCostCheck policy enriched with provider, deployment and revision per ID to `bridge.reconcile(policy, ledger, scope=scope)`. Bind the complete enriched policy with `resolver.digest`. Include exact planner, draft, check and reserve assignments. Each workload uses its own permitted drafters. Specify the same date, months, request volume, shares, USD/request basis and common exclusions for both sides.
