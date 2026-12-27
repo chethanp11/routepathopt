@@ -114,3 +114,31 @@ flowchart TD
 
 A replay is separate from the optimiser. It cannot change a policy or
 trigger calls. Paired benchmarking and evaluation spend limits are still pending.
+
+## Bound evaluation spend
+
+Use one [Budget](../src/routepathopt/budget.py) across all workers. Key each
+maximum charge by kind, model or tool ID and revision. Include all retries
+and grading. Limits and the ledger use integer microdollars. A separate
+call limit applies even to zero-cost attempts.
+
+```python
+from routepathopt.budget import Budget, measure
+from routepathopt.evidence import Request, fake
+
+limits = Budget(100, 2, {("model", "Small", "v1"): 100})
+def assess(ledger):
+    return ledger.call(Request("a", "draft", "Small", "v1", "input"), fake()).status
+
+report = measure([("first", assess), ("next", assess)], limits)
+assert report["untested"] == ["next"]
+assert report["experiment"]["spent_micros"] == 100
+```
+
+Dispatch requires an explicit safe upper bound within both remaining caps.
+Metered outcomes release any unused reservation. Unknown charges, including
+unmetered timeouts, remain reserved. A partial case and every unstarted case
+are listed as untested. Make no winner claim from a partial experiment.
+A ceiling is a caller guarantee. If a meter exceeds it, record the actual
+charge and halt further dispatch. Use the same ledger for the entire run.
+This measures experiment effort separately from recurring workflow spend.
