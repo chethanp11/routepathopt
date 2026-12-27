@@ -108,3 +108,7 @@ cost per accepted answer, distinct paths and switches. The caps table shows
 monthly deltas after upkeep and changed cohort/stage indices. Check both
 deltas when acceptance varies. With bounded search, every comparison,
 including stage locks, is conditional on the sampled set.
+
+### Conditional graph preflight
+
+On graph workflows, search.paths and raw_mappings describe theoretical Cartesian sizes. The 4,096 path limit applies independently to each reachable cohort after branch, outage, reserve and eligibility filtering. The product of those counts is reachable_mappings. The second guard allows up to 100,000 mappings after quality checks. If either limit is exceeded, choose bounded beam search and inspect truncation before using the result. Sequential v1 retains its original preflight.

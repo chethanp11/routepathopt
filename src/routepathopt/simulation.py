@@ -132,7 +132,7 @@ def _evaluate(group, stages, models, plan=None, width=None):
                 used[k] = reserve
         pools.append(pool)
     if not width and prod(map(len, pools)) > MAX_PATHS:
-        raise ValueError("Too many paths")
+        raise ValueError(f"Reachable paths exceed exact search limit {MAX_PATHS}. Try beam mode.")
     base = _outcome(group["default"])
     overrides = {}
     if not isinstance(group.get("overrides", []), list):
@@ -229,7 +229,7 @@ def simulate(config, *, width=None):
                 raise ValueError(f"Duplicate stage {key}")
             stages[key] = choices(stage["models"], models)
     count = prod(map(len, stages.values()))
-    if not width and count > MAX_PATHS:
+    if not plans and not width and count > MAX_PATHS:
         raise ValueError(f"{count} paths exceed exact search limit {MAX_PATHS}")
     cohorts = config["cohorts"]
     runs, audit = {}, {}
@@ -242,4 +242,5 @@ def simulate(config, *, width=None):
     shares = [Fraction(w, sum(weights)) for w in weights]
     return tuple(stages), costs, shares, runs, {
         "paths": count, "raw_mappings": count ** len(runs),
+        "reachable_mappings": prod(row["eligible"] for row in audit.values()),
         "cohorts": audit, "mappings_to_score": count_policies}
