@@ -7,3 +7,7 @@ Each trace has one root. Parent containers carry no charge. Times are offset-awa
 ## Langfuse
 
 Use langfuse-observations-v2/1 with the [ObservationV2](https://js.reference.langfuse.com/%2F/interfaces/_langfuse_core.ObservationV2.html) subset in [this fixture](../tests/test_langfuse.py). Join traceId, parentObservationId and id. SPAN is a container. GENERATION and TOOL are billable leaves. Match providedModelName to deployment. Map startTime, completionStartTime, endTime, level, usageDetails and costDetails.total or totalCost. Supply gross input including disjoint cache_read_input_tokens and cache_creation_input_tokens plus output and other counts. Normalise provider-specific usage semantics before import. A total is never added to component prices.
+
+## LangSmith
+
+Use langsmith-runs/1 with a local projection of [run records](https://docs.langchain.com/langsmith/smith-api/run/read-run). Join trace_id, parent_run_id and id. A chain contains llm and tool leaves. Map start_time, end_time, first_token_time, model_name, prompt_tokens (gross), completion_tokens, prompt_tokens_details.cache_read and cache_creation, and total_cost in USD. Supply other_units in the mapping only if known. Replace error content with a Boolean before export. A single binary feedback_stats.accepted observation (n=1, avg=0 or 1) supplies the final grade. Missing or aggregated feedback stays unknown unless independently mapped. See [equivalence and conflict tests](../tests/test_langsmith.py).
