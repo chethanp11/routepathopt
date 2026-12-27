@@ -113,7 +113,7 @@ version. Never reuse a published version.
 
 ## Assessment boundaries
 
-The API, assess command and Studio share [one input and cost flow](ASSESSMENT.md). A declared calibration sample can supply model-level elapsed time and per-call cost. Whole-path quality still needs supplied or measured cohort outcomes. Held-out results cannot train the policy. Additional lifecycle costs are compared after selection. Neither the experiment ledger nor a saved proposal can dispatch a call.
+Studio and `nominate` use the [measured evidence contract](WORKSPACE.md). The `assess` command and Python API use a separate [profile format](ASSESSMENT.md). Held-out data cannot train the policy. Routing Decider owns future lifecycle costs.
 
 ## From evidence to a review decision
 

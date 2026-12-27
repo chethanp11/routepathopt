@@ -52,7 +52,7 @@ At the larger volume 8,000 routine requests cost $0.06 each and 2,000 investigat
 ## Challenge the recommendation
 
 1. Try `--volume 3333 --compare 3334`.
-2. Set extra_path to 240. At 10,000 the tie goes to the fixed route.
+2. Set `router_per_request` to 0.024. The technical tie favours fixed. Changing only the historical `extra_path` charge cannot change either result.
 3. Try [the interaction fixture](../examples/handoff.json). A ten-cent expected correction on one complete routine path reverses the decision. Compare the best two-path mapping with the original.
 4. Run the [600 ms failure](../examples/no_coverage.json). The fastest eligible complex sequence needs 700 ms. The report identifies the cohort without returning a partial policy.
 

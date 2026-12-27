@@ -11,6 +11,7 @@
 | Workflow, deployments, prices and measurements | `assess` | Evidence, missing inputs, proposed paths and optional matched comparison |
 | A simulation with known model costs and outcomes | `optimise` | Recommended assignment, alternatives, stage costs and execution savings |
 | A scenario for baseline comparison only | `simulate` | Baselines and diagnostics without a proposed policy |
+| Measured recordings | `nominate --config RUN --output PLAN` | Independently validated nomination or diagnostic packet |
 | New assessment | `studio` | Local assessment workspace |
 | A reproducible research question | `python -m teaching.benchmark` | Source checkout only |
 
@@ -98,7 +99,7 @@ assert optimise(scenario, volume=3334)["decision"] == "optimized_routing"
 | `inputs`, `missing`, `projected` | In an assessment, distinguish user assertions, measurements and scenario adjustments. |
 | `comparison` | In optimise this holds a second volume. In assess it holds the independent quality comparison when supplied. |
 | `comparison.validated_savings_usd` | Only the matched assessment can provide this field. A null value withholds the claim. |
-| `economics` | Inspect additional lifecycle costs separately. Confirm scope before combining costs. |
+| `economics` | Read-only historical costs and test spend. Calculate investment separately in Routing Decider. |
 
 For advanced workflows, follow the [profiling example](../scripts/check_selection.py), [evidence replay](../scripts/review_evidence.py), [resolver example](../scripts/check_resolution.py) and [sandbox integration](../scripts/check_lifecycle.py). These scripts use synthetic data and named module APIs.
 

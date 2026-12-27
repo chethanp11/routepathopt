@@ -10,7 +10,7 @@
 |---|---|
 | Eligible deployments, revisions, stages and request groups | Supply your own workflow and constraints. |
 | Stage usage and elapsed time | [Collect measurements](PROFILING.md) or supply observed costs and durations. |
-| Prices, operating effort and workload | Supply dated rates or measured bills, business volumes and applicable labour costs. |
+| Execution prices and workload | Supply dated rates or measured bills and workload weights. Enter labour only in Routing Decider. |
 | Quality and deadlines | Define acceptance rules before selection. Grade outputs independently on held-out cases. |
 
 Start with an empty profile if you have no measurements yet.
@@ -36,9 +36,8 @@ flowchart TD
   G -->|Held out| H[Withhold selection]
   G -->|Yes| S[Compare eligible complete paths]
   S --> R[Stage choices and workflow costs]
-  R --> L{Full costs supplied?}
-  L -->|Yes| N[Net benefit and payback]
-  L -->|No| M
+  R --> L[Validate with disjoint application evidence]
+  L --> N[Review a qualified nomination in Routing Decider]
 ```
 
 ## Profile version 1
@@ -88,7 +87,7 @@ To deliberately model one representative successful call across eligible stages,
 
 ## Lifecycle and experiment costs
 
-Selection minimises workflow cost per accepted answer. An optional economics section compares cash outlay for the best eligible fixed and routed designs at the same volume. It does not rerank the paths. Check accepted counts and constraints before comparing spend.
+Selection minimises execution USD per accepted answer. Supply `costs.router_per_request` even when zero. Leave lifecycle costs out of new technical profiles. The optional historical `economics` section below supports reconciliation of older reports.
 
 ```json
 {
@@ -107,7 +106,7 @@ Selection minimises workflow cost per accepted answer. An optional economics sec
 
 Supply complete category totals on the stated basis. Each line represents all work for that side and period, including failed checks. Use common once for work shared by both alternatives. A side-specific line applies only to that side. Add separate rows for other applicable charges. Choose direct USD or total hours (minutes divided by 60) times the supplied USD/hour role rate. Enter a confirmed zero or explicitly exclude each unused category. Use additional_only true to attest that these amounts exclude all charges already in the workflow, including retries, overheads and rework. Duplicate IDs and conflicting bases are rejected. Different IDs for the same economic work cannot be detected automatically.
 
-Monthly savings equal fixed minus routed operating costs including additional monthly lines. Net benefit equals monthly savings times months less incremental one-time investment. Payback uses positive monthly savings and nonnegative incremental investment. Missing prices, categories, attestation, horizon or comparison block these totals. Negative net benefit favours fixed on spend even if workflow selection preferred routing.
+Historical lines are retained for reference. `net_benefit_usd`, `payback_months` and `monthly_savings_usd` stay null. Review future investment separately with the measured nomination in Routing Decider.
 
 Experiment evidence stays separate. Supply one line per shared human grading charge and one record per actual attempt, including failed grader calls. Actual covers recorded measured bills. User estimates are simulated. Measured usage priced from tariffs and effort times role rates are derived. These are subtotals of submitted records only. A missing charge blocks the recorded total. Reserves and authorisation are reported separately and never grant permission. Offline replay has no invoice. Live adapters must enforce approved ceilings and budgets for every call before dispatch. This assessment has no live dispatch.
 
@@ -118,11 +117,11 @@ routing-optimizer assess --config docs/assessment.json
 routing-optimizer assess --config my-profile.json --output new-report.json
 ```
 
-The [four-stage illustration](assessment.json) sets synthetic to true. For a real run, start from a blank Studio profile and use your own data. The optional constraints object accepts max_variable and max_upkeep (USD/month). Omitted optional caps are unbounded, explicit nulls block selection. The search target is cost per accepted answer. There is no assumed savings target. Supply aggregate grades per cohort and complete path through default and overrides. Declare measured only for actual observations, never for untested alternatives. Do not mix held-out observations into selection. Each sample or grade belongs to the declared profile split.
+The [four-stage illustration](assessment.json) sets synthetic to true. For a real run, supply your own evidence. The optional constraints object accepts max_variable. Remove max_upkeep from a working copy and preserve the original. Omitted optional caps are unbounded, explicit nulls block selection. The search target is cost per accepted answer. There is no assumed savings target. Supply aggregate grades per cohort and complete path through default and overrides. Declare measured only for actual observations, never for untested alternatives. Do not mix held-out observations into selection. Each sample or grade belongs to the declared profile split.
 
 For occurrence-based costs choose per_case with an explicit count of charged cases per month or per_release with the total number of releases over the allocation period. The former contributes to monthly cost and the latter to total investment. Each line amount or effort covers one occurrence. Use the once or monthly basis for an already aggregated amount.
 
-Exit 0 indicates a proposed workflow. Exit 2 with a JSON report means no proposal. Validation errors go to stderr. Output paths must be fresh. Pass --expected-run-id to check a stored fingerprint. In Studio apply JSON, compare paths and export the profile and report separately. An edit invalidates the previous result. Clear returns to an empty profile. The older benchmark command is solely for replaying synthetic cards.
+Exit 0 indicates a proposed workflow. Exit 2 with a JSON report means no proposal. Use a new output file and `--expected-run-id` to verify a profile fingerprint. Studio accepts measured recordings only. See the [workspace guide](WORKSPACE.md).
 
 ---
 

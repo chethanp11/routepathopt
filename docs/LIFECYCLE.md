@@ -4,7 +4,7 @@
 
 [Documentation](../README.md#documentation) · [Run](#run-from-a-clean-checkout) · [Authority](#decision-and-authority) · [Recovery](#failure-sequence) · [Compatibility](#compatibility-and-troubleshooting)
 
-Use this exercise to decide whether a workflow change merits an independently reviewed trial. All data and roles are synthetic. The package never connects to a provider, authorises a real expense or changes production traffic.
+**Historical checkout exercise only.** The following replay preserves earlier all-in figures and simulated approval states. The current `reassess` function returns a technical review. It ignores legacy transition terms. Use [measured nominations](WORKSPACE.md) and Routing Decider for a new decision.
 
 ## Run from a clean checkout
 
@@ -66,8 +66,8 @@ Use [the runnable fixture](../scripts/check_lifecycle.py) for exact parameter sh
 
 | Interface | Authority | Evidence to preserve |
 |---|---|---|
-| `reassess` | Propose a change | Matched cases, constraints, scope and transition costs |
-| `write_review` | Write one new report | Input digests, active version and proposal |
+| `reassess` | Review technical selection | Matched cases, constraints and execution charges |
+| Historical report writer | Replay in checkout tests only | Input digests, active version and proposal |
 | `Release` | Record a separate reviewer and approver | Actor, role, timestamp, reason, prior state and evidence digest |
 | `Release.replay` | Block or clear the next decision | Disjoint cases and cohort results |
 | `sandbox.Trial` | Simulate explicitly approved exposure | Reservations, settled charges and output hashes |
@@ -75,9 +75,9 @@ Use [the runnable fixture](../scripts/check_lifecycle.py) for exact parameter sh
 
 ### Reassessment and report files
 
-- **Compare full costs.** For `reassess(profile, terms)`, use `all-in` paired charges for dispatch, repeats, correction, review and routing. Declare recurring fees for each side. Supply additional test fees, hours, hourly cost, migration, horizon and minimum gain once.
+- **Historical calculation.** The teaching replay retains its original migration, hourly and test costs separately. These are excluded from technical recommendations.
 - **Read the decision.** Keep on a tie or regression. Replace only above the minimum. To retire a route, set `retire_path` to an incumbent sequence absent from every proposed cohort. Unresolved costs, exclusions, projections or inconclusive quality require more evidence.
-- **Preserve the incumbent.** For `write_review(active, request, output, ...)`, supply canonical JSON digests and an input object with version, profile and terms. Use read-only inputs and a separate trusted reports directory with hard-link support. Existing names and aliases fail. After an interruption check the destination against the pins and rerun to a fresh name. A staging file is never a report.
+- **Preserve the incumbent.** The historical file writer is private. Retain existing reports unchanged. Never use a saved investment delta as an execution price.
 
 ### Independent decisions
 

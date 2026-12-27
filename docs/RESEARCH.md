@@ -79,7 +79,7 @@ costs $80 per month by default.
 | independent | Cheapest eligible model at each stage, ignoring joint upkeep. The assembled path must also qualify |
 | unrestricted | Cheapest variable cost across qualifying assignments with no path cap beyond the number of groups |
 | cap_1 through cap_3 | Lowest variable cost using at most that many distinct paths |
-| selective | Best design that actually varies a stage, including upkeep. It can cost more than fixed |
+| Optimized Routing (`selective` in historical files) | Best design that actually varies a stage, including upkeep. It can cost more than fixed |
 
 Each group must pass on training cases before its paths can qualify
 on selection cases. The optimiser evaluates 4 × 2 × 6 = 48 eligible

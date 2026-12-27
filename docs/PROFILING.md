@@ -10,8 +10,8 @@ python scripts/check_selection.py
 
 | Synthetic run | Final score in the affected group | Forecast monthly difference | Qualified saving |
 |---|---|---:|---:|
-| Matching quality | 90 on both paths | $66 | $66 |
-| Lower score | Incumbent 90, candidate 89 | $66 | Withheld |
+| Matching quality | 90 on both paths | $81 | $81 |
+| Lower score | Incumbent 90, candidate 89 | $81 | Withheld |
 
 Both runs have the same pass rate. Inspect the score comparison for each group before interpreting the difference in cost. The script supplies synthetic attempt records. In a real assessment, obtain observed usage and elapsed times from your test harness.
 
@@ -21,7 +21,7 @@ Both runs have the same pass rate. Inspect the score comparison for each group b
 | --- | --- | --- |
 | `status` | `recommend` | `retain_incumbent` |
 | `failures` | Empty | `standard.score` |
-| `saving` | `66.0` | `null` |
+| `saving` | `81.0` | `null` |
 
 The script reports a saving only after the paired evaluation. If a group regresses, inspect its cases and revisit the candidate on selection data. Reserve a fresh holdout for the next comparison. [Follow the decision diagram](VISUALS.md#what-would-overturn-the-recommendation).
 
@@ -45,7 +45,7 @@ The output retains attempt records, empirical samples, means, missing counts and
 
 ## Search measured paths
 
-Omit model-level usd, ms and sample when profiling. Set profile["measurements"] to the collection result, then run assess(profile) or import its JSON in Studio. Exact search uses mean per-attempt dispatch USD and elapsed ms by cohort, stage, prefix and deployment. Replans sum their separate observations. Parallel branches sum charges and use the longest dependency chain for elapsed time. The execution steps reconcile to the dispatch ledger. Rework covers additional work only. A missing, failed or unpriced terminal observation prevents a complete comparison. Flat-rate simulation remains separate.
+Omit model-level usd, ms and sample when profiling. Set profile["measurements"] to the collection result, then run assess(profile). Exact search uses mean per-attempt dispatch USD and elapsed ms by cohort, stage, prefix and deployment. Replans sum their separate observations. Parallel branches sum charges and use the longest dependency chain for elapsed time. The execution steps reconcile to the dispatch ledger. Rework covers additional work only. A missing, failed or unpriced terminal observation prevents a complete comparison. Flat-rate simulation remains separate.
 
 Retain the workflow pin, evidence revision, case list and prompt versions. Recollect on changes. Pins detect accidental edits, not evidence authenticity. This is a forecast using observed prefix means. Validate complete shortlisted workflows separately, especially for correlated parallel latencies. See [the reversal and retry tests](../tests/test_measured.py).
 
@@ -57,11 +57,11 @@ Run benchmark_frozen(plan, runner=offline_double) or pass recordings with the pl
 
 ## Decide at matched quality
 
-Use `comparison.review(profile, plan, recordings=...)` or supply comparison with spec and recordings under the assessment JSON. The assess command, API and Studio run the same check. [Runnable examples](../tests/test_quality.py) include a regression at 98.4% versus 100%. The unvalidated optimisation result remains a selection forecast. Its proposed policy cannot be consumed as a runtime approval.
+Use `comparison.review(profile, plan, recordings=...)` or supply comparison with spec and recordings under the assessment JSON. This profile check runs in the CLI and Python. Studio validates measured nominations. [Runnable examples](../tests/test_quality.py) include a regression at 98.4% versus 100%. The unvalidated optimisation result remains a selection forecast. Its proposed policy cannot be consumed as a runtime approval.
 
 Use absolute final-output rubric scores and Boolean acceptance. The default margin is zero for both. Freeze confidence, minimum independent cases, draws, seed and higher/lower direction. An optional tolerance requires approval ID, matching scope, score units and acceptance fraction. It is labelled an authorised trade-off. Users must verify the approval externally. For each true cohort, compute candidate minus incumbent paired improvements with the appropriate direction. Resample pairs with replacement using the pinned seed and take the one-sided lower percentile. A worse point estimate outside the margin retains the incumbent. A bound below the margin, incomplete data or insufficient observations cannot establish the improvement. Also check absolute acceptance, coverage, critical error and empirical p95 limits on the candidate. Bootstrap intervals are pointwise and can collapse on identical observations. Independent representative cases and adequate tail support are essential.
 
-Supply non-overlapping per-case dispatch, retry, correction, review and applicable routing charges in USD. Include tool calls and user-priced effort in these totals. The declared monthly_usd amounts must cover all remaining operating costs and any allocated one-off work over the same scope. Record the monthly amounts even for explicit zero. This comparison uses the declared scope instead of adding the selection forecast a second time. Only `validated_savings_usd` signifies a qualified saving. Review the per-case records returned by benchmark_frozen and all exclusions. A tied spend keeps the incumbent. Never use the evaluation set to pick a different winner.
+Supply non-overlapping per-case dispatch, retry, correction, review and applicable routing charges in USD. Compare `execution_monthly_usd`. In this exercise $324 minus $243 yields $81. The older monthly total of $258 includes $15 upkeep and remains diagnostic. A tied execution bill retains the incumbent. Never tune on held-out outcomes.
 
 ```mermaid
 flowchart TD
@@ -75,7 +75,7 @@ flowchart TD
   H --> I{Quality and safety supported?}
   I -->|Uncertain| D
   I -->|Worse| J[Retain incumbent]
-  I -->|Pass| K{Lower full spend?}
+  I -->|Pass| K{Lower execution cost?}
   K -->|Yes| L[Recommend for review]
   K -->|No| J
 ```

@@ -58,26 +58,7 @@ For a supplied policy, follow [cost reconciliation](LIFECYCLE.md#cost-bridge) an
 
 ### Historical example
 
-See [the worked input](../tests/test_bridge.py). Pass the output of
-`routing_decider.compare_strategies()` to `routing_optimizer.bridge.from_routing_decider`.
-Set `legacy_example=True` only for this historical example. This maps flat, one-pair B/C comparisons only.
-
-| Source | Routing Optimizer |
-|---|---|
-| Monthly volume and routine percent | volume and integer cohort weights |
-| Input/output prices per million | sum tokens × prices × price factor / 1M per call |
-| Upkeep and incremental release effort | extra_path once. Optional setup amortisation adds hours × rate / months |
-| Common review, retries, reserve | include once in supplied rework. The bridge allocates the incremental repeat and extra review premium to routine Small drafts |
-| Agreement | cannot establish acceptance or coverage. Supply whole-path outcomes, durations and limits separately |
-
-In the matched sample, common rework is $0.02 + $0.0004 + $0.00002.
-B costs $8,042 before $500 common overhead. C saves $1,200 on drafting
-and adds $90 repeats, $100 routing and $610 upkeep, leaving $7,642.
-Add back $500 to both for $8,542 and $8,142. Amortising $4,800 over
-24 months reduces the monthly advantage to $200. Both denominators here
-are 99,000 accepted answers. With unequal acceptance, re-evaluate common
-overhead per accepted answer. The bridge is an explicit approximation of
-the B/C differential and cannot infer individual path outcomes.
+The [historical checkout exercise](../tests/test_bridge.py) uses `teaching.bridge.from_routing_decider` with a supplied teaching report. The converter is excluded from distributions. The two-stage comparison costs $8,042 for fixed execution and $7,032 with routing, including retries and the router. Adding $500 common costs gives $8,542 and $7,532. Historical upkeep and setup amortisation cannot change the technical result.
 
 ## Local workflow studio
 
@@ -87,11 +68,11 @@ Run `routing-optimizer studio` with the standard library and your system browser
 
 For `routing-optimizer/2`, the default `path_basis` is now `routing`. It uses
 `counts.routing_choices` for `counts.paths`, `max_paths`, the frontier,
-the tie-break and `extra_path`. Set `"path_basis": "execution"` in older
+and the tie-break. Set `"path_basis": "execution"` in older
 graph inputs to reproduce the previous full-path calculation using
 `counts.execution_shapes`. Compare reports on the same basis. Sequential
 v1 inputs are unchanged. Both graph counts appear in the Python and CLI
-reports and the Studio summary. The full `mapping` retains skipped steps.
+reports. The full `mapping` retains skipped steps.
 
 An execution shape is a distinct full tuple including model IDs, fixed
 operations and skips. A routing choice keeps only active (stage, model)
@@ -103,7 +84,7 @@ unobserved stages. Retries affect usage, not the path count.
 In the [branch test](../tests/test_graph.py), 10,000 planner calls at $0.01
 and 2,000 breakdowns at $0.02 cost $140. Both workflows require the tool
 on complex cases. The $80 shape fee in legacy accounting is common to both
-and excluded from incremental routing upkeep. A one-route cap now passes.
+and excluded from the routing count. A one-route cap now passes.
 Force the $0.04 planner for complex cases and retain the $0.01 routine
 planner. Calls and tools now cost $200, plus one $80 routing fee. A
 one-route cap blocks this switch. Assignment and handoff fees still use
