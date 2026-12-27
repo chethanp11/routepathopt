@@ -19,6 +19,12 @@ Inspect **stage_analysis** for each model choice, **metering** for recorded call
 
 To try the format offline, run `routepathopt assess --config docs/assessment.json`. This [synthetic four-stage example](docs/assessment.json) uses two deployment IDs. Keep its example label until you have replaced the sample inputs. The separate benchmark command replays only the bundled synthetic cards.
 
+## Would the selected paths survive real routing errors?
+
+Run `python scripts/review_evidence.py` from an installed checkout. In this synthetic comparison of 100 requests, six investigations routed as routine reverse the apparent saving. Missing evidence can also change the conclusion. Use the [rehearsal and arithmetic](docs/EVALUATION.md#rehearse-the-evidence-decision), [data flow](docs/ARCHITECTURE.md#from-evidence-to-a-review-decision) and [paired review rules](docs/RESEARCH.md#matched-uncertainty-review) to inspect how it works.
+
+The new checks are Python APIs. Use them after selecting paths. Supply your own evaluation rules, sanitised trace projection, frozen responses and prices. The [optional trial boundary](docs/EVALUATION.md#optional-trial-boundary) defaults to a dry run. The walkthrough runs entirely offline.
+
 ## One workload, two decisions
 
 An analyst needs either a routine card spending summary or an investigation into the groups driving a change. In this example, both requests need Capable for planning. Only investigations require it for analysis. Small can draft both.

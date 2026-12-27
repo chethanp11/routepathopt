@@ -92,3 +92,36 @@ version. Never reuse a published version.
 ### Assessment boundaries
 
 The API, assess command and Studio share [one input and cost flow](ASSESSMENT.md). A declared calibration sample can supply model-level elapsed time and per-call cost. Whole-path quality still needs supplied or measured cohort outcomes. Held-out results cannot train the policy. Additional lifecycle costs are compared after selection. Neither the experiment ledger nor a saved proposal can dispatch a call.
+
+## From evidence to a review decision
+
+```mermaid
+flowchart TD
+  A["Frozen partition"] --> B["Selection cases"]
+  B --> C["Compare evaluation allocations"]
+  C --> D{"Approved batch and enforceable limits?"}
+  D -->|No| E["Dry run only"]
+  D -->|Yes| F["Caller adapter with capped calls"]
+  A --> H["Held-out cases"]
+  H --> I["Import approved trace fields"]
+  I --> J{"Same cases and frozen responses?"}
+  J -->|No| K["Gather evidence"]
+  J -->|Yes| L["Replay recorded outcomes"]
+  L --> M["Account for predicted routes"]
+  M --> N["Check each true cohort"]
+  N -->|Gaps| K
+  N -->|Breach| O["Retain fixed design"]
+  N -->|Supported| P["Submit comparison for review"]
+```
+
+The two branches have separate entry points. Allocation cannot dispatch. The optional trial boundary never receives held-out data from the allocator. Users own the partition and must prevent overlap when building a batch. Historical replay accepts no adapter. Review results have no deployment authority.
+
+| Entry point | Responsibility |
+|---|---|
+| [allocation.allocate](../src/routepathopt/allocation.py) | Rank selection pairs under a fixed budget and compare a uniform control |
+| [trial.trial](../src/routepathopt/trial.py) | Preview costs and gate an independently supplied, capped adapter |
+| [history.import_traces](../src/routepathopt/history.py) | Accept only the documented projection and approved identifiers |
+| [coverage.coverage](../src/routepathopt/coverage.py) | Identify incomplete observations and unsupported alternatives |
+| [historical_replay.matched_replay](../src/routepathopt/historical_replay.py) | Join equivalent cases and validate response snapshots in memory |
+| [classification.classify](../src/routepathopt/classification.py) | Charge incorrect predictions to the independently labelled cohort |
+| [uncertainty.paired_review](../src/routepathopt/uncertainty.py) | Quantify matched uncertainty and veto unsupported decisions |

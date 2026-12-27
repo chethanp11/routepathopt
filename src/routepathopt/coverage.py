@@ -20,6 +20,8 @@ def _case(events):
         if len(flags)>1:
             raise ValueError("Conflicting case grades")
         outcome[flag] = next(iter(flags),None)
+    if outcome["grade"] and (outcome["critical"] or outcome["delivered"] is False):
+        raise ValueError("Inconsistent case result")
     timed = all(e["start_ms"] is not None and e["end_ms"] is not None for e in events)
     duration = max(e["end_ms"] for e in events)-min(e["start_ms"] for e in events) if timed else None
     effort = _sum([e["review_minutes"] for e in events])
@@ -28,10 +30,13 @@ def _case(events):
                    number(e["review_minutes"])*number(e["hourly_usd"])/60 for e in events])
     costs = _sum([e["usd"] for e in events])
     full = _sum([costs,labour])
-    units = _sum([_sum([e["input"],e["output"]]) for e in events if e["kind"]!="tool"])
+    tokens = [_sum([e["input"],e["output"]]) for e in events if e["kind"]!="tool"]
+    units = _sum(tokens) if tokens else None
     sources = {e["cost_source"] for e in events}
     origin = first["origin"]
     provenance = dict(quality=origin if outcome["grade"] is not None else "missing",
+                      critical=origin if outcome["critical"] is not None else "missing",
+                      delivery=origin if outcome["delivered"] is not None else "missing",
                       timing=origin if timed else "missing",
                       usage=origin if units is not None else "missing",
                       charges="missing" if costs is None else
@@ -77,7 +82,7 @@ def coverage(history, *, workflow, split, cohorts, paths, baseline):
             dates = [d for r in sample.values() for d in r["dates"]]
             counts = Counter(r["origin"] for r in sample.values())
             metrics = {k:dict(Counter(r["sources"][k] for r in sample.values()))
-                       for k in ("usage","quality","timing","charges","human","full_cost")}
+                       for k in ("usage","quality","critical","delivery","timing","charges","human","full_cost")}
             matched = [key for key in sample if key in fixed and
                        sample[key]["context"]==fixed[key]["context"]]
             supported = (history["complete"] and matched and len(matched)==len(fixed)==len(sample)
@@ -90,7 +95,7 @@ def coverage(history, *, workflow, split, cohorts, paths, baseline):
                                period=[min(dates),max(dates)] if dates else None,
                                origins=dict(counts) or {"unsupported":0}, metrics=metrics,
                                matched=len(matched),measured_saving_usd_per_case=saving))
-            if path!=baseline and (not matched or len(matched)!=len(fixed) or
+            if path!=baseline and (not matched or len(matched)!=len(fixed) or len(matched)!=len(sample) or
                                    any(r["grade"] is None or r["origin"]=="simulated"
                                        for r in sample.values())):
                 replay.append(dict(cohort=group,path=path,policy=version))

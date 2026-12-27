@@ -9,6 +9,7 @@ from .simulation import fields, name, number, positive
 
 def trial(plan, *, adapter=None, credential=None, approval=None, opt_in=False):
     """Preview a fixed synthetic batch, or invoke a caller's capped adapter."""
+    plan = deepcopy(plan)
     fields(plan, ["dataset", "synthetic", "as_of", "calls", "tariffs", "max_calls", "max_usd"])
     label(plan["dataset"])
     if plan["synthetic"] is not True or not plan["calls"]:

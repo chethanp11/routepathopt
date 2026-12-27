@@ -93,3 +93,12 @@ def matched_replay(history, *, workflow, paths, baseline, candidate, snapshots, 
                 replay_pin=fingerprint([expected_pin,workflow,paths,baseline,candidate,snapshots,operations]),
                 replay_wall_ms=(perf_counter_ns()-start)/1e6,replay_provider_usd=0,
                 replay_compute_usd=None)
+
+def review_replay(replay, **rules):
+    """Preserve unmatched observations as a decision gap, even with a large overlap."""
+    from .uncertainty import paired_review
+    result = paired_review(replay["pairs"], **rules)
+    result.update(replay_pin=replay["replay_pin"],excluded=replay["excluded"])
+    if replay["excluded"] and result["decision"]=="supported":
+        result["decision"] = "gather_evidence"
+    return result

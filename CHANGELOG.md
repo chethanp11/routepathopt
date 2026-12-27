@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- #73 · Exact graph search limits now count reachable cohort paths.
+- #36, #38 · Added a dry-run adapter boundary and a budgeted selection planner with a uniform comparison.
+- #41, #42 · Added paired uncertainty and prediction error accounting by true cohort.
+- #43, #46, #47 · Added local trace import, source coverage and frozen held-out replay. [Run the integrated example](docs/EVALUATION.md#rehearse-the-evidence-decision).
+
 - #64 · Graph fees and caps default to model routing choices. For previous v2 behaviour set `path_basis` to `execution`. [Migration](docs/CONFIGURATION.md#graph-path-accounting-and-migration)
 - #65 · Baselines, stage locks and caps expose search evidence. Unknown cap feasibility is null. [Report interpretation](docs/CONFIGURATION.md#reading-incomplete-searches)
 - #31, #32, #33 · Added a provider-neutral offline contract, serial replay and versioned experiment manifests. [Reproduction](docs/EVALUATION.md)

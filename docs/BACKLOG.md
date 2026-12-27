@@ -1,6 +1,14 @@
 # Sprint backlog
 
-Use [GitHub Issues](https://github.com/chethanp11/routepathopt/issues?q=is%3Aissue) for live status, acceptance criteria and dependencies. Plan two-week increments and revisit scope at every review. Sprints 1–2 define the offline MVP. Later releases are proposed.
+Use [GitHub Issues](https://github.com/chethanp11/routepathopt/issues?q=is%3Aissue) for live status, acceptance criteria and dependencies. The original ten sprint goals below remain traceable review groups. The remaining 25 development stories are scheduled across three delivery sprints. Planning issues are counted separately.
+
+| Delivery sprint | Stories | Exit demonstration |
+|---|---|---|
+| 1 · Evidence and selection | #73, #36, #38, #41, #42, #43, #46, #47 | Verify conditional search, compare spending plans, replay matched cases and expose a reversal or insufficient evidence. Review #5 and #6. |
+| 2 · Trace sources and approved resolution | #44, #45, #48, #49, #50, #51, #52, #53, #54 | Import two export formats, detect drift, test approved resolution and bounded recovery, then estimate retesting costs. Review #7 and #8. |
+| 3 · Review and recovery | #55, #56, #57, #58, #59, #60, #61, #72 | Reassess changes without activation, rehearse independent approval and rollback in a sandbox and reconcile the RoutePathOpt side of the bridge. Review #9 and #10. |
+
+The bridge is limited to the existing companion contract. Changes to RouteCostCheck itself are separate. The schedule targets a tested package and sandbox walkthrough. Registry publication and live rollout remain independent decisions.
 
 | Sprint | Release | Sprint goal | Review evidence |
 |---|---|---|---|

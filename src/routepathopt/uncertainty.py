@@ -62,6 +62,9 @@ def paired_review(rows, *, limits, minimum, confidence, draws, seed):
     for row in rows:
         if row["split"] != "held_out" or row["cohort"] not in groups or label(row["id"]) in seen:
             raise ValueError("Require unique held-out cases in declared cohorts")
+        for outcome in (row["fixed"],row["candidate"]):
+            if outcome.get("grade") and (outcome.get("critical") or outcome.get("delivered") is False):
+                raise ValueError("Grade conflicts with delivery or critical flag")
         seen.add(row["id"])
         groups[row["cohort"]].append(row)
     result = {}
