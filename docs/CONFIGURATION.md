@@ -135,3 +135,7 @@ analysis costs $0.09 per accepted answer and the lock penalty is $0.016.
 Before approving an extra model, check the fixed baseline and relevant lock
 and cap evidence. Widen the search or run exact search for missing comparisons.
 Never interpret a missing lock as proof that switching is necessary.
+
+### Exhausted graph runs
+
+For v2, an optional cohort field `"failure":{"rework":0.05,"extra_ms":250}` covers only **additional** expected work after exhaustion. Do not include attempts or delays already in the trace. Declare zero for no additional charge or delay. If omitted or null, the corresponding rejection total (usd or latency_ms) is now null. Migrate older consumers to accounting.dispatched_usd and accounting.elapsed_ms for dispatched work alone. Completion allowances remain in default and overrides. They never transfer automatically to exhaustion. A failed run stays ineligible even when its projection is unknown.

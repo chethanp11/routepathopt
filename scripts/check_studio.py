@@ -84,6 +84,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as out:
         branch_path.write_text(json.dumps(branch))
         failed = json.loads(Path("examples/parallel.json").read_text())
         failed["stages"][1]["replan"] = {"limit": 0, "failures": {"complex": 1}}
+        failed["cohorts"]["complex"]["failure"] = {"rework":.05,"extra_ms":250}
         failed_path = Path(out) / "failed.json"
         failed_path.write_text(json.dumps(failed))
         for f in [*sorted(Path("examples").glob("*.json")), tie_path, branch_path, failed_path]:
@@ -92,7 +93,8 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as out:
             if f == failed_path:
                 p.locator("#results details").filter(has_text="complex").locator("summary").click()
                 diagnostic = p.locator("#results").inner_text()
-                assert "Failed at breakdown · Total $0.04 · 450 ms" in diagnostic
+                assert "Failed at breakdown · Total $0.09 · 700 ms" in diagnostic
+                assert "Dispatched $0.04 · 450 ms · Additional rework $0.05 · 250 ms" in diagnostic
                 assert "rule · completed" in diagnostic
                 assert p.locator("#proposal").is_disabled()
             if f == branch_path:

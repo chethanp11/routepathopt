@@ -11,6 +11,7 @@ class Graph(unittest.TestCase):
         self.c["schema"]="routepathopt/2"
         for g in self.c["cohorts"].values():
             g["allowed"]={}
+            g["failure"]=dict(rework=0,extra_ms=0)
         self.s=self.c["stages"]=[
             dict(id="plan",type="model",models=["Small"],after=[]),
             dict(id="breakdown",type="tool",usd=.02,ms=350,after=["plan"],when=["complex"])]
@@ -155,3 +156,25 @@ class Graph(unittest.TestCase):
         r = self.failure()
         self.assertEqual((r["usd"], r["latency_ms"]), (.05, 100))
         self.assertNotIn("later", r["trace"]["steps"])
+
+    def test_failure_allowance(self):
+        self.parallel()
+        group = self.c["cohorts"]["complex"]
+        group["default"].update(rework=.05, extra_ms=250)
+        group.pop("failure", None)
+        self.assertEqual(optimise(self.c)["recommendation"]["outcomes"]["complex"]["latency"], 750)
+        self.s[1]["replan"] = dict(limit=0, failures={"complex": 1})
+        r = self.failure()
+        self.assertIsNone(r["usd"])
+        self.assertIsNone(r["latency_ms"])
+        self.assertEqual(r["accounting"]["dispatched_usd"], .04)
+        self.assertEqual(r["accounting"]["elapsed_ms"], 450)
+        group["failure"] = {"extra_ms":250}
+        self.assertEqual(self.failure()["latency_ms"], 700)
+        self.assertIsNone(self.failure()["usd"])
+        group["failure"]["rework"] = .05
+        for key in ("rule","zrule"):
+            self.s[2]["id"] = self.s[-1]["after"][0] = key
+            r = self.failure()
+            self.assertEqual((r["usd"], r["latency_ms"]), (.09, 700))
+            self.assertEqual(r["accounting"]["rework_usd"], .05)

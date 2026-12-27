@@ -90,7 +90,13 @@ def _outcome(data):
 
 
 def _evaluate(group, stages, models, plan=None, width=None):
-    fields(group, ["weight", "allowed", "limits", "default"], ["overrides", "outages", "reserves"])
+    fields(group, ["weight", "allowed", "limits", "default"], ["overrides", "outages", "reserves", "failure"])
+    allowance = group.get("failure", {})
+    fields(allowance, [], ["rework", "extra_ms"])
+    if plan is None and "failure" in group:
+        raise ValueError("Failure projections require graph workflows")
+    failure_cost, failure_delay = (number(allowance[k]) if allowance.get(k) is not None
+                                   else None for k in ("rework", "extra_ms"))
     positive(group["weight"])
     limits = group["limits"]
     fields(limits, ["min_acceptance", "min_coverage", "max_critical_error", "max_ms"])
@@ -160,15 +166,25 @@ def _evaluate(group, stages, models, plan=None, width=None):
         else:
             from .graph import timing
             cost, latency, edges, trace = timing(stages, plan, path, models)
-        latency += extra
+        exhausted = bool(trace and "failed_node" in trace)
+        if exhausted:
+            rework, extra = failure_cost, failure_delay
+        elapsed = latency
+        latency = elapsed + extra if extra is not None else None
         failures = {"acceptance": a < minimum or not a, "coverage": c < coverage,
-                    "critical_error": e > critical, "latency": latency > deadline}
-        if trace and "failed_node" in trace:
+                    "critical_error": e > critical, "latency": (latency if latency is not None else elapsed) > deadline}
+        if exhausted:
             failures["replan_exhausted"] = True
         if any(failures.values()):
             if len(failures_detail)<20:
                 failures_detail.append(dict(path=list(path), checks=[k for k,v in failures.items() if v],
-                                            usd=float(cost+rework), latency_ms=float(latency), trace=trace))
+                                            usd=float(cost+rework) if rework is not None else None,
+                                            latency_ms=float(latency) if latency is not None else None,
+                                            trace=trace, accounting=dict(
+                                                applies_on="exhaustion" if exhausted else "completion",
+                                                dispatched_usd=float(cost), elapsed_ms=float(elapsed),
+                                                rework_usd=float(rework) if rework is not None else None,
+                                                extra_ms=float(extra) if extra is not None else None)))
             for reason, failed in failures.items():
                 if failed:
                     rejects[reason] = rejects.get(reason, 0) + 1

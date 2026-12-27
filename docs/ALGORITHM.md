@@ -82,6 +82,9 @@ flowchart LR
   P --> R["Rule completes · 300 ms"]
   B --> L["Stop and charge launched attempts"]
   R --> L
+  L --> A{Failure allowance supplied?}
+  A -->|Yes| T["Show projected total · $0.09 and 700 ms"]
+  A -->|No| U["Show dispatch only · $0.04 and 450 ms"]
   L --> D["Draft skipped"]
 ```
 

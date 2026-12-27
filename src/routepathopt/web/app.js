@@ -147,7 +147,10 @@ function present({report:r,chart}) {
     d.rejections.forEach(v=>{
       node("p",v.path.join(" → ")+" · "+v.checks.join(", "),section);
       if(v.trace?.failed_nodes){
-        node("p","Failed at "+v.trace.failed_nodes.join(", ")+" · Total $"+v.usd+" · "+v.latency_ms+" ms",section);
+        const a=v.accounting;
+        const amounts=(cost,delay)=>(cost==null?"unknown cost":"$"+cost)+" · "+(delay==null?"unknown delay":delay+" ms");
+        node("p","Failed at "+v.trace.failed_nodes.join(", ")+" · Total "+amounts(v.usd,v.latency_ms),section);
+        node("p","Dispatched "+amounts(a.dispatched_usd,a.elapsed_ms)+" · Additional rework "+amounts(a.rework_usd,a.extra_ms),section);
         for(const [id,step] of Object.entries(v.trace.steps))
           node("p",id+" · "+step.state+" · "+step.attempts+" attempt(s) · $"+step.usd,section);
       }

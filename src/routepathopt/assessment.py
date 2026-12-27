@@ -133,6 +133,11 @@ def _prepare(data, inputs):
         inputs.resolve(group, prefix, ["weight"])
         inputs.resolve(group.setdefault("limits", {}), prefix + ".limits", LIMITS, policy=True)
         inputs.resolve(group.setdefault("default", {}), prefix + ".default", OUTCOMES)
+        if config.get("schema") == "routepathopt/2":
+            failure = group.setdefault("failure", {})
+            for field in ("rework", "extra_ms"):
+                failure[field] = inputs.read(f"{prefix}.failure.{field}", failure.get(field),
+                                             UNITS[field], optional=True)
         for i, override in enumerate(group.get("overrides", [])):
             inputs.resolve(override["outcome"], f"{prefix}.overrides.{i}", OUTCOMES)
         if "allowed" not in group:
