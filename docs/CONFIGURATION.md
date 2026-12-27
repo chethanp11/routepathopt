@@ -73,7 +73,9 @@ the window to quit. Python communicates over a local browser pipe. The
 context is offline. There is no listening socket or provider client.
 Only open trusted local scenarios. The studio supports exact-size workflows.
 
-Select a template, set model pools, use the cohort controls for eligibility
+Studio starts empty. For your own data import an [assessment](ASSESSMENT.md) or edit the profile JSON and apply it. Compare paths to see inputs, evidence, missing fields, projected amounts and any proposed policy. Clear removes the scenario and results. Use separate profiles for different volumes.
+
+For a legacy simulation, select a synthetic template, set model pools, use the cohort controls for eligibility
 and reserves, then compare. Use JSON to add models, edit overrides or set
 a path cap. Apply before switching back to form controls. The ordered list
 shows stage IDs and prerequisites. Graph order is determined by dependencies.

@@ -3,7 +3,8 @@ import json
 from pathlib import Path
 from fractions import Fraction
 from .simulation import _unique, positive
-from . import optimise
+from . import assess, optimise
+from .assessment import SCHEMA
 
 ROOT = Path(__file__).parent
 
@@ -14,6 +15,8 @@ def calculate(message):
         if len(text)>500000:
             raise ValueError("Input exceeds 500 KB")
         case = json.loads(text, object_pairs_hook=_unique, parse_float=Fraction)
+        if isinstance(case, dict) and case.get("schema") == SCHEMA:
+            return {"report": assess(case), "chart": []}
         if not isinstance(case,dict) or case.get("schema") not in ("routepathopt/1","routepathopt/2"):
             raise ValueError("Expected a supported scenario, not a report or policy")
         report = optimise(case)

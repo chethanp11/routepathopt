@@ -42,7 +42,21 @@ function weights() {
   const total=groups.reduce((n,[,g])=>n+g.weight,0);
   by("mix").textContent=groups.map(([k,g])=>k+" "+(total? (100*g.weight/total).toFixed(1)+"%":"—")).join(" · ");
 }
+const userMode=()=>scenario?.schema==="routepathopt-assessment/1";
 function render() {
+  const user=userMode();
+  by("mode").textContent=user
+    ?scenario.synthetic?"Synthetic assessment example · Replace sample data before using your own inputs.":"Your assessment · Import a profile or edit JSON below, apply it, then compare. Missing values stay unknown."
+    :"Synthetic simulation · Example results only. Choose Clear to use an assessment profile.";
+  by("designer").hidden=user;
+  by("volumes").parentElement.hidden=user;
+  by("editor").open=user;
+  if(user){
+    by("volumes").value="";
+    by("steps").replaceChildren();
+    by("inputs").replaceChildren();
+    sync();return;
+  }
   const stages=scenario.stages, graph=scenario.schema==="routepathopt/2";
   by("steps").replaceChildren();
   stages.forEach((stage,i)=>{
@@ -55,7 +69,7 @@ function render() {
       t.onchange=()=>{
         stage.type=t.value;
         if(t.value==="model"){delete stage.usd;delete stage.ms;stage.models=Object.keys(scenario.models);}
-        else {delete stage.models;stage.usd=0;stage.ms=0;}
+        else {delete stage.models;stage.usd=null;stage.ms=null;}
         render();
       };
       field(g,"After",stage,"after","list");
@@ -117,6 +131,27 @@ function present({report:r,chart}) {
   by("status").textContent=r.decision+" · "+r.reason;
   by("report").disabled=by("export").disabled=false;
   by("proposal").disabled=!r.policy;
+  if(r.schema==="assessment-report/1"){
+    node("h3",(r.synthetic?"Synthetic assessment example":"Your assessment")+" · workflow costs",area);
+    if(r.missing.length)node("p","Required inputs · "+r.missing.join(", "),area);
+    if(r.projected.length)node("p","Hypothetical changes · "+r.projected.join(", "),area);
+    if(r.without_fallbacks)node("p","Without fallbacks · "+r.without_fallbacks.decision,area);
+    if(r.economics){
+      const e=r.economics;
+      node("p",e.missing.length?"Full cost comparison needs · "+e.missing.join(", "):
+        "Lower spend · "+e.lower_spend+" · Net benefit over "+e.months+" months · $"+e.net_benefit_usd,area);
+      if(Object.keys(r.metering.attempts).length)
+        table(area,["Attempt","Stage","USD","Source","ms","Tokens / s"],Object.values(r.metering.attempts)
+          .map(a=>[a.id,a.stage,a.usd,a.source,a.elapsed_ms,a.tokens_per_second]));
+    }
+    const details=node("details","",area);
+    node("summary","Inputs, sources and model revisions",details);
+    table(details,["Key","Provider","Deployment","Revision"],Object.entries(r.catalogue)
+      .map(([k,v])=>[k,v.provider,v.deployment,v.revision]));
+    table(details,["Input","Value","Unit","Source"],Object.entries(r.inputs)
+      .map(([k,v])=>[k,v.value,v.unit,v.source]));
+    if(!r.search)return;
+  }
   if(winner){
     const summary=node("article","",area);
     node("h3","$"+winner.monthly_usd+" per month · "+winner.counts.paths+" path(s)",summary);
@@ -156,6 +191,7 @@ function present({report:r,chart}) {
       }
     });
   }
+  if(!chart.length)return;
   node("h3","Re-optimised at each volume",area);
   node("p","Each bar shows monthly USD. Saving compares the next smaller path cap. Gaps indicate infeasible choices.",area);
   const max=Math.max(1,...chart.map(p=>p.monthly_usd||0));
@@ -170,7 +206,7 @@ function present({report:r,chart}) {
 async function evaluateCase(source, importing=false){
   invalidate("Checking scenario…");
   const token=generation;
-  const volumes=importing?[]:by("volumes").value.split(",").map(Number);
+  const volumes=importing||userMode()||!by("volumes").value.trim()?[]:by("volumes").value.split(",").map(Number);
   const data=await window.calculate({source,volumes});
   if(token!==generation)return;
   if(data.error){
@@ -179,19 +215,20 @@ async function evaluateCase(source, importing=false){
     return;
   }
   if(importing){
-    scenario=JSON.parse(source);render();by("source").value=source;
+    by("volumes").value="";scenario=JSON.parse(source);render();by("source").value=source;
     by("status").textContent="Scenario loaded. Compare paths to inspect results.";
     return;
   }
   result=data.report;present(data);
 }
 function start(samples){
-  function load(name) {scenario=JSON.parse(samples[name]);render();}
+  function load(name) {by("volumes").value="2000,3333,3334,10000";scenario=JSON.parse(samples[name]);render();}
   by("reset").onclick=()=>load("card_portfolio");
   by("parallel").onclick=()=>load("parallel");
   by("blank").onclick=()=>{
-    load("card_portfolio");scenario.stages=[];scenario.schema="routepathopt/2";
-    for(const g of Object.values(scenario.cohorts))g.allowed={};render();
+    scenario={schema:"routepathopt-assessment/1",as_of:null,evidence_revision:null,split:null,
+      workflow:{schema:"routepathopt/1",volume:null,max_paths:null,models:{},stages:[],cohorts:{},costs:{}}};
+    render();
   };
   by("graph").onclick=()=>{
     scenario.schema="routepathopt/2";
@@ -225,5 +262,5 @@ function start(samples){
       setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     };
   }
-  load("card_portfolio");
+  by("blank").click();
 }

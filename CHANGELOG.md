@@ -8,7 +8,10 @@
 - #66 · Account for launched attempts on parallel failure, including simultaneous completions. [Timing rules](docs/ALGORITHM.md#workflows-and-bounded-search)
 - #34, #37 · Reserve evaluation spend before dispatch and freeze disjoint groups for selection and testing.
 - #35, #40 · Added the [paired offline benchmark](docs/EVALUATION.md#paired-offline-benchmark), [portfolio comparison](docs/RESEARCH.md#how-much-does-a-second-path-buy) and a counterexample. Ungraded recordings use a null grade.
-- Open [#67](https://github.com/chethanp11/routepathopt/issues/67) · Rejection totals include scenario rework and extra delay. The trace lists dispatched work separately.
+- #68, #69 · [Pinned profiles](docs/ASSESSMENT.md) and dated per-attempt pricing with separate wall time and streaming speed.
+- #67 · Exhaustion totals require explicit failure allowances. [Migrate to the dispatch fields](docs/CONFIGURATION.md#exhausted-graph-runs) for dispatched work alone.
+- #70 · Report experiment, development, review and ongoing costs independently. Missing rates suppress affected results.
+- #71 · Studio opens empty. The assess command and Python API consume the same user profile. The benchmark stays a synthetic example.
 
 ## 0.1.0 · 27 December 2026
 

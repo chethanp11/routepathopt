@@ -1,11 +1,11 @@
 """Explicit offline assessments. Legacy scenarios remain standalone simulations."""
 import json
 from copy import deepcopy
-from .metering import day, label, meter
 from fractions import Fraction
 from hashlib import sha256
 from pathlib import Path
 
+from .metering import day, label, meter
 from .optimise import optimise
 from .economics import compare
 from .simulation import COSTS, OUTCOMES, fields, load_config, name, number
@@ -44,6 +44,8 @@ class Inputs:
         fields(meta, ["value"], ["source", "unit", "as_of", "until", "revision",
                                  "fallback", "override", "enabled", "reason"])
         source = meta.get("source", "user")
+        if policy and source != "user":
+            raise ValueError("Policy settings require user input")
         if source not in ("user", "measured", "excluded") or meta.get("unit", unit) != unit:
             raise ValueError(f"Invalid source or unit at {path}")
         if meta.get("revision", revision) != revision:
@@ -97,6 +99,9 @@ def _prepare(data, inputs):
     inputs.resolve(config, "", ["max_paths"], policy=True)
     inputs.resolve(config.setdefault("costs", {}), "costs", COSTS)
     catalogue = {}
+    eligible = {key for s in config.get("stages", []) for key in s.get("models", [])}
+    eligible.update(key for g in config.get("cohorts", {}).values()
+                    for key in g.get("reserves", {}).values())
     identities = set()
     for key, model in config.get("models", {}).items():
         name(key)
@@ -115,7 +120,9 @@ def _prepare(data, inputs):
                 raise ValueError("Duplicate deployment and revision")
             identities.add(uid)
         catalogue[key] = identity
-        inputs.resolve(model, prefix, ("usd", "ms"), revision=identity.get("revision"))
+        for unit in ("usd", "ms"):
+            model[unit] = inputs.read(f"{prefix}.{unit}", model.get(unit), UNITS[unit],
+                                      revision=identity.get("revision"), optional=key not in eligible)
     stages = {}
     for index, stage in enumerate(config.get("stages", [])):
         fields(stage, ["id"], ["type", "after", "models", "when", "replan", "usd", "ms"])
@@ -143,12 +150,12 @@ def _prepare(data, inputs):
             inputs.resolve(override["outcome"], f"{prefix}.overrides.{i}", OUTCOMES)
         if "allowed" not in group:
             inputs.missing.append(prefix + ".allowed")
-        for stage, eligible in group.get("allowed", {}).items():
-            if stage not in stages or set(eligible) - set(stages[stage]):
+        for stage, allowed_models in group.get("allowed", {}).items():
+            if stage not in stages or set(allowed_models) - set(stages[stage]):
                 raise ValueError("Undeclared stage or assignment")
         if catalogue and set(group.get("reserves", {}).values()) - catalogue.keys():
             raise ValueError("Undeclared reserve model")
-    return config, catalogue
+    return config, catalogue, eligible
 
 
 def stages_summary(config):
@@ -157,11 +164,15 @@ def stages_summary(config):
 
 
 def _assess(data, fallbacks):
-    fields(data, ["schema"], ["as_of", "evidence_revision", "split", "workflow", "attempts", "tariffs", "economics"])
+    fields(data, ["schema"], ["as_of", "evidence_revision", "split", "workflow", "attempts", "tariffs", "economics",
+                               "constraints", "synthetic"])
     if data["schema"] != SCHEMA:
         raise ValueError("Expected routepathopt-assessment/1")
+    if type(data.get("synthetic", False)) is not bool:
+        raise ValueError("Invalid synthetic marker")
     pin = fingerprint(data)
-    report = dict(schema="assessment-report/1", mode="user", decision="incomplete",
+    report = dict(schema="assessment-report/1", mode="example" if data.get("synthetic") else "user",
+                  synthetic=data.get("synthetic", False), decision="incomplete",
                   reason="Supply the missing inputs", policy=None, run_id=pin,
                   missing=[], inputs={}, catalogue={}, projected=[])
     for k in ("as_of", "evidence_revision", "split"):
@@ -174,7 +185,12 @@ def _assess(data, fallbacks):
     if data["split"] not in ("selection", "held_out"):
         raise ValueError("Declare selection or held_out")
     inputs = Inputs(data["as_of"], fallbacks)
-    config, catalogue = _prepare(data, inputs)
+    config, catalogue, eligible = _prepare(data, inputs)
+    caps = data.get("constraints", {})
+    fields(caps, [], ["max_variable", "max_upkeep"])
+    constraints = {key: inputs.read("constraints."+key, raw,
+                                   "stages" if key == "max_variable" else "USD/month", policy=True)
+                   for key, raw in caps.items()}
     ledger = meter(data, catalogue, inputs.as_of)
     for key, model in config.get("models", {}).items():
         if "sample" not in model:
@@ -200,15 +216,21 @@ def _assess(data, fallbacks):
                   projected=inputs.projected, as_of=data["as_of"], split=data["split"],
                   evidence_revision=label(data["evidence_revision"]),
                   scope="Workflow costs only", stage_inputs=stages_summary(config))
+    report["derivations"] = dict(
+        stage_analysis="lowest USD per accepted answer subject to cohort limits and caps",
+        workflow="volume * weighted mean of dispatch and rework + overhead",
+        inputs=["stage_inputs", "catalogue", "inputs", "metering"])
     if data["split"] == "held_out":
         report.update(decision="withheld", reason="Held-out evidence cannot select paths")
     elif not inputs.missing:
-        solved = optimise(config)
+        config["models"] = {k: m for k, m in config["models"].items() if k in eligible}
+        solved = optimise(config, **constraints)
         for k in ("schema", "evidence"):
             solved.pop(k)
         report.update(solved)
         if report["policy"]:
-            report["policy"].update(run_id=pin, catalogue=catalogue, status="proposed")
+            report["policy"].update(run_id=pin, catalogue=catalogue, status="proposed",
+                                    synthetic=report["synthetic"], projected=inputs.projected)
     report["economics"] = compare(data.get("economics", {}), report, inputs)
     return report
 
@@ -223,7 +245,7 @@ def assess(profile, *, expected_run_id=None):
         if any(v["source"] == "fallback" for v in report["inputs"].values()):
             baseline = _assess(data, False)
             report["without_fallbacks"] = {k: baseline[k] for k in
-                                           ("decision", "missing", "inputs")}
+                                           ("decision", "missing", "inputs", "economics")}
         return json.loads(json.dumps(report, default=float, allow_nan=False))
     except (KeyError, TypeError, AttributeError, IndexError, OverflowError) as err:
         raise ValueError("Invalid assessment structure") from err

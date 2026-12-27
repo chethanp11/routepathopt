@@ -115,7 +115,7 @@ def benchmark(scenario="base", *, micros=100_000_000, calls=10000, source=None,
     manifest = pins(source, scenario, partition)
     budget = Budget(micros, calls, CEILINGS)
     rows = {row["id"]: row for row in source["cases"]}
-    report = dict(schema="paired/1", synthetic=True, partition=partition, manifest=manifest.record(),
+    report = dict(schema="paired/1", synthetic=True, mode="example", partition=partition, manifest=manifest.record(),
                   weights=weights, monthly_requests=volume, extra_path_usd=upkeep,
                   stage_rates={m: dict(micros=c, ms=t) for m, (c, t) in RATES.items()}, max_ms=MAX_MS)
     if (partition["insufficient"] or set(partition["counts"]["train"]) != set(WEIGHTS)
@@ -156,7 +156,7 @@ def benchmark(scenario="base", *, micros=100_000_000, calls=10000, source=None,
 
 
 def main(args):
-    parser = argparse.ArgumentParser(prog="routepathopt benchmark", description=__doc__)
+    parser = argparse.ArgumentParser(prog="routepathopt benchmark", description="Synthetic card example only. Use assess for user profiles.")
     parser.add_argument("--scenario", choices=["base", "handoff", "counterexample"], default="base")
     parser.add_argument("--max-usd", default="100")
     parser.add_argument("--max-calls", type=int, default=10000)

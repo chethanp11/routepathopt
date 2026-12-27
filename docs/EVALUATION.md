@@ -194,3 +194,15 @@ flowchart TD
   H -->|More cases| E
   H -->|Complete| I["Compare paired gains and losses"]
 ```
+
+## Offline assessment checks
+
+Run `python -m unittest discover -s tests -v` from the checkout after installation. Run `python scripts/check_studio.py` with the Studio extra and Chromium. All example prices and grades are synthetic.
+
+| Check | Reproduction | Expected evidence |
+|---|---|---|
+| #68 | test_assessment.py | Changed prices invalidate pins. Zero, missing, excluded and disabled adjustments stay distinct. |
+| #69 | test_metering.py | $0.02504 derived charge, 130 ms duration, 30 tokens/s. Missing retry cost prevents totals. |
+| #67 | test_graph.py | Dispatched $0.04 and 450 ms survive unknown allowances. Explicit recovery yields $0.09 and 700 ms. |
+| #70 | test_economics.py | Roles, partial bills, shared grading and operating cost reversal are separate from selection. |
+| #71 | test_modes.py and check_studio.py | Empty input, two deployments, edits, fallback, export and reload across Python, CLI and local Studio. |

@@ -9,7 +9,25 @@ from . import load_config, optimise
 
 def main():
     parser = argparse.ArgumentParser(prog="routepathopt", description=__doc__,
-        epilog="Use routepathopt benchmark --help for paired offline card comparisons.")
+        epilog="Use assess --config PROFILE for your data or benchmark for the synthetic card example.")
+    if sys.argv[1:2] == ["assess"]:
+        from . import assess
+        parser.add_argument("command")
+        parser.add_argument("--config", type=Path, required=True, help="Your offline assessment JSON")
+        parser.add_argument("--expected-run-id")
+        parser.add_argument("--output", type=Path)
+        args = parser.parse_args()
+        try:
+            report = assess(args.config, expected_run_id=args.expected_run_id)
+            payload = json.dumps(report, indent=2, allow_nan=False)
+            if args.output:
+                with args.output.open("x", encoding="utf8") as out:
+                    print(payload, file=out)
+            else:
+                print(payload)
+            return 0 if report["policy"] else 2
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
     if sys.argv[1:2] == ["benchmark"]:
         from .benchmark import main as benchmark_main
         return benchmark_main(sys.argv[2:])
@@ -23,6 +41,7 @@ def main():
         parser.add_argument("destination", type=Path)
         args = parser.parse_args()
         try:
+            print("Synthetic example only", file=sys.stderr)
             content = (samples / (args.name + ".json")).read_bytes()
             with args.destination.open("xb") as f:
                 f.write(content)

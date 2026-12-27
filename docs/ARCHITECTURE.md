@@ -4,7 +4,11 @@
 
 ```mermaid
 flowchart TD
-  J["Scenario JSON"] --> V["Validate IDs, units and eligibility"]
+  Profile["User assessment"] --> Pin["Pin inputs, dates and attempts"]
+  Pin --> G{"Complete selection evidence?"}
+  G -->|No| I["Keep partial metrics and withhold proposal"]
+  G -->|Yes| V
+  J["Legacy simulation"] --> V["Validate IDs, units and eligibility"]
   V --> S["Simulate complete paths"]
   S --> Q{"All cohorts covered?"}
   Q -->|No| E{"Proven constraint or complete search?"}
@@ -83,3 +87,8 @@ Name reservation and licence approval remain open release decisions. If checks
 fail, discard the build and fix it before tagging. For a bad published build,
 pin the previous known-good version, review yanking and issue a corrected
 version. Never reuse a published version.
+
+
+### Assessment boundaries
+
+The API, assess command and Studio share [one input and cost flow](ASSESSMENT.md). A declared calibration sample can supply model-level elapsed time and per-call cost. Whole-path quality still needs supplied or measured cohort outcomes. Held-out results cannot train the policy. Additional lifecycle costs are compared after selection. Neither the experiment ledger nor a saved proposal can dispatch a call.

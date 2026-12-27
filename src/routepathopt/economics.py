@@ -9,7 +9,7 @@ SIDES = ("fixed", "routed")
 
 
 def _line(row, inputs, roles):
-    fields(row, ["id", "category", "basis", "side"], ["usd", "minutes", "hours", "role"])
+    fields(row, ["id", "category", "basis", "side"], ["usd", "minutes", "hours", "role", "count"])
     path = "economics." + label(row["id"])
     if "usd" in row:
         if {"minutes", "hours", "role"} & row.keys():
@@ -84,6 +84,17 @@ def compare(config, report, inputs):
                    else "minutes / 60 * role rate")
         lines.append(dict(id=key, category=category, side=side, basis=basis, usd=amount,
                           role=row.get("role"), formula=formula))
+        period = basis
+        if basis in ("per_release", "per_case"):
+            count = inputs.read(f"economics.{key}.count", row.get("count"),
+                                "releases" if basis == "per_release" else "cases/month", optional=True)
+            if count is not None and type(count) is not int:
+                raise ValueError("Supply an integer event count")
+            amount = amount * count if None not in (amount, count) else None
+            period = "once" if basis == "per_release" else "monthly"
+            lines[-1].update(count=count, extended_usd=amount)
+        elif "count" in row:
+            raise ValueError("A count requires a per-release or per-case basis")
         if category == "human_grading":
             if side != "common" or basis != "experiment":
                 raise ValueError("Count experiment grading once")
@@ -92,14 +103,14 @@ def compare(config, report, inputs):
                             "simulated" if "usd" in row else "derived", amount))
             continue
         if (category not in CATEGORIES or category in excluded or side not in (*SIDES, "common")
-                or basis not in ("once", "monthly")):
+                or period not in ("once", "monthly")):
             raise ValueError("Invalid lifecycle line or overlap with exclusion")
         categories.add(category)
         if amount is None:
             missing.append(key)
         else:
             for target in SIDES if side == "common" else (side,):
-                costs[target][basis] += amount
+                costs[target][period] += amount
     missing.extend(k for k in CATEGORIES if k not in categories)
     baselines = report.get("baselines", {})
     if not all(baselines.get(s) for s in SIDES):

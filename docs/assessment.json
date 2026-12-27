@@ -1,0 +1,35 @@
+{
+  "schema": "routepathopt-assessment/1",
+  "synthetic": true,
+  "as_of": "2026-12-01",
+  "split": "selection",
+  "evidence_revision": "illustration-only",
+  "workflow": {
+    "schema": "routepathopt/1",
+    "volume": 4500,
+    "max_paths": 2,
+    "models": {
+      "A": {"provider":"local","deployment":"team/a.v2:west","revision":"r1","ms":125,"usd":0.006},
+      "B": {"provider":"internal","deployment":"reports/b.3:blue","revision":"r2","ms":320,"usd":0.03}
+    },
+    "stages": [
+      {"id":"extract","models":["A"]},
+      {"id":"verify","models":["A","B"]},
+      {"id":"explain","models":["B"]},
+      {"id":"summarise","models":["A"]}
+    ],
+    "cohorts": {
+      "standard": {
+        "weight":3,"allowed":{},
+        "limits":{"max_ms":1200,"min_acceptance":0.95,"min_coverage":0.97,"max_critical_error":0},
+        "default":{"acceptance":0.98,"coverage":1,"critical_error":0,"rework":0,"extra_ms":0}
+      },
+      "exception": {
+        "weight":1,"allowed":{"verify":["B"]},
+        "limits":{"max_ms":1400,"min_acceptance":0.97,"min_coverage":0.97,"max_critical_error":0},
+        "default":{"acceptance":0.99,"coverage":1,"critical_error":0,"rework":0,"extra_ms":0}
+      }
+    },
+    "costs":{"extra_path":15,"extra_assignment":0,"extra_handoff":0,"variable_stage":0,"router_per_request":0}
+  }
+}

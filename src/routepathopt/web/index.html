@@ -18,13 +18,15 @@ div,li,td,th,p,h3{overflow-wrap:anywhere}table{border-collapse:collapse;width:10
 </style>
 <header>ROUTEPATHOPT · OFFLINE STUDIO<h1>Which stages should switch models?</h1>Compare complete workflows using your own assumptions.</header>
 <main>
-<section><h2>1. Start with a scenario</h2><button id="reset">Reset card example</button><button id="parallel">Parallel checks</button><button id="blank">Blank workflow</button>
+<section><h2>1. Start with a scenario</h2><button id="blank">Clear and start my assessment</button>
+<button id="reset">Synthetic card example</button><button id="parallel">Synthetic parallel example</button>
+<p id="mode"></p>
 <label>Import scenario<input id="file" type="file" accept=".json"></label></section>
-<section><h2>2. Design the workflow</h2><p>In a graph, list the stage IDs that must finish first. Separate IDs with commas. Leave prerequisites empty for a starting step.</p>
+<section><h2>2. Design the workflow</h2><div id="designer"><p>In a graph, list the stage IDs that must finish first. Separate IDs with commas. Leave prerequisites empty for a starting step.</p>
 <ol id="steps"></ol><button id="add">Add stage</button><button id="graph">Convert sequence to graph</button>
-<div id="inputs"></div>
-<details><summary>Edit all scenario fields as JSON</summary><textarea id="source" aria-label="Scenario JSON" rows="14"></textarea><button id="apply">Apply JSON</button></details></section>
-<section><h2>3. Compare policies</h2><label>Monthly volumes for the chart<input id="volumes" value="2000,3333,3334,10000"></label>
+<div id="inputs"></div></div>
+<details id="editor"><summary>Edit all scenario fields as JSON</summary><textarea id="source" aria-label="Scenario JSON" rows="14"></textarea><button id="apply">Apply JSON</button></details></section>
+<section><h2>3. Compare policies</h2><label>Monthly volumes for the chart<input id="volumes"></label>
 <button id="solve">Compare paths</button>
 <div id="error" role="alert"></div><p id="status" role="status"></p>
 <div id="results"></div>

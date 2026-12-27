@@ -25,7 +25,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as out:
             p.wait_for_function('document.querySelector("#status").textContent.indexOf("Checking")!==0')
         def save(key):
             print("Export", width, f.name, key, flush=True)
-            # Nineteen exports are exercised per viewport. Pace user actions to
+            # Pace user actions to
             # avoid a burst of ten or more downloads in a one-second window.
             time.sleep(0.2)
             with p.expect_download() as download:
@@ -36,13 +36,17 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as out:
         def upload(data):
             p.locator("#file").set_input_files(dict(name="case.json",mimeType="application/json",buffer=data.encode()))
             p.wait_for_function('document.querySelector("#status").textContent.match(/loaded|rejected/)')
-        click("blank")
-        click("add")
-        click("add")
-        p.get_by_role("button",name="Move up stage2").press("Enter")
-        p.get_by_role("button",name="Remove stage1").press("Enter")
+        assert "Small" not in p.locator("#source").input_value()
         solve()
-        assert "stage2" in p.locator("#error").inner_text()
+        assert "models" in p.locator("#results").inner_text()
+        assert p.locator("#proposal").is_disabled()
+        click("reset")
+        click("graph")
+        click("add")
+        p.get_by_role("button",name="Move up stage4").press("Enter")
+        p.get_by_role("button",name="Remove draft").press("Enter")
+        solve()
+        assert "stage4" in p.locator("#error").inner_text()
         click("parallel")
         solve()
         assert "500" in p.locator("#results").inner_text()
@@ -116,6 +120,29 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as out:
             if actual["policy"]: assert json.loads(save("proposal").read_text())==actual["policy"]
             assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert not errors,errors
+        from routepathopt import assess
+        f = Path("docs/assessment.json")
+        upload(f.read_text())
+        solve()
+        assert "Synthetic assessment example" in p.locator("#results").inner_text()
+        assert json.loads(save("report").read_text()) == assess(f)
+        assert json.loads(save("export").read_text()) == json.loads(f.read_text())
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        data = json.loads(f.read_text())
+        data["workflow"]["models"]["B"]["usd"] = dict(value=None, fallback=.03,
+                                                         enabled=True, reason="what-if")
+        p.locator("#source").fill(json.dumps(data))
+        assert p.locator("#report").is_disabled()
+        click("apply")
+        p.wait_for_function('document.querySelector("#status").textContent.includes("loaded")')
+        solve()
+        assert "Without fallbacks · incomplete" in p.locator("#results").inner_text()
+        click("blank")
+        assert p.locator("#results").inner_text() == ""
+        assert p.locator("#proposal").is_disabled()
+        assert not p.locator("#volumes").input_value()
+        assert "what-if" not in p.locator("#source").input_value()
+        assert not errors,errors
         print(width,30,flush=True)
         p.close()
     browser.close()

@@ -11,6 +11,14 @@
 | Is routing worth a pilot? | [RouteCostCheck](https://github.com/chethanp11/routecostcheck) (`routecostcheck`) | Compare one model, fixed specialists and selective routing on cost, quality and payback. |
 | Where should models change? | **RoutePathOpt** (`routepathopt`) | Identify the lowest-cost eligible paths and the impact of keeping each stage fixed. |
 
+## Assess your own workflow
+
+After [installation](#run-from-a-clean-checkout), run `routepathopt assess --config my-profile.json` or call `routepathopt.assess("my-profile.json")`. Studio opens with an empty assessment. Use the [profile guide and flow diagram](docs/ASSESSMENT.md) to specify your deployments, eligibility, outcomes, workload, limits and prices. A missing rate can leave timing visible while blocking a recommendation. Policy thresholds always come from you.
+
+Inspect **stage_analysis** for each model choice, **metering** for recorded calls and **economics** for supplemental setup and running costs. The path search compares workflow cost per accepted answer. Extra operating costs can change which design has lower total spend. A proposal never activates routing.
+
+To try the format offline, run `routepathopt assess --config docs/assessment.json`. This [synthetic four-stage example](docs/assessment.json) uses two deployment IDs. Keep its example label until you have replaced the sample inputs. The separate benchmark command replays only the bundled synthetic cards.
+
 ## One workload, two decisions
 
 An analyst needs either a routine card spending summary or an investigation into the groups driving a change. In this example, both requests need Capable for planning. Only investigations require it for analysis. Small can draft both.
@@ -93,7 +101,7 @@ Expect exit 2, an infeasible decision, a null policy and failed latency checks. 
 
 [RouteCostCheck](https://chethan-space.vercel.app/frameworks/routecostcheck) compares strategies and asks whether a pilot is worth funding. RoutePathOpt searches across multiple stages and quantifies the cost of removing each choice. The two tools use separate input formats. See [the economics article](https://chethan-space.vercel.app/insights/when-is-a-second-model-worth-it).
 
-The MVP compares single models, fixed specialists and variable assignments. Selection is exact only inside the specified finite search. Live inference, automatic classification, parallel branches, production deployment and continuous learning are outside this release. See [architecture and decisions](docs/ARCHITECTURE.md) and [related work](docs/RESEARCH.md).
+The MVP compares single models, fixed specialists and variable assignments. Selection is exact only inside the specified finite search. Live inference, automatic classification, production deployment and continuous learning are outside this release. See [architecture and decisions](docs/ARCHITECTURE.md) and [related work](docs/RESEARCH.md).
 
 ## Local workflow editor
 

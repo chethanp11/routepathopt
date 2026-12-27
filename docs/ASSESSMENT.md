@@ -79,3 +79,16 @@ Supply complete category totals on the stated basis. Each line represents all wo
 Monthly savings equal fixed minus routed operating costs including additional monthly lines. Net benefit equals monthly savings times months less incremental one-time investment. Payback uses positive monthly savings and nonnegative incremental investment. Missing prices, categories, attestation, horizon or comparison block these totals. Negative net benefit favours fixed on spend even if workflow selection preferred routing.
 
 Experiment evidence stays separate. Supply one line per shared human grading charge and one record per actual attempt, including failed grader calls. Actual covers recorded measured bills. User estimates are simulated. Measured usage priced from tariffs and effort times role rates are derived. These are subtotals of submitted records only. A missing charge blocks the recorded total. Reserves and authorisation are reported separately and never grant permission. Offline replay has no invoice. Live adapters must enforce approved ceilings and budgets for every call before dispatch. This assessment has no live dispatch.
+
+## Run and verify
+
+```sh
+routepathopt assess --config docs/assessment.json
+routepathopt assess --config my-profile.json --output new-report.json
+```
+
+The [four-stage illustration](assessment.json) sets synthetic to true. For a real run, start from a blank Studio profile and use your own data. The optional constraints object accepts max_variable and max_upkeep (USD/month). Omitted optional caps are unbounded, explicit nulls block selection. The search target is cost per accepted answer. There is no assumed savings target. Supply aggregate grades per cohort and complete path through default and overrides. Declare measured only for actual observations, never for untested alternatives. Do not mix held-out observations into selection. Each sample or grade belongs to the declared profile split.
+
+For occurrence-based costs choose per_case with an explicit count of charged cases per month or per_release with the total number of releases over the allocation period. The former contributes to monthly cost and the latter to total investment. Each line amount or effort covers one occurrence. Use the once or monthly basis for an already aggregated amount.
+
+Exit 0 indicates a proposed workflow. Exit 2 with a JSON report means no proposal. Validation errors go to stderr. Output paths must be fresh. Pass --expected-run-id to check a stored fingerprint. In Studio apply JSON, compare paths and export the profile and report separately. An edit invalidates the previous result. Clear returns to an empty profile. The older benchmark command is solely for replaying synthetic cards.
