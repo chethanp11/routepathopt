@@ -13,6 +13,6 @@ Use [GitHub Issues](https://github.com/chethanp11/routepathopt/issues?q=is%3Aiss
 | [7](https://github.com/chethanp11/routepathopt/issues/7) | 2.0 | Learn from historical application traces | Report drift, coverage gaps and release impact |
 | [8](https://github.com/chethanp11/routepathopt/issues/8) | 3.0 | Resolve approved paths at runtime | Measure overhead and test missing evidence and unavailable models |
 | [9](https://github.com/chethanp11/routepathopt/issues/9) | 3.0 | Recommend policy revisions | Prove the job cannot activate a policy |
-| [10](https://github.com/chethanp11/routepathopt/issues/10) | 3.0 | Demonstrate release and rollback | Publish private integration notes and resilience results |
+| [10](https://github.com/chethanp11/routepathopt/issues/10) | 3.0 | Demonstrate release and rollback | Publish integration notes and resilience results |
 
-For each sprint, demonstrate a working example and a failure, reconcile the arithmetic against an independent baseline, update diagrams and limits, and link passing checks. Use synthetic data in this repository. Review external costs and data permissions before any provider trials. Public release requires a separate decision.
+For each sprint, demonstrate a working example and a failure, reconcile the arithmetic against an independent baseline, update diagrams and limits, and link passing checks. Use synthetic data in this repository. Review external costs and data permissions before any provider trials. Package registry publication requires a separate decision.

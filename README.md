@@ -1,12 +1,12 @@
-# RoutePathOpt
+# RoutePathOpt – Routing Path Optimizer
 
-**Which stage earns a second model?** RoutePathOpt is a private, offline Python package for choosing model assignments in small sequential workflows. It finds the lowest cost per accepted answer under your assumptions and shows what changes if each stage must stay fixed.
+**Which stage earns a second model?** RoutePathOpt is an offline Python package for choosing model assignments in small sequential workflows. It finds the lowest cost per accepted answer under your assumptions and shows what changes if each stage must stay fixed.
 
-[Worked example](docs/WALKTHROUGH.md) · [Input reference](docs/CONFIGURATION.md) · [Algorithm](docs/ALGORITHM.md) · [Tests](docs/EVALUATION.md) · [Sprint backlog](docs/BACKLOG.md)
+[Interactive walkthrough](https://chethan-space.vercel.app/projects/routepathopt) · [Worked example](docs/WALKTHROUGH.md) · [Input reference](docs/CONFIGURATION.md) · [Algorithm](docs/ALGORITHM.md) · [Tests](docs/EVALUATION.md) · [Sprint backlog](docs/BACKLOG.md)
 
 ## One workload, two decisions
 
-An analyst needs either a routine card spending summary or an investigation into the groups driving a change. In this fictional example, planning always needs Capable. Only investigations require it for analysis. Small can draft both.
+An analyst needs either a routine card spending summary or an investigation into the groups driving a change. In this example, both requests need Capable for planning. Only investigations require it for analysis. Small can draft both.
 
 | Monthly requests | Best fixed | Best two paths, including $80 upkeep | Recommendation |
 |---:|---:|---:|---|
@@ -25,9 +25,11 @@ flowchart LR
 
 ## Run from a clean checkout
 
-Use Python 3.10 or newer. The repository is private. Start from an authorised checkout. There is no public package release.
+Use Python 3.10 or newer and install from this repository. No PyPI release is required.
 
 ```sh
+git clone https://github.com/chethanp11/routepathopt.git
+cd routepathopt
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install .

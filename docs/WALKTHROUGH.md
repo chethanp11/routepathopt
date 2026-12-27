@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Scenario](../examples/card_portfolio.json) · [Costs and search](ALGORITHM.md)
 
-The unit is a monthly request, already labelled routine or complex. Think of a total versus a contribution breakdown in a fictional portfolio. Models receive the required evidence. The example does not infer a cause from a contribution.
+The unit is a monthly request, already labelled routine or complex. Compare a monthly card spending total with a breakdown of how much each group contributed. Models receive the required evidence. The example does not infer a cause from a contribution.
 
 | Stage | Routine | Complex | Why |
 |---|---|---|---|
