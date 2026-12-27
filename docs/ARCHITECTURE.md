@@ -30,7 +30,7 @@ flowchart TD
 1. **Enumerate first.** A bounded exact solver gives future approximation methods a reference. Exceeding the budget fails explicitly.
 2. **Use whole-path evidence.** A weak handoff can reverse the result even if both models pass standalone checks. Store an expected complete outcome per path rather than multiply individual accuracy estimates.
 3. **Keep the dispatcher outside the optimiser.** An observable group is an input. A model failure during execution needs runtime handling in a later release. The MVP models a known outage only.
-4. **Preserve the assessment boundary.** Keep the assessment toolkit and simulator independent. Record assumptions manually until an exchange contract is agreed. The public walkthrough contains synthetic outputs only.
+4. **Preserve the assessment boundary.** Keep RouteCostCheck and RoutePathOpt independent. Record assumptions manually until an exchange contract is agreed. The public walkthrough contains synthetic outputs only.
 5. **Install from GitHub.** The source and example data are public. Package registry uploads are disabled in packaging metadata. Use a local checkout for your own scenarios and keep proprietary inputs out of commits and issue reports.
 
 ## Future operational boundary

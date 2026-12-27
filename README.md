@@ -4,6 +4,13 @@
 
 [Interactive walkthrough](https://chethan-space.vercel.app/projects/routepathopt) · [Worked example](docs/WALKTHROUGH.md) · [Input reference](docs/CONFIGURATION.md) · [Algorithm](docs/ALGORITHM.md) · [Tests](docs/EVALUATION.md) · [Sprint backlog](docs/BACKLOG.md)
 
+## Two Python packages for model routing
+
+| Question | Package | Result |
+| --- | --- | --- |
+| Is routing worth a pilot? | [RouteCostCheck](https://github.com/chethanp11/routecostcheck) (`routecostcheck`) | Compare one model, fixed specialists and selective routing on cost, quality and payback. |
+| Where should models change? | **RoutePathOpt** (`routepathopt`) | Identify the lowest-cost eligible paths and the impact of keeping each stage fixed. |
+
 ## One workload, two decisions
 
 An analyst needs either a routine card spending summary or an investigation into the groups driving a change. In this example, both requests need Capable for planning. Only investigations require it for analysis. Small can draft both.
@@ -25,7 +32,7 @@ flowchart LR
 
 ## Run from a clean checkout
 
-Use Python 3.10 or newer and install from this repository. No PyPI release is required.
+Use Python 3.10 or newer and install from this repository. PyPI publication is planned. For now, install from the checkout below.
 
 ```sh
 git clone https://github.com/chethanp11/routepathopt.git
@@ -64,6 +71,6 @@ Expect exit 2, an infeasible decision, a null policy and failed latency checks. 
 
 ## Where it fits
 
-The [Routing Assessment Framework](https://chethan-space.vercel.app/frameworks/routing-assessment-framework) compares strategies and asks whether a pilot is worth funding. RoutePathOpt searches across multiple stages and quantifies the cost of removing each choice. The two tools use separate input formats. See [the economics article](https://chethan-space.vercel.app/insights/when-is-a-second-model-worth-it).
+[RouteCostCheck](https://chethan-space.vercel.app/frameworks/routecostcheck) compares strategies and asks whether a pilot is worth funding. RoutePathOpt searches across multiple stages and quantifies the cost of removing each choice. The two tools use separate input formats. See [the economics article](https://chethan-space.vercel.app/insights/when-is-a-second-model-worth-it).
 
 The MVP compares single models, fixed specialists and variable assignments. Selection is exact only inside the specified finite search. Live inference, automatic classification, parallel branches, production deployment and continuous learning are outside this release. See [architecture and decisions](docs/ARCHITECTURE.md) and [related work](docs/RESEARCH.md).

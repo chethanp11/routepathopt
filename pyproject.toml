@@ -9,7 +9,10 @@ description = "Offline selective model routing for small sequential workflows"
 requires-python = ">=3.10"
 readme = "README.md"
 dependencies = []
-classifiers = ["Private :: Do Not Upload"]
+classifiers = ["Programming Language :: Python :: 3"]
+[project.urls]
+Repository = "https://github.com/chethanp11/routepathopt"
+Documentation = "https://chethan-space.vercel.app/projects/routepathopt"
 
 [project.scripts]
 routepathopt = "routepathopt.__main__:main"
