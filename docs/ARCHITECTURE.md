@@ -28,6 +28,11 @@ flowchart TD
 | [simulation.py](../src/routepathopt/simulation.py) | Duplicate-safe JSON, validation, eligibility, reserves, outcome filtering and diagnostics |
 | [optimise.py](../src/routepathopt/optimise.py) | Costs, exact search, locked-stage comparisons, crossover and proposal |
 | [__main__.py](../src/routepathopt/__main__.py) | Local input, volume overrides and optional report or policy export |
+| [evidence.py](../src/routepathopt/evidence.py) | Versioned attempts and a deterministic offline adapter |
+| [replay.py](../src/routepathopt/replay.py) | Check ordered attempts and reproduce serial handoffs in memory |
+| [manifest.py](../src/routepathopt/manifest.py) | Require compatible experiment revisions before replay |
+
+See [the replay flow and its limits](EVALUATION.md#pin-the-experiment-before-reusing-evidence).
 
 ## Decision records
 

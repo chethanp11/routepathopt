@@ -1,8 +1,10 @@
 """Replay a synthetic serial decision from immutable, ordered responses."""
 import json
 from dataclasses import asdict, dataclass, fields as members
+from hashlib import sha256
 
-from .evidence import Outcome, Request, Run, evaluate, identifier
+from .evidence import Outcome, Request, Run, evaluate
+from .manifest import Manifest, Mismatch
 from .simulation import _unique, fields
 
 SCHEMA = "replay/1"
@@ -29,14 +31,16 @@ def _decisions(run):
     return actions
 
 
-def freeze(scenario, run, grade):
+def freeze(manifest: Manifest, run: Run, grade: bool):
     """Encode normalised response values, without prompts or customer text."""
-    identifier(scenario)
+    manifest.check(run)
     if type(grade) is not bool or (grade and run.events[-1].output_id is None):
         raise ValueError("Expected a consistent final grade")
-    record = dict(schema=SCHEMA, scenario=scenario, case=run.events[0].request.case,
+    record = dict(schema=SCHEMA, manifest=manifest.record(), case=run.events[0].request.case,
                   events=[asdict(e) for e in run.events], decisions=_decisions(run),
                   grade=grade, status=run.status)
+    # Detect accidental edits. This is not a signature or proof of origin.
+    record["checksum"] = sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
     return json.dumps(record, sort_keys=True, indent=2, allow_nan=False) + "\n"
 
 
@@ -55,20 +59,23 @@ def _decode(entry):
     return Outcome(**dict(entry, request=Request(**entry["request"])))
 
 
-def replay(text, scenario, expected):
+def replay(text, manifest: Manifest, expected) -> Replay:
     """Return a whole verified decision or an evidence gap, never a partial run."""
     try:
         data = json.loads(text, object_pairs_hook=_unique)
-        fields(data, ("schema", "scenario", "case", "events", "decisions", "grade", "status"))
-        if data["schema"] != SCHEMA or scenario != data["scenario"]:
+        fields(data, ("schema", "manifest", "checksum", "case", "events", "decisions", "grade", "status"))
+        manifest.verify(data["manifest"])
+        if data["schema"] != SCHEMA:
             raise ValueError
         events = tuple(_decode(row) for row in data["events"])
         requests = tuple(expected)
         if not events or tuple(e.request for e in events) != requests:
             raise ValueError
         run = evaluate(requests, _Recorded(events))
-        if data != json.loads(freeze(scenario, run, data["grade"])):
+        if data != json.loads(freeze(manifest, run, data["grade"])):
             raise ValueError
         return Replay(run, data["grade"])
+    except Mismatch as exc:
+        return Replay(None, None, str(exc))
     except (TypeError, KeyError, ValueError, RecursionError):
         return Replay(None, None, "Missing, duplicate or incompatible recording")

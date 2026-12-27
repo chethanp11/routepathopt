@@ -1,4 +1,5 @@
 """Offline measurement of ordered attempts. No provider dependencies."""
+import re
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -10,7 +11,6 @@ STATUSES = ("ok", "timeout", "refusal", "unavailable", "unmetered")
 
 def identifier(value):
     """Only short, opaque identifiers belong in a recording."""
-    import re
     if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}", value):
         raise ValueError("Expected a short identifier")
 

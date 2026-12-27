@@ -1,6 +1,6 @@
 # RoutePathOpt – Routing Path Optimizer
 
-**Which stage earns a second model?** RoutePathOpt is an offline Python package for choosing model assignments in small sequential workflows. It finds the lowest cost per accepted answer under your assumptions and shows what changes if each stage must stay fixed.
+**Which stage earns a second model?** RoutePathOpt is an offline Python package for choosing model assignments in small sequences and branching workflows. Exact search finds the lowest cost per accepted answer under your assumptions and shows what changes if each stage must stay fixed.
 
 [Interactive walkthrough](https://chethan-space.vercel.app/projects/routepathopt) · [Worked example](docs/WALKTHROUGH.md) · [Input reference](docs/CONFIGURATION.md) · [Algorithm](docs/ALGORITHM.md) · [Tests](docs/EVALUATION.md) · [Sprint backlog](docs/BACKLOG.md)
 
@@ -29,6 +29,12 @@ flowchart LR
   R --> D["Draft · Small"]
   C --> D
 ```
+
+## Can I trust the comparison?
+
+- **Check what changed.** A calculation required only for complex requests can create two execution shapes with a single model choice. [Graph caps and fees](docs/CONFIGURATION.md#graph-path-accounting-and-migration) now count routing choices by default.
+- **Check what was searched.** A narrow search can miss a cheaper fixed design. Read the [evidence status](docs/CONFIGURATION.md#reading-incomplete-searches) before accepting another path.
+- **Reproduce a failure.** [Replay a recorded card decision](docs/EVALUATION.md#replay-a-handoff-failure) where the total is right but the group breakdown disappears. The Python replay API checks version pins and requires no live calls.
 
 ## Run from a clean checkout
 

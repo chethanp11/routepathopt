@@ -66,3 +66,51 @@ Replaying reads the supplied string in memory. A missing, repeated,
 reordered or incompatible event gives a gap with no grade or run. A
 recorded failure is a valid observation. Replay reproduces the recorded
 grade and cannot independently judge the response or infer an untried path.
+
+## Pin the experiment before reusing evidence
+
+Each frozen run embeds an [experiment/1 manifest](../src/routepathopt/manifest.py).
+Supply an independent expected manifest and ordered plan when reading it.
+The dataset, scenario, prompt, grader and price schedule must have immutable
+revision IDs. Pin every model and tool as an ID and revision pair. Include
+split IDs, an integer seed and the evaluation contract. Changing the order of
+the pins has no effect. Changing a revision invalidates the comparison.
+
+```python
+from dataclasses import replace
+from routepathopt.evidence import Request, evaluate, fake
+from routepathopt.manifest import Manifest
+from routepathopt.replay import freeze, replay
+
+pins = Manifest(dataset="cards-v1", scenario="routine-v2", prompt="summary-v3",
+                models=(("Small", "v1"),), tools=(), grader="rubric-v1",
+                prices="usd-v1", splits=("test-1",), seed=17)
+plan = [Request("card1", "draft", "Small", "v1", "case1")]
+observed = evaluate(plan, fake())
+recording = freeze(pins, observed, grade=True)
+assert replay(recording, pins, plan).run == observed
+changed = replay(recording, replace(pins, prices="usd-v2"), plan)
+assert changed.run is None and "prices" in changed.gap
+```
+
+A mismatch reports only field names. Recompute with fresh inputs before
+comparing. The checksum detects accidental edits. The caller must ensure
+that IDs refer to immutable artefacts and use only safe, synthetic codes.
+The package cannot detect a price or prompt silently edited under the same ID.
+Keep credentials, customer identifiers and raw text out of all fields.
+
+```mermaid
+flowchart TD
+  A["Expected plan and version pins"] --> V{"Same experiment?"}
+  B["Frozen decision"] --> V
+  V -->|No| G["Evidence gap"]
+  V -->|Yes| C{"Complete ordered attempts?"}
+  C -->|No| G
+  C -->|Yes| R["Replay responses and tool results in memory"]
+  R --> D{"Handoffs, status and checksum consistent?"}
+  D -->|No| G
+  D -->|Yes| E["Inspect cost, time and final grade"]
+```
+
+A replay is separate from the optimiser. It cannot change a policy or
+trigger calls. Paired benchmarking and evaluation spend limits are still pending.

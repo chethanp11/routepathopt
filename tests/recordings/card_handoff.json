@@ -1,5 +1,6 @@
 {
   "case": "card1",
+  "checksum": "5989ac0af35c93effaa2f79a53947ac2e2f52bbeca004edf828451efb64d08b5",
   "decisions": [
     "handoff",
     "handoff",
@@ -100,7 +101,35 @@
     }
   ],
   "grade": false,
-  "scenario": "cards",
+  "manifest": {
+    "contract": "evaluation/1",
+    "dataset": "cards-v1",
+    "grader": "groups-v1",
+    "models": [
+      [
+        "Capable",
+        "v1"
+      ],
+      [
+        "Small",
+        "v1"
+      ]
+    ],
+    "prices": "usd-v1",
+    "prompt": "draft-v3",
+    "scenario": "cards",
+    "schema": "experiment/1",
+    "seed": 17,
+    "splits": [
+      "test-1"
+    ],
+    "tools": [
+      [
+        "Totals",
+        "v2"
+      ]
+    ]
+  },
   "schema": "replay/1",
   "status": "ok"
 }
