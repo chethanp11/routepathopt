@@ -231,7 +231,8 @@ def attempt_cost(a):
     )
     key(a["id"])
     key(a["stage"])
-    number(a["ms"])
+    if a["ms"] is not None:
+        number(a["ms"])
     require(
         a["kind"] in COSTS and a["status"] in ("ok", "failed", "timeout"),
         "Unknown attempt type or status",
@@ -245,6 +246,9 @@ def attempt_cost(a):
             require(
                 type(a[k]) == int and number(a[k]) >= 0, "Token counts must be integers"
             )
+    for k in ("input_per_million", "output_per_million"):
+        if k in a:
+            number(a[k])
     if "usd" in a:
         require(
             not any(k.endswith("_million") for k in a),

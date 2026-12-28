@@ -96,15 +96,15 @@ function line(title, items) {
       .join("")
   );
 }
-async function home() {
+async function home(empty = null) {
   clearTimeout(timer);
-  current = null;
+  current = empty;
   $("view").innerHTML = "";
   let a = await call("list");
   $("home").innerHTML =
-    '<section><h2>New assessment</h2><p>Use a redacted owner recording or connect to a test application. Opening a project makes no model calls.</p><div class="grid"><label>Project ID<input id="title" required placeholder="Short label without spaces"></label><label>Recorded runs or scope<input type="file" id="file" accept=".json"></label></div><div class="row"><button id="import" class="primary">Import recorded runs</button><button id="connect" ' +
+    '<section><h2>New assessment</h2><p>Use a redacted owner recording or connect to a test application. Opening a project makes no model calls.</p><div class="grid"><label>Project ID<input id="title" required placeholder="Short label without spaces"></label><label>Recorded runs or scope<input type="file" id="file" accept=".json"></label></div><div class="row"><button id="new">New assessment</button><button id="import" class="primary">Import recorded runs</button><button id="connect" ' +
     (a.connected ? "" : "disabled") +
-    ">Test connection</button></div><small>" +
+    ">Test connection</button><button id=cancel hidden>Cancel discovery</button></div><small>" +
     (a.connected
       ? "Reads permissions and stage metadata only."
       : "For live testing, launch with --source and your authorised UAT adapter URL.") +
@@ -117,7 +117,8 @@ async function home() {
           '">' +
           esc(p.title) +
           "</button> · Revision " +
-          p.rev +
+          p.rev + " · " + esc(p.source) + " · " + esc(p.state) +
+          " · " + esc(p.next) + (p.recovered ? " · Recovered" : "") +
           " · " +
           new Date(p.updated * 1000).toLocaleString() +
           "</p>",
@@ -129,8 +130,29 @@ async function home() {
   a.projects.forEach((p, i) =>
     bind("pr" + i, async () => show(await call("open", { id: p.id }))),
   );
+  if (empty) {
+    $("title").value = empty.title;
+    $("title").readOnly = true;
+    $("new").textContent = "All assessments";
+    $("view").innerHTML = "<p>Draft saved locally. Attach an owner recording or test the connection.</p>" +
+      '<button id="discard">Remove draft</button>';
+    bind("discard", async () => {
+      if (confirm("Remove draft?")) { await call("delete"); await home(); }
+    });
+  }
+  bind("new", async () => home(empty ? null : await call("new", { title: $("title").value })));
   bind("connect", async () => {
-    let p = await call("connect", { title: $("title").value });
+    const request = crypto.randomUUID();
+    $("cancel").hidden = false;
+    $("connect").disabled = true;
+    bind("cancel", () => call("cancel", {request}));
+    let p;
+    try {
+      p = await call("connect", { request, title: $("title").value, attach: empty?.id });
+    } finally {
+      if ($("cancel")) $("cancel").hidden = true;
+      if ($("connect")) $("connect").disabled = false;
+    }
     if (p.notice) throw Error(p.notice);
     show(p);
   });
@@ -140,7 +162,7 @@ async function home() {
     show(
       await call("import", {
         title: $("title").value,
-        text: await file.text(),
+        text: await file.text(), attach: empty?.id,
       }),
     );
   });
@@ -300,13 +322,70 @@ function comparison(packet, ranking) {
     '>Open in Routing Decider</button><button id="change">Change models</button></div><p role="status" id="receipt"></p><small>Transfers redacted case IDs, assignments, checks, usage and charges. Excludes implementation and support costs. No deployment.</small></section>'
   );
 }
+function choices(d) {
+  const s = d.original, slots = new Map();
+  for (const [name, stage] of entries(s.stages)) {
+    if (!stage.binding) continue;
+    if (!slots.has(stage.binding)) slots.set(stage.binding, {stage, names: []});
+    slots.get(stage.binding).names.push(name);
+  }
+  let controls = "";
+  for (const [slot, {stage, names}] of slots) {
+    const groups = Object.keys(s.groups);
+    for (const group of stage.signal ? groups : [groups[0]]) {
+      const pool = [...new Set(Object.values(s.plans).map(plan => plan[group][slot]))];
+      const selected = d.bindings?.[group][slot] || stage.current;
+      controls += '<label>' + esc(names.join(" + ")) + (names.length > 1 ? " · shared" : "") +
+        " · " + (stage.signal ? esc(group) : "all groups") +
+        '<select class="slot" data-slot="' + esc(slot) + '" data-group="' +
+        esc(stage.signal ? group : "") + '" ' + (pool.length === 1 ? "disabled" : "") + '>' +
+        pool.map(v => "<option " + (v === selected ? "selected" : "") + ">" + esc(v) +
+          "</option>").join("") + "</select>" +
+        (pool.length === 1 ? "<small>" + esc(stage.reason || "Only one approved deployment") +
+          "</small>" : "") + "</label>";
+    }
+  }
+  return '<h3>Choose a deployment by stage</h3><p>Pick one permitted assignment here and include any additional plans below. Shared stages use one choice. Only exact owner-approved combinations can run.</p><div class="grid">' +
+    controls + '</div><p role="status" id="match"></p>';
+}
+
+function selection(scope) {
+  return Object.fromEntries(Object.keys(scope.groups).map(group => [group,
+    Object.fromEntries([...document.querySelectorAll(".slot")]
+      .filter(f => !f.dataset.group || f.dataset.group === group)
+      .map(f => [f.dataset.slot, f.value]))]));
+}
+
+function match(d) {
+  const picked = selection(d.scope);
+  const found = entries(d.original.plans).find(([, plan]) => entries(picked)
+    .every(([g, m]) => entries(m).every(([b, v]) => plan[g][b] === v)));
+  $("match").textContent = found ? "Approved combination · " + found[0] :
+    "Combination unavailable. Choose an approved mapping shown above.";
+  $("validate").disabled = $("save").disabled = !found;
+}
+
 function show(p) {
+  if (p.data.state === "empty") return home(p);
+  if (p.data.state === "aggregate") {
+    clearTimeout(timer);
+    current = p;
+    const a = p.data.access, b = a.baseline;
+    $("home").innerHTML = '<button id="back">All projects</button><button id="remove">Remove</button>';
+    $("view").innerHTML = "<section><h2>Final answers only · " + esc(a.revision) +
+      "</h2><p>Read-only baseline. Individual stages are unobservable. No attribution or model changes available.</p>" +
+      tiles({"Requests": b.requests, "Accepted": b.accepted, "Observed USD": money(b.usd),
+        "Elapsed ms": b.ms, "Score": b.score}) + "</section>";
+    bind("back", () => home());
+    bind("remove", async () => { if (confirm("Remove?")) { await call("delete"); await home(); } });
+    return;
+  }
   clearTimeout(timer);
   current = p;
   let d = p.data,
     s = d.scope,
     items = [...d.selection, ...d.holdout],
-    running = ["running", "stopping"].includes(d.state),
+    running = ["queued", "running", "stopping"].includes(d.state),
     draft = d.state === "draft";
   $("home").innerHTML =
     '<div class="row"><button id="back">All projects</button><b>' +
@@ -319,11 +398,22 @@ function show(p) {
     esc(s.revision) +
     '</small><button id="copy">Save a copy</button><button id="remove" class="danger">Remove</button></div>';
   $("view").innerHTML =
+    (d.state === "interrupted" ? '<p class="warn">Run interrupted. Check permissions and pricing with the owner, then review limits again.</p>' : "") +
+    (p.recovered ? '<p class="good">Recovered your last saved revision locally.</p>' : "") +
+    (d.state === "read_only" ? '<p class="warn">Read only. No authorised alternatives, price revision or enforced caps. Request an updated scope from the owner.</p>' : "") +
+    (d.state === "draft" ? '<p><a href="#requirements">Review grades and cases</a> · <a href="#requests">Check request and spend limits</a></p>' : "") +
+    (d.state === "partial" ? '<p class="warn">Partial recording. Supply the remaining cases and frozen validation upstream. No dispatch.</p>' : "") +
     '<section><div class="over">01 · Read-only application</div><h2>Workflow and eligible assignments</h2><p>' +
     esc(s.source) +
     " · " +
     esc(s.as_of) +
-    '</p><div class="grid">' +
+    "</p>" + tiles({
+      "Access": d.authorised ? "Authorised variants · rechecked at start" : "Observation only",
+      "Reported fields": d.access?.fields?.join(", ") || "See recorded attempts",
+      "Price revision": d.access?.pricing_revision || "No live rate reference",
+      "Selection / holdout cases": Object.keys(s.cases.selection).length + " / " + Object.keys(s.cases.holdout).length
+    }) +
+    '<div class="grid">' +
     entries(s.stages)
       .map(
         ([k, v]) =>
@@ -363,9 +453,11 @@ function show(p) {
         ]),
       ),
     ) +
-    "<details><summary>Evaluation requirements · " +
+    '<details id="requirements"><summary>Evaluation requirements · ' +
     esc(s.protocol.rubric) +
     "</summary>" +
+    table(["Group", "Selection cases", "Held-out cases"], Object.keys(s.groups).map(g =>
+      [g, ...["selection", "holdout"].map(part => Object.values(s.cases[part]).filter(x => x === g).length)])) +
     table(
       [
         "Group",
@@ -390,7 +482,7 @@ function show(p) {
     esc(d.state) +
     "</div><h2>Benchmark</h2>" +
     (draft
-      ? '<p>Select only owner-approved assignments. Comparators stay locked.</p><div class="grid">' +
+      ? choices(d) + '<p>Select only owner-approved assignments. Comparators stay locked.</p><div class="grid">' +
         Object.keys(d.original?.plans ?? s.plans)
           .map(
             (k) =>
@@ -436,7 +528,7 @@ function show(p) {
     (d.packet ? comparison(d.packet, p.ranking) : "") +
     '<details id="inspect"><summary>Inspect results · latest 200 runs</summary><div id="events"></div></details>';
   update(p);
-  bind("back", home);
+  bind("back", () => home());
   bind("remove", async () => {
     if (confirm("Remove this local project?")) {
       await call("delete");
@@ -473,18 +565,43 @@ function show(p) {
     let plans = [...document.querySelectorAll(".choose:checked")].map(
       (x) => x.value,
     );
-    show(await call("configure", { plans, limits }));
+    const buttons = ["back", "save", "validate", "remove", "copy"].map($);
+    for (const button of buttons) button.disabled = true;
+    try {
+      show(await call("configure", { plans, limits, bindings: selection(s) }));
+    } finally {
+      for (const button of buttons) button.disabled = false;
+    }
   }
+  $("view").oninput = null;
+  if (draft) match(d);
   if (draft)
     $("view").oninput = () => {
+      match(d);
       if ($("review")) $("review").innerHTML = "";
     };
   bind("save", save);
   bind("validate", async () => {
-    if (draft) await save();
+    if (draft) {
+      for (const k of ["requests", "seconds", "usd", "per_request_usd"]) {
+        const f = $(k);
+        if (f.value === "" || f.valueAsNumber > s.limits[k] || f.valueAsNumber < 0 ||
+          (["seconds", "requests"].includes(k) && !f.valueAsNumber) ||
+          (k === "requests" && !Number.isInteger(f.valueAsNumber))) {
+          f.focus();
+          throw Error("Supply a valid limit within the owner cap of " + s.limits[k]);
+        }
+      }
+      await save();
+    }
     let a = await call("validate");
     $("review").innerHTML =
+      "<h3>Review paid owner run</h3><p>Only start after checking the owner rate revision and all caps. Final bills are unknown until receipts arrive. Stopping prevents future calls only.</p>" +
+      table(["Exact plan", "Group", "Deployments"], entries(a.manifest).flatMap(([k, m]) =>
+        entries(m).map(([g, slots]) => [k, g, entries(slots).map(([slot, v]) => slot + " → " + v).join(", ")]))) +
       tiles({
+        "Rate revision": a.pricing, "Settled USD": money(a.settled_usd),
+        "Remaining seconds": a.remaining_seconds,
         "Requests up to": a.max_requests,
         "Max USD": money(a.max_usd),
         "Time limit (s)": a.seconds,
@@ -555,15 +672,16 @@ function update(p) {
       (d.packet?.result.holdout.length ??
         Math.min(4, Object.keys(s.plans).length));
   $("live").innerHTML =
+    (d.pending ? '<p class="warn">One outstanding reservation. Total spend is unknown until settlement.</p>' : "") +
     tiles({
-      "Recorded runs": rows.length + " / " + max,
+      "State": d.state, "Run": d.run, "Recorded runs": rows.length + " / " + max,
       "Observed spend": money(
-        Number.isFinite(sum) && rows.every((r) => r.evaluation_usd != null)
+        !d.pending && rows.length && Number.isFinite(sum) && rows.every((r) => r.evaluation_usd != null)
           ? sum
           : null,
       ),
       "Budget remaining": money(
-        s.limits &&
+        s.limits && !d.pending && rows.length &&
           Number.isFinite(sum) &&
           rows.every((r) => r.evaluation_usd != null)
           ? s.limits.usd - sum
@@ -576,9 +694,9 @@ function update(p) {
     '" max="' +
     max +
     '"></progress>';
-  $("events").innerHTML = table(
+  $("events").innerHTML = "<p>Observed by the application. A dash means unavailable. Missing token counts or timings are never estimated.</p>" + table(
     [
-      "Case",
+      "Case", "Group", "Attempt", "Effective deployment",
       "Plan",
       "Stage",
       "Status",
@@ -592,7 +710,7 @@ function update(p) {
       .slice(-200)
       .flatMap((r) =>
         r.attempts.map((a) => [
-          r.case,
+          r.case, s.cases.selection[r.case] ?? s.cases.holdout[r.case], a.id, a.deployment,
           r.plan,
           a.stage,
           a.kind + " · " + a.status,
@@ -609,12 +727,12 @@ function update(p) {
         ]),
       ),
   );
-  if (["running", "stopping"].includes(d.state))
+  if (["queued", "running", "stopping"].includes(d.state))
     timer = setTimeout(async () => {
       try {
         let v = await call("open");
         if (current?.id !== p.id) return;
-        if (["running", "stopping"].includes(v.data.state)) update(v);
+        if (["queued", "running", "stopping"].includes(v.data.state)) update(v);
         else show(v);
       } catch (e) {
         fail(e);

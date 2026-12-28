@@ -168,6 +168,8 @@ class Owner:
                 revision=self.s["revision"],
                 isolated=True,
                 enforces_caps=True,
+                can_test=True, pricing_revision="test-rates-1",
+                fields=["attempts", "grades", "bills", "timing"],
             )
         if path.startswith("receipts/"):
             return self.receipts[path.split("/")[1]]

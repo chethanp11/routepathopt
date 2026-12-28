@@ -10,3 +10,7 @@ from .candidates import assignments
 from .ranking import selection_report
 
 __all__ += ["nominate", "rank", "validate", "assignments", "digest", "selection_report"]
+
+from .recording import Recorder, discover
+
+__all__ += ["Recorder", "discover"]

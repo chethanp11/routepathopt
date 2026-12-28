@@ -23,8 +23,8 @@ python -m pip install git+https://github.com/chethanp11/routing-optimizer.git
 routing-optimizer studio
 ```
 
-1. **Connect or import** an authorised test adapter or a recorded assessment. A generic application key alone cannot expose model choices.
-2. **Review and approve** the allowed assignments and hard test limits. Only the application executes requests.
+1. **New assessment** saves a local draft. Connect or import an authorised test adapter or a recorded assessment. A generic application key alone cannot expose model choices.
+2. **Choose deployments** by stage and group. Review and approve the allowed assignments and hard test limits. Only the application executes requests.
 3. **Inspect** final quality by group and the execution cost per accepted answer. Save the evidence or open a qualified plan in [Routing Decider](https://github.com/chethanp11/routing-decider). No production changes are made.
 
 [Workspace and data contract](docs/WORKSPACE.md) · [Routing Decision Engine](https://chethan-space.vercel.app/frameworks/routing-decision-engine) · [Investment walkthrough](https://github.com/chethanp11/routing-decider/blob/main/docs/WORKSPACE.md)

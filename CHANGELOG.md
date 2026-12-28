@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+Added resumable drafts, aggregate inspection, owner recording and permission checks before each dispatch. Live adapters now require explicit test permission and a price revision. See [adapter migration](docs/WORKSPACE.md#adapter-migration-and-measurement). Automatic candidate generation remains separate.
+
 ## 0.3.0
 
 Added selection-only ranking and coverage in Studio, CLI and Python. Existing nomination packets retain their format. Import `assignments` from `routing_optimizer`. Removed the release, resolver, sandbox and overhead modules and retired rollout helpers from reassessment. See [migration](docs/WORKSPACE.md#read-the-shortlist).

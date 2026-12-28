@@ -6,7 +6,16 @@
 
 ```mermaid
 flowchart TD
- A[Owner records or UAT adapter] --> B[Validate unchanged workflow]
+ A[New assessment or saved draft] --> P{Evidence source}
+ P -->|Recording| B[Validate unchanged workflow]
+ P -->|Read permissions| Q{Authorised variants and caps?}
+ Q -->|No| R[Inspect available evidence only]
+ Q -->|Yes| T[Choose bindings and review exact manifest]
+ T --> U{Explicit approval}
+ U -->|Yes| V[Recheck permissions and reserve each request]
+ V --> W{Receipts complete?}
+ W -->|No| X[Stop and reconcile original receipt]
+ W -->|Yes| B
  B --> C[Rank permitted assignments]
  C --> D[Freeze candidate and comparators]
  D --> E{Matched final quality passes?}
@@ -33,17 +42,45 @@ Run `routing-optimizer studio` or add `--no-browser --workspace PATH`. The loopb
 
 **Inspect and transfer** · Inspect the ledger, then save the nomination locally. **Open in Routing Decider** requires a compatible companion installed alongside this package. It sends a reviewed document to a local child process. Complete receipt in that browser or use a file on another machine. Diagnostic packets cannot justify a pilot. Changes require a new assessment and disjoint cases. This release reruns the permitted variants conservatively. No automatic reuse of previous grades.
 
+**Drafts and recovery** · Choose **New assessment** to save a blank project. Attach a file or discover metadata later. Resume shows the source, latest saved time, state and next step. Saving is transactional. The last saved project has a second checksummed record in the same database. Studio can recover from damaged project JSON. Keep a separate private backup for disk or database loss. Reinstall missing assets, use a writable workspace and use the newly printed URL after a port conflict.
+
+**Model choices** · Select a deployment by stage and group. A shared binding has one control. Only combinations already approved in the owner manifest can run. Additional checkboxes include comparison plans. The stage pool alone grants no authority. Review the exact assignments after saving. A partial recording is for inspection only.
+
 ## Owner integration
 
 The [executable owner harness](../tests/owner_app.py) documents the Python shapes and a local SQL query with two text classifiers. Its test rates, cases and models are illustrative. The package does not ship them. The application owns orchestration, model calls, data access, side effects and all internal retries. Provide only an isolated UAT endpoint with enforced aggregate per-request cost (including evaluation) and time limits. HTTPS is required except on 127.0.0.1. No redirects.
 
 | Operation | Required behaviour |
 |---|---|
-| GET /capabilities | Return revision, visibility (stages or final), isolated, enforces_caps and scope for stages. The revision must match the scope. Opaque applications allow no override. |
+| GET /capabilities | Return revision, visibility (stages or final) and scope for stages. Test permission requires can_test, isolated and enforces_caps all true, a pricing_revision identifier, scope limits and multiple approved plans. The revision must match the scope. Opaque applications allow no override. |
 | POST /execute | Resolve the opaque case on the owner's side. Verify revision, protocol, bindings, split, scope and evidence. Honour cap_usd and seconds before any call. Deduplicate by id across restarts. Return one completed observation. |
 | GET /receipts/{id} | Return the saved observation for the original request, without executing anything. |
 
 The request also includes the run ID, application, plan and approval context. The package limits whole application requests. The harness must enforce internal call limits and reject stale credentials or unknown bindings. A snapshot is refreshed while running. The local events operation accepts a project ID and cursor for up to 100 confirmed events at a time. Only one Studio process should own a running workspace.
+
+### Adapter migration and measurement
+
+Older adapters without explicit test permission or a pricing revision now open read-only. Set `can_read` false to deny inspection. Optional `expires` is a timezone-aware timestamp. Field availability is a list named `fields` drawn from attempts, tokens, bills, timing, grades and stream. For final-only visibility supply an optional `baseline` with observed requests, accepted, usd, ms and score. Omit unknown fields. No stage attribution is made. Metadata must remain stable during an approved run. Changing permissions, pricing or workflow requires a fresh review.
+
+Use `discover(adapter, timeout=15, cancel=event)` with an owner object implementing `call(path, payload=None, timeout=15)`. Cancellation discards responses. The callback must honour timeouts. Metadata reads may occur before every dispatch. The owner must enforce the approved price revision and time, aggregate spend and request caps across restarts, including retries and grading. Keep the reservation ID for receipt lookup. Never retry an uncertain execution. A changed scope needs a new run.
+
+Capture redacted observations inside the existing owner integration. The application supplies both iterables and every cost or usage value.
+
+```python
+from routing_optimizer import Recorder, nominate
+
+def capture(scope, selection_receipts, collect_holdout):
+    record = Recorder(scope)
+    for receipt in selection_receipts:
+        record.observe(**receipt)
+    required_plans = record.freeze()
+    for receipt in collect_holdout(required_plans):
+        record.observe(**receipt)
+    recording = record.snapshot()
+    return recording, nominate(recording)
+```
+
+Use the observation fields below. The application must collect independent holdout evidence only after freezing. Save a snapshot before freezing to inspect partial coverage. A direct bill can coexist with unavailable token counts and null attempt ms. Supply measured case latency separately. Missing charge or evaluation data blocks qualification. A recording grants no dispatch permission.
 
 ## Evidence contract
 

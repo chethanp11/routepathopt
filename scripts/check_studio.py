@@ -35,8 +35,18 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
                 page.locator("#" + k).press("Enter")
 
             page.fill("#title", "portfolio")
+            click("new")
+            expect(page.locator("#view")).to_contain_text("Draft saved")
             click("connect")
             expect(page.locator("#view")).to_contain_text("bigram@1")
+            expect(page.locator(".slot").first).to_be_disabled()
+            page.locator(".slot").nth(1).select_option(label="unigram@1")
+            expect(page.locator("#match")).to_contain_text("mixed")
+            click("save")
+            expect(page.locator("#home")).to_contain_text("Revision 3")
+            click("back")
+            click("pr0")
+            expect(page.locator("#match")).to_contain_text("mixed")
             click("validate")
             expect(page.locator("#start")).to_be_visible()
             assert len(owner.dispatched) == 0
@@ -73,6 +83,15 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
             with page.expect_download() as second:
                 click("export")
             validate(json.loads(second.value.path().read_text()))
+            click("back")
+            page.fill("#title", "opaque")
+            page.set_input_files("#file", dict(name="owner.json", mimeType="application/json",
+                buffer=json.dumps(dict(revision="one", visibility="final",
+                                       baseline=dict(requests=3, usd=.25))).encode()))
+            click("import")
+            expect(page.locator("#view")).to_contain_text("Final answers only")
+            expect(page.locator("#validate")).to_have_count(0)
+            assert len(owner.dispatched) == 20
             assert not errors, errors
             page.close()
             http.shutdown()

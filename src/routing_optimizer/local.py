@@ -4,7 +4,7 @@ import json, os, re, secrets, sqlite3, time, threading, webbrowser
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from contextlib import closing
-from .nomination import require, key
+from .nomination import require, key, digest
 
 
 def parse(text):
@@ -27,10 +27,14 @@ class Store:
         path = Path(path).expanduser()
         path.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.path = path / "projects.sqlite"
+        require(path.stat().st_mode & 0o222 and
+                (not self.path.exists() or self.path.stat().st_mode & 0o222),
+                "Read-only workspace. Choose a writable --workspace or copy the database first.")
         with closing(self.db()) as db:
             db.execute(
                 "create table if not exists projects (id text primary key,title text,rev integer,updated integer,data text)"
             )
+            db.execute("create table if not exists recovery (id text primary key, rev integer, data text, checksum text)")
         self.path.chmod(0o600)
 
     def db(self):
@@ -51,12 +55,24 @@ class Store:
                 "select title,rev,data from projects where id=?", (i,)
             ).fetchone()
             require(row, "Unknown project")
-            return dict(id=i, title=row[0], rev=row[1], data=parse(row[2]))
+            backup = db.execute("select rev,data,checksum from recovery where id=?", (i,)).fetchone()
+            try:
+                data = parse(row[2])
+                require(isinstance(data, dict) and "state" in data and
+                        (not backup or (backup[0] == row[1] and digest(data) == backup[2])),
+                        "Damaged project")
+            except (TypeError, ValueError, RecursionError):
+                require(backup and backup[0] == row[1] and digest(parse(backup[1])) == backup[2],
+                        "Project unreadable. Keep the original and restore a trusted workspace backup.")
+                data = parse(backup[1])
+                return dict(id=i, title=row[0], rev=row[1], data=data, recovered=True)
+            return dict(id=i, title=row[0], rev=row[1], data=data)
 
     def save(self, title, data, i=None, rev=None):
         key(title)
         now = int(time.time())
         with closing(self.db()) as db:
+            db.execute("BEGIN IMMEDIATE")
             if rev is None:
                 i = i or secrets.token_hex(16)
                 db.execute(
@@ -66,6 +82,9 @@ class Store:
                 rev = 0
             else:
                 self.write(db, i, title, data, rev, now)
+            db.execute("insert or replace into recovery values(?,?,?,?)",
+                       (i, rev + 1, encode(data), digest(data)))
+            db.commit()
         return dict(id=i, title=title, rev=rev + 1, data=data)
 
     def write(self, db, i, title, data, rev, now):
@@ -79,17 +98,28 @@ class Store:
 
     def delete(self, i, rev):
         with closing(self.db()) as db:
+            db.execute("BEGIN IMMEDIATE")
             require(
                 db.execute(
                     "delete from projects where id=? and rev=?", (i, rev)
                 ).rowcount,
                 "Refresh before removing this version",
             )
+            db.execute("delete from recovery where id=?", (i,))
+            db.commit()
 
 
 def server(app, port=0):
     token = secrets.token_urlsafe(32)
     assets = Path(__file__).parent / "web"
+
+    files = {}
+    for name in ("index.html", "app.js", "style.css"):
+        try:
+            files[name] = (assets / name).read_bytes()
+        except OSError:
+            raise ValueError("Studio assets missing. Reinstall the package and reopen your workspace.") from None
+        require(files[name], "Empty Studio asset. Reinstall the package.")
 
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
@@ -128,9 +158,7 @@ def server(app, port=0):
                 return self.reply(404, {})
             self.reply(
                 200,
-                (
-                    assets / ("index.html" if self.path == "/" else self.path[1:])
-                ).read_bytes(),
+                files["index.html" if self.path == "/" else self.path[1:]],
                 types[self.path],
             )
 
@@ -191,7 +219,12 @@ def server(app, port=0):
 
 
 def launch(app, port, quiet):
-    http = server(app, port)
+    try:
+        http = server(app, port)
+    except ValueError as exc:
+        if not port or "port unavailable" not in str(exc):
+            raise
+        http = server(app)
     print("Private launch URL (do not share):", http.url, flush=True)
     if not quiet:
         threading.Timer(0.25, lambda: webbrowser.open(http.url)).start()

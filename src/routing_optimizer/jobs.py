@@ -1,7 +1,8 @@
 """Owner-controlled UAT runs. Reserve before dispatch. Never retry an unknown outcome."""
 
-import threading, time, uuid, subprocess, sys, importlib.util
+import os, threading, time, uuid, subprocess, sys, importlib.util
 from copy import deepcopy
+from .recording import audit, discover, inspect_capabilities
 from .ranking import describe_selection
 from .local import Store, encode, parse
 from .nomination import (
@@ -32,6 +33,13 @@ def scope_data(s):
 
 
 def recorded(data):
+    if "frozen" not in data:
+        fields(data, ["scope", "selection"], ["holdout"])
+        require(not data.get("holdout"), "Freeze selection before importing holdout records")
+        rank(data["scope"], data["selection"])
+        d = scope_data(data["scope"])
+        d.update(selection=data["selection"], state="partial")
+        return d
     packet = nominate(data)
     return dict(
         **data, events=[], state="snapshot", pending=None, elapsed=None, packet=packet
@@ -68,7 +76,11 @@ def approval(d):
         "Increase approved limits or narrow the plan before testing",
     )
     return dict(
-        revision=digest(s),
+        revision=digest(s), manifest=s["plans"], permissions=d.get("authorised"),
+        pricing=d.get("access", {}).get("pricing_revision"),
+        remaining_seconds=max(0, limits["seconds"] - d["elapsed"]),
+        settled_usd=sum(e["usd"] for e in d["events"]),
+        cases={k: len(v) for k, v in s["cases"].items()},
         max_requests=maximum,
         max_usd=maximum * limits["per_request_usd"],
         seconds=limits["seconds"],
@@ -76,6 +88,8 @@ def approval(d):
 
 
 def resolve(d, row):
+    token = os.environ.get("ROUTING_TOKEN")
+    require(not token or token not in encode(row), "Remove credentials from receipt")
     pending = d["pending"]
     split = pending["split"]
     require(
@@ -117,6 +131,31 @@ class Workspace:
         self.jobs = {}
         self.lock = threading.RLock()
         self.transfers = {}
+        self.discoveries = {}
+
+    def authorised(self, d):
+        caps = discover(self.source)
+        require(caps["can_test"] and digest(caps) == d.get("authorised"),
+                "Permissions, pricing or workflow changed. Connect again.")
+
+    def summary(self, project):
+        try:
+            obj = self.store.get(project["id"])
+            d = obj["data"]
+            state = d["state"]
+            if state in ("running", "queued") and project["id"] not in self.jobs:
+                state = "reconcile" if d.get("pending") else "interrupted"
+            source = (d.get("scope") or {}).get("source", d.get("access", {}).get("visibility", "local"))
+            action = {
+                "draft": "Review assignments", "empty": "Attach evidence",
+                "reconcile": "Check outstanding receipt", "partial": "Complete recording upstream",
+                "interrupted": "Review before resuming", "stopped": "Review before resuming",
+                "queued": "Monitor", "running": "Monitor",
+            }.get(state, "Inspect evidence")
+            return dict(project, source=source, state=state, next=action,
+                        completed=len(d.get("events", [])), recovered=obj.get("recovered", False))
+        except (ValueError, KeyError, TypeError):
+            return dict(project, source="Unknown", state="unreadable", next="Restore a backup")
 
     def persist(self, p):
         return self.store.save(p["title"], p["data"], p["id"], p["rev"])
@@ -129,6 +168,8 @@ class Workspace:
         lim = s["limits"]
         previous = d["elapsed"]
         try:
+            d["state"] = "running"
+            p = self.persist(p)
             while True:
                 d["elapsed"] = previous + time.monotonic() - t0
                 work = next(plan_jobs(d), None)
@@ -142,6 +183,8 @@ class Workspace:
                     )
                     d["state"] = "finished"
                     break
+                self.authorised(d)
+                d["elapsed"] = previous + time.monotonic() - t0
                 if stop.is_set():
                     d["state"] = "stopped"
                     break
@@ -160,6 +203,9 @@ class Workspace:
                     application=s["application"],
                     revision=s["revision"],
                     scope=digest(s),
+                    permissions=d["authorised"],
+                    pricing_revision=d["access"]["pricing_revision"],
+                    limits=lim,
                     evidence=s["evidence"],
                     split=split,
                     case=cid,
@@ -171,6 +217,11 @@ class Workspace:
                 )
                 d["pending"] = task
                 p = self.persist(p)
+                remaining = lim["seconds"] - previous - (time.monotonic() - t0)
+                if stop.is_set() or remaining <= 0:
+                    d.update(pending=None, state="stopped" if stop.is_set() else "limit")
+                    break
+                task = dict(task, seconds=remaining)
                 reply = self.source.call(
                     "execute", task, timeout=min(60, task["seconds"])
                 )
@@ -183,6 +234,7 @@ class Workspace:
                     break
                 p = self.persist(p)
         except Exception:
+            d["elapsed"] = previous + time.monotonic() - t0
             d["state"] = "reconcile" if d.get("pending") else "interrupted"
         finally:
             try:
@@ -265,6 +317,28 @@ class Workspace:
         return status.copy()
 
     def action(self, q):
+        token = os.environ.get("ROUTING_TOKEN")
+        if token:
+            require(token not in encode(q), "Remove credentials from project data")
+        if q["op"] == "cancel":
+            with self.lock:
+                event = self.discoveries.get(q["request"])
+                if event:
+                    event.set()
+                return {}
+        if q["op"] == "connect":
+            request = key(q.get("request", uuid.uuid4().hex))
+            with self.lock:
+                require(request not in self.discoveries, "Already connecting")
+                self.discoveries[request] = stop = threading.Event()
+            try:
+                caps = discover(self.source, cancel=stop)
+                with self.lock:
+                    require(not stop.is_set(), "Discovery cancelled")
+                    return self.connect(q, caps)
+            finally:
+                with self.lock:
+                    self.discoveries.pop(request, None)
         with self.lock:
             result = self.handle(q)
             data = result.get("data") if isinstance(result, dict) else None
@@ -273,52 +347,33 @@ class Workspace:
                 return {**result, "ranking": describe_selection(data["scope"], packet["result"])}
             return result
 
-    def handle(self, q):
-        op = q["op"]
+    def attach(self, q, data):
+        if not q.get("attach"):
+            return self.store.save(q["title"], data)
+        project = self.store.get(q["attach"])
+        require(project["data"]["state"] == "empty" and project["rev"] == q["rev"],
+                "Project already changed. Reopen it.")
+        project["data"] = data
+        return self.persist(project)
+
+    def connect(self, q, caps):
+        token = os.environ.get("ROUTING_TOKEN")
+        require(not token or token not in encode(caps), "Remove credentials from source metadata")
         store = self.store
-        if op == "list":
-            return dict(
-                projects=store.listing(),
-                connected=bool(self.source),
-                storage=str(store.path),
-            )
-        if op == "import":
-            data = parse(q["text"]) if "text" in q else q["data"]
-            require(
-                isinstance(data, dict)
-                and not (set(data) & {"schema", "synthetic", "example_origin", "demo"}),
-                "Use an authorised scope or measured recording. Reports and examples cannot be imported.",
-            )
-            title = q["title"]
-            if "application" in data:
-                d = scope_data(data)
-            else:
-                d = recorded(data)
-            return store.save(title, d)
-        if op == "connect":
-            require(self.source, "Launch with --source first")
-            caps = self.source.call("capabilities")
-            fields(
-                caps, ["revision", "visibility", "isolated", "enforces_caps"], ["scope"]
-            )
-            key(caps["revision"])
-            if caps["visibility"] == "final":
-                return {
-                    "notice": "Final answers only. No stage binding or billing evidence. Ask the application owner for recorded stage runs."
-                }
-            require(
-                caps["visibility"] == "stages"
-                and caps["scope"]["revision"] == caps["revision"],
-                "Check workflow revision",
-            )
+        access = {k: v for k, v in caps.items() if k != "scope"}
+        if caps["visibility"] == "final":
+            if not caps["baseline"]:
+                return dict(notice="Final answers only. No aggregate evidence supplied.")
+            d = dict(state="aggregate", scope=None, access=access)
+        else:
             d = scope_data(caps["scope"])
-            require(
-                caps["isolated"] is True and caps["enforces_caps"] is True,
-                "Read-only source. Import records. Live tests require isolation and hard caps.",
-            )
-            d["authorised"] = digest(caps["scope"])
+            d["access"] = access
             d["original"] = deepcopy(caps["scope"])
-            d["source_id"] = digest(getattr(self.source, "url", "callback"))
+            if caps["can_test"]:
+                d["authorised"] = digest(caps)
+                d["source_id"] = digest(getattr(self.source, "url", "callback"))
+            else:
+                d["state"] = "read_only"
             if q.get("prior"):
                 prev = store.get(q["prior"])["data"]["scope"]
                 require(
@@ -333,12 +388,42 @@ class Workspace:
                     "Fresh case IDs required. Do not reuse the previous holdout.",
                 )
                 d["prior"] = q["prior"]
-            return store.save(q["title"], d)
+        return self.attach(q, d)
+
+    def handle(self, q):
+        op = q["op"]
+        store = self.store
+        if op == "list":
+            return dict(
+                projects=[self.summary(item) for item in store.listing()],
+                connected=bool(self.source),
+                storage=str(store.path),
+            )
+        if op == "import":
+            data = parse(q["text"]) if "text" in q else q["data"]
+            require(
+                isinstance(data, dict)
+                and not (set(data) & {"schema", "synthetic", "example_origin", "demo"}),
+                "Use an authorised scope or measured recording. Reports and examples cannot be imported.",
+            )
+            title = q["title"]
+            if "visibility" in data:
+                caps = inspect_capabilities(data)
+                caps["can_test"] = False
+                return self.connect(q, caps)
+            if "application" in data:
+                d = scope_data(data)
+                d["state"] = "read_only"
+            else:
+                d = recorded(data)
+            return self.attach(q, d)
+        if op == "new":
+            return store.save(q["title"], dict(state="empty", scope=None))
         i = q["id"]
         p = store.get(i)
         d = p["data"]
         s = d["scope"]
-        if op == "events":
+        if op in ("events", "status"):
             cursor = q.get("cursor", 0)
             require(
                 type(cursor) == int and 0 <= cursor <= len(d["events"]),
@@ -347,12 +432,18 @@ class Workspace:
             return dict(
                 events=d["events"][cursor : cursor + 100],
                 cursor=min(cursor + 100, len(d["events"])),
-                state=d["state"],
+                state=("stopping" if i in self.jobs and self.jobs[i].is_set() else
+                       "reconcile" if i not in self.jobs and d.get("pending") else
+                       "interrupted" if i not in self.jobs and d["state"] in ("running", "queued")
+                       else d["state"]),
+                pending=d.get("pending"),
                 run=d.get("run"),
             )
         if op == "open":
-            if i not in self.jobs and d["state"] == "running":
+            if i not in self.jobs and d["state"] in ("running", "queued"):
                 d["state"] = "reconcile" if d.get("pending") else "interrupted"
+            if s:
+                p["usage"] = audit(d["selection"] + d["holdout"])
             if i in self.jobs and self.jobs[i].is_set():
                 d["state"] = "stopping"
             return p
@@ -371,7 +462,7 @@ class Workspace:
         if op == "fork":
             require(
                 not d.get("pending")
-                and d["state"] in ("draft", "snapshot", "finished"),
+                and d["state"] in ("draft", "snapshot", "finished", "partial", "read_only", "empty", "aggregate"),
                 "Only unstarted or complete projects can be copied",
             )
             return store.save(q["title"], d)
@@ -382,7 +473,11 @@ class Workspace:
             )
             s = deepcopy(d.get("original", s))
             d["scope"] = s
-            chosen = q["plans"]
+            chosen = list(q["plans"])
+            if q.get("bindings"):
+                match = [k for k, plan in s["plans"].items() if plan == q["bindings"]]
+                require(len(match) == 1, "Choose a combination approved by the owner")
+                chosen += match
             require(
                 isinstance(chosen, list)
                 and chosen
@@ -390,6 +485,8 @@ class Workspace:
                 "Choose approved plans",
             )
             s["plans"] = {k: v for k, v in s["plans"].items() if k in chosen}
+            if "bindings" in q:
+                d["bindings"] = q["bindings"]
             if "limits" in q:
                 if "limits" in s:
                     require(
@@ -401,27 +498,24 @@ class Workspace:
                 s["limits"] = q["limits"]
             validate_scope(s)
             return self.persist(p)
-        if op in ("validate", "start"):
+        if op in ("validate", "estimate", "start", "resume"):
             require(
                 self.source
                 and digest(getattr(self.source, "url", "callback"))
                 == d.get("source_id")
                 and d.get("authorised")
-                and d["state"] in ("draft", "stopped", "interrupted", "running")
+                and d["state"] in ("draft", "stopped", "interrupted", "running", "queued")
                 and not d.get("pending"),
                 "Connect an approved isolated UAT source or import recorded evidence",
             )
+            require(d.get("access", {}).get("can_test"), "Reconnect to confirm test permissions")
             estimate = approval(d)
-            if op == "validate":
+            if op in ("validate", "estimate"):
                 return estimate
             require(estimate == q["approval"], "Scope changed. Review limits again")
-            caps = self.source.call("capabilities")
-            require(
-                caps.get("isolated") is True
-                and caps.get("enforces_caps") is True
-                and digest(caps.get("scope")) == d["authorised"],
-                "Permissions or workflow changed. Connect again.",
-            )
+            self.authorised(d)
+            if op == "resume":
+                require(d.get("run"), "No job to resume")
             if not d.get("run"):
                 for project in store.listing():
                     other = store.get(project["id"])["data"]
@@ -438,7 +532,7 @@ class Workspace:
                             "Holdout already reserved. Resume the original run or obtain fresh cases.",
                         )
             d.setdefault("run", uuid.uuid4().hex)
-            d["state"] = "running"
+            d["state"] = "queued"
             p = self.persist(p)
             stop = threading.Event()
             self.jobs[i] = stop
