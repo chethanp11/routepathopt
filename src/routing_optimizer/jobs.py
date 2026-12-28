@@ -16,7 +16,7 @@ from .nomination import (
     nominate,
     validate,
     digest,
-    check_row,
+    check_row, entry_cost, fixed, unresolved, needs_entry,
     key,
     number,
 )
@@ -62,6 +62,8 @@ def plan_jobs(d):
         existing = {(r["case"], r["plan"]) for r in d[split]}
         for cid in s["cases"][split]:
             for name in names:
+                if ("entry" in s and unresolved(s, cid) and not fixed(s["plans"][name])):
+                    continue
                 if (cid, name) not in existing:
                     yield split, cid, name
 
@@ -112,6 +114,10 @@ def resolve(d, row):
         "Incomplete charges. Reconcile with owner.",
     )
     charge = cost + row["evaluation_usd"]
+    if "entry" in d["scope"] and not any(r["case"] == row["case"] for r in d[split]):
+        amount = entry_cost(d["scope"]["entry"]["events"][row["case"]])
+        require(amount is not None, "Missing entry charge. Reconcile with owner.")
+        charge += amount
     d[split].append(row)
     d["events"].append(
         dict(
@@ -221,6 +227,11 @@ class Workspace:
                 )
                 if "contract" in s:
                     task["contract"] = s["contract"]
+                if "entry" in s:
+                    policy = s["entry"]
+                    event = policy["events"][cid]
+                    task["entry"] = dict(event=event["id"], label=event["label"],
+                                         revision=policy["revision"], reason=event["reason"])
                 d["pending"] = task
                 p = self.persist(p)
                 remaining = lim["seconds"] - previous - (time.monotonic() - t0)
@@ -258,6 +269,8 @@ class Workspace:
             packet["result"]["status"] == "qualified",
             "Only qualified plans may be sent",
         )
+        require(not needs_entry(packet),
+                "Unverified request groups. Supply entry observations or save for diagnostics.")
         code = packet["id"]
         if code in self.transfers and self.transfers[code]["state"] in (
             "waiting",

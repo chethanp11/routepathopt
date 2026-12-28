@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+Added [entry evidence](docs/ENTRY.md), class and cohort checks, distinct single-model and global fixed comparators and a version 3 handoff. Historical group-only files remain available for inspection.
+
 ## 0.5.0
 
 Added the [versioned owner interface](docs/WORKSPACE.md#versioned-application-interface) and validated skipped and repeated stages. Existing scopes retain their original packet format. The [historical trace converter](examples/integrations/hal_scicode.py) now runs from a repository checkout.

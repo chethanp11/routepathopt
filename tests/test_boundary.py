@@ -51,9 +51,12 @@ class Boundary(unittest.TestCase):
             nominate(d)
 
     def test_compatibility(self):
-        p = nominate(run())
+        from entry_app import capture
+        p = nominate(capture())
         with tempfile.TemporaryDirectory() as folder:
             w = Workspace(Path(folder) / "work.db")
+            with self.assertRaisesRegex(ValueError, "entry observations"):
+                w.transfer(nominate(run()))
             with (
                 patch("importlib.util.find_spec", return_value=None),
                 self.assertRaisesRegex(ValueError, "save"),

@@ -213,6 +213,19 @@ function reviewTransfer({ id, evidence, result }) {
     " · " +
     esc(scope.as_of) +
     "</p>" +
+    (result.entry
+      ? "<p>One entry observation per request · " + esc(result.entry.source) + " / " +
+        esc(result.entry.revision) + " · " + esc(result.entry.mode) +
+        ". Owner evidence, independently checked for consistency. Single model · " +
+        esc(result.entry.single_status) + ".</p>" +
+        table(["Comparison", "Execution saving / accepted"],
+          entries(result.entry.savings_per_accepted).map(([k, v]) =>
+            [k.replaceAll("_", " "), v == null ? "Unavailable" : money(v)])) +
+        table(["Plan", "Class", "Defaulted", "Retries", "Fallbacks", "USD / accepted"],
+          entries(result.validation).flatMap(([name, v]) => entries(v.groups).map(([g, row]) =>
+            [name,g,row.defaulted,row.retries,row.fallbacks,money(row.usd_per_accepted)]))) +
+        "<p>Includes entry event IDs, class labels, source, revision, default reasons and any supplied reference or cohort IDs.</p>"
+      : "<p>Legacy request groups. Entry classification is unverified. Supply entry observations before recommending class-based routing.</p>") +
     (details.length
       ? table(["Group", "Binding", "Current", "Proposed"], details)
       : "<p>No changed bindings.</p>") +
@@ -228,7 +241,7 @@ function reviewTransfer({ id, evidence, result }) {
 }
 function shortlist(report) {
   const c = report.coverage;
-  const roles = {current: "Current", no_routing: "No routing", best_fixed: "Best fixed",
+  const roles = {current: "Current", no_routing: report.entry ? "Single model" : "Legacy baseline", best_fixed: "Best fixed",
     best_variable: "Best variable", candidate: "Selected"};
   return '<h3>Selection · ' + esc(report.status.replaceAll("_", " ")) +
     '</h3><p>' + esc(report.objective) + '. ' + c.observed + ' observed, ' +
@@ -251,6 +264,9 @@ function comparison(packet, ranking) {
   let { result: r, evidence: e } = packet,
     s = e.scope,
     win = r.candidate;
+  const legacyVariable = !r.entry && r.holdout.some(k =>
+    Object.values(s.plans[k]).some(m => entries(m).some(([slot, model]) =>
+      model !== Object.values(s.plans[k])[0][slot])));
   let rows = Object.entries(r.validation),
     points = rows
       .map(([name, v]) => [
@@ -331,7 +347,7 @@ function comparison(packet, ranking) {
     ) +
     reviewTransfer(packet) +
     '<div class="row"><button id="export">Save assessment</button><button id="send" class="primary" ' +
-    (r.status === "qualified" ? "" : "disabled") +
+    (r.status === "qualified" && !legacyVariable ? "" : "disabled") +
     '>Open in Routing Decider</button><button id="change">Change models</button></div><p role="status" id="receipt"></p><small>Transfers redacted case IDs, assignments, checks, usage and charges. Excludes implementation and support costs. No deployment.</small></section>'
   );
 }

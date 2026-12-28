@@ -22,7 +22,7 @@ class Recorder:
         self._pairs = set()
 
     def observe(self, case, plan, *, effective, observed_at, score, checks,
-                accepted, corrected, ms, attempts, evaluation_usd, revision, skipped=None):
+                accepted, corrected, ms, attempts, evaluation_usd, revision, skipped=None, choice=None):
         data = self._data
         scope = data["scope"]
         split = "holdout" if "frozen" in data else "selection"
@@ -33,6 +33,8 @@ class Recorder:
             observed_at=observed_at, score=score, checks=checks, accepted=accepted,
             corrected=corrected, ms=ms, attempts=attempts, evaluation_usd=evaluation_usd,
         ))
+        if choice is not None:
+            row["choice"] = deepcopy(choice)
         if skipped is not None:
             row["skipped"] = deepcopy(skipped)
         seen = self._seen.copy()

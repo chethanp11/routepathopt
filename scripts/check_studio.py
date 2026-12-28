@@ -8,6 +8,7 @@ from routing_optimizer.local import Source, server
 from routing_optimizer.nomination import validate
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
+from entry_app import EntryApp
 from owner_app import Owner, endpoint, run
 
 with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
@@ -15,7 +16,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
         executable_path=os.getenv("CHROME"), args=["--disable-gpu"]
     )
     for width in (360, 1280):
-        owner = Owner(paths=True)
+        owner = EntryApp(mode="callback")
         with endpoint(owner) as url:
             ws = Workspace(Path(temp) / str(width), Source(url))
             http = server(ws)
@@ -56,6 +57,8 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
             print(width, "completed_ms", round((time.perf_counter() - start) * 1000))
             assert len(owner.dispatched) == 20
             expect(page.locator("#view")).to_contain_text("qualified")
+            expect(page.locator("#view")).to_contain_text("One entry observation")
+            expect(page.locator("#send")).to_be_enabled()
             expect(page.locator("#view")).to_contain_text("Selection · best explored")
             page.locator("#inspect summary").click()
             expect(page.locator("#events")).to_contain_text("Skipped")

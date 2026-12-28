@@ -12,6 +12,8 @@
 
 [Quick start](#quick-start) · [All guides](#documentation) · [Diagrams](docs/VISUALS.md) · [Python and CLI](docs/REFERENCE.md) · [Interactive walkthrough](https://chethan-space.vercel.app/projects/model-routing-toolkit) · [Contribute](CONTRIBUTING.md)
 
+**Classify once in your application.** Compare one model everywhere, a global assignment by stage and a fixed assignment for each entry class. See how much the extra variation saves at matched final quality. [Capture entry evidence and read the comparison](docs/ENTRY.md).
+
 **Which plan won, and how much did we test?** Review one row per distinct plan in Studio, or run `routing-optimizer rank --config selection.json`. See model choices, excluded groups and execution USD per accepted answer. Proving a win on selection still requires independent validation before handoff. [Read the shortlist](docs/WORKSPACE.md#read-the-shortlist).
 
 [Connect your application](docs/WORKSPACE.md#versioned-application-interface) · [Inspect external evidence](docs/WORKSPACE.md#inspect-external-evidence) · Check what was measured before comparing costs.

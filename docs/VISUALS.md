@@ -1,5 +1,7 @@
 # Routing Optimizer visual guide
 
+[From classification to a tested policy](ENTRY.md#from-entry-to-a-tested-policy)
+
 [Connect an application and verify its receipts](WORKSPACE.md#versioned-application-interface)
 
 [Current workspace and handoff](WORKSPACE.md) · Use `nominate` to compare measured execution alone. The scenario and profile APIs below remain separate.

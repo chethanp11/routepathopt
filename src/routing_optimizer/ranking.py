@@ -19,6 +19,9 @@ def describe_selection(scope, result):
         "best_variable": next((k for k in order if not fixed(plans[k])), None),
         "candidate": result["candidate"],
     }
+    if "entry" in scope:
+        roles["best_variable"] = result["optimized"]
+        order = result["ordered"]
     observed = sum(bool(row["groups"]) for row in rows.values())
     missing = [
         k for k, row in rows.items()
@@ -29,7 +32,9 @@ def describe_selection(scope, result):
     complete = not missing and len(rows) == possible
     if not order:
         outcome = "infeasible" if complete else "insufficient_coverage"
-    elif base not in order or result["fixed"] is None or scope["no_routing"] not in order:
+    elif base not in order or result["fixed"] is None or (
+        result.get("single_status") != "infeasible" and scope["no_routing"] not in order
+    ):
         outcome = "insufficient_coverage"
     elif order[0] == base:
         outcome = "no_gain" if complete else "no_gain_explored"
@@ -43,7 +48,7 @@ def describe_selection(scope, result):
             assignments=plans[k], fixed=fixed(plans[k]), **rows[k]
         ))
     return dict(
-        schema="routing-selection/1",
+        schema="routing-selection/1", entry="entry" in scope,
         objective="Execution USD per accepted final answer",
         cost_scope="execution_only", candidate=result["candidate"],
         status=outcome, roles=roles, plans=listing, selection_pin=result["selection_pin"],
