@@ -116,6 +116,8 @@ def inspect_capabilities(caps):
     require(scope.get("contract") == caps.get("contract"), "Owner contract mismatch")
     if "pricing_revision" in caps:
         result["pricing_revision"] = key(caps["pricing_revision"])
+        require(scope.get("pricing_revision", caps["pricing_revision"]) == caps["pricing_revision"],
+                "Pricing revision mismatch. Refresh the owner scope before testing.")
     result["can_test"] = (
         all(caps.get(k) is True for k in ("isolated", "enforces_caps", "can_test"))
         and "limits" in scope and len(scope["plans"]) > 1

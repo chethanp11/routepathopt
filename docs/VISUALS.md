@@ -1,5 +1,7 @@
 # Routing Optimizer visual guide
 
+[Verify the billing handoff](ENTRY.md#verify-the-billing-handoff)
+
 [From classification to a tested policy](ENTRY.md#from-entry-to-a-tested-policy)
 
 [Connect an application and verify its receipts](WORKSPACE.md#versioned-application-interface)

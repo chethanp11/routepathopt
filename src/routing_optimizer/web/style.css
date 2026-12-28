@@ -251,3 +251,5 @@ summary {
     overflow: visible;
   }
 }
+
+#payload { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 22rem; }

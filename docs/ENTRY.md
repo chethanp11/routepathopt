@@ -58,3 +58,30 @@ Read `result.entry.roles` for aliases and `lookup` for each class's assignment I
 Compare final acceptance and quality within each class and protected cohort. Failed attempts, defaults and incorrect predictions stay in the totals. A class needs direct observations even if it also handles defaults. The result includes coverage, retries, fallback counts and charges, critical failures and p95 latency. Workload-weighted execution cost divides weighted spend per request by weighted acceptance. Counts are observed counts. Ties favour fewer distinct assignments and fewer varying bindings. Recheck the simpler option when holdout savings disappear. A bounded search covers tested plans only.
 
 Use **Save assessment** for an independent installation. With both packages installed, **Open in Routing Decider** negotiates the exact schema before sending over a local pipe. Review, then confirm. After a lost acknowledgement reopen the same file in the same workspace. The content ID identifies the original project. Version 1 and 2 files remain readable. Their historical group-based results cannot establish entry classification. For a new class-based decision record genuine entry evidence. Never relabel a frozen file.
+
+## Verify the billing handoff
+
+```mermaid
+flowchart TD
+    A[Owner supplies price revision] --> B[Freeze selection and grade holdout]
+    B --> C{Execution evidence complete?}
+    C -->|No| D[Save diagnostic file]
+    C -->|Qualified| E[Inspect the exact export]
+    E --> F[Save assessment]
+    E --> G[Confirm local transfer]
+    G --> H{Valid receipt already saved?}
+    H -->|Yes| I[Return existing ID]
+    H -->|No| J[Review and confirm in Decider]
+    F --> J
+    J --> K[Read back saved evidence]
+    K --> I
+```
+
+**For new runs**, Studio carries the application’s pricing revision from discovery into the frozen scope. For a recording, supply the same opaque `scope.pricing_revision` before selection. This produces `routing-nomination/4`. It requires a compatible reader such as Routing Decider 0.6.1. A recording without a pricing revision retains its previous schema. Do not add one to a frozen file.
+
+1. Review the price revision, direct USD amounts, attempts priced from metered usage, missing amounts, incomplete model usage and missing evaluation charges for both phases. A direct amount does not prove that a provider issued a bill. Missing token counters stay unknown even if an amount is supplied.
+2. Open **Inspect exactly what will be sent**. Check that identifiers are opaque. Compare the attempts with the original billing export in your own environment. Keep prompts, invoices, secrets and customer records outside the packet.
+3. Save the file or confirm the local transfer. The receiver independently recomputes the packet and its comparator, grade and ledger fingerprints. Compare `id` and `result.handoff` with the Decider report's `result.plan_id` and `handoff`. The latter contains counts and fingerprints, without individual requests.
+4. If confirmation is interrupted, retry with the same saved evidence and receiver workspace. The local check verifies the stored packet before returning the original ID. If it was removed, confirm a new import. An unavailable receiver leaves **Save assessment** available.
+
+These checks establish that the two installations received the same evidence. For a billed acceptance run, independently reconcile owner-supplied charges, usage, final grades and the actual price revision. Keep missing costs unknown. Local test rates cannot satisfy this check.

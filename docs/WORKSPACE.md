@@ -137,7 +137,8 @@ The [local integration test](../tests/test_owner_contract.py) exercises the owne
 |---|---|---|
 | Existing unversioned scope and plain receipts | `routing-nomination/1` | Existing compatible readers and 0.5.0 |
 | `routing-owner/1` scope with versioned live receipts or recorded observations | `routing-nomination/2` | Routing Decider 0.5.0 or a compatible reader |
-| Owner contract with [entry observations](ENTRY.md) | `routing-nomination/3` | Routing Decider 0.6.0 or a compatible reader |
+| Frozen [pricing revision](ENTRY.md#verify-the-billing-handoff), including new Studio runs | `routing-nomination/4` | Routing Decider 0.6.1 or a compatible reader |
+| Owner contract without a pricing revision and with [entry observations](ENTRY.md) | `routing-nomination/3` | Routing Decider 0.6.0 or a compatible reader |
 | Final-only summary | Read-only summary | Preview only |
 
 Keep original recordings unchanged. Do not add a contract to a frozen recording or strip one to force a downgrade. Unsupported versions and mismatched identities fail validation. The receiver independently verifies the frozen selection, evidence and totals. The digest detects changed contents and does not authenticate the owner.
@@ -180,7 +181,7 @@ Use the observation fields below. The application must collect independent holdo
 
 ## Evidence contract
 
-The [executable schema and validator](../src/routing_optimizer/nomination.py) define `routing-nomination/1`, `routing-nomination/2` and `routing-nomination/3`. Use a separate recording per unchanged workflow. An attributed owner source is a trust boundary. Content checks detect accidental mutation, not who signed the data. Review provenance separately.
+The [executable schema and validator](../src/routing_optimizer/nomination.py) define `routing-nomination/1`, `routing-nomination/2`, `routing-nomination/3` and `routing-nomination/4`. Use a separate recording per unchanged workflow. An attributed owner source is a trust boundary. Content checks detect accidental mutation, not who signed the data. Review provenance separately.
 
 | Field | Contract |
 |---|---|

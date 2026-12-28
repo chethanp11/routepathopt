@@ -68,6 +68,13 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
                 click("export")
             packet = validate(json.loads(event.value.path().read_text()))
             assert packet["result"]["candidate"] == "mixed"
+            assert packet["schema"] == "routing-nomination/4"
+            expect(page.locator("#live")).to_contain_text("$0.386")
+            page.locator("#manifest summary").click()
+            expect(page.locator("#payload")).to_contain_text(packet["id"])
+            assert page.locator("#payload").text_content() == event.value.path().read_text()
+            assert not page.evaluate("document.documentElement.scrollWidth>innerWidth")
+            expect(page.locator("#view")).to_contain_text("Pricing revision · test-rates-1")
             click("back")
             click("pr0")
             expect(page.locator("#export")).to_be_visible()

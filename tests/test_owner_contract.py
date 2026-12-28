@@ -157,5 +157,5 @@ class OwnerContract(unittest.TestCase):
             self.assertEqual(len(self.owner.dispatched), 20)
             self.assertEqual(p["data"]["state"], "finished")
             packet = validate(json.loads(perform("export")["text"]))
-            self.assertEqual(packet["schema"], "routing-nomination/2")
+            self.assertEqual(packet["schema"], "routing-nomination/4")
             self.assertEqual(packet["result"]["candidate"], "mixed")

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+Preserve the pricing revision and charge coverage in version 4 exports. [Review the exact packet and recover a receipt](docs/ENTRY.md#verify-the-billing-handoff). Studio includes separate entry charges in observed spend.
+
 ## 0.6.0
 
 Added [entry evidence](docs/ENTRY.md), class and cohort checks, distinct single-model and global fixed comparators and a version 3 handoff. Historical group-only files remain available for inspection.

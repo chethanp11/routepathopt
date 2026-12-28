@@ -8,7 +8,7 @@ from .recording import audit, discover, inspect_capabilities
 from .ranking import describe_selection
 from .local import Store, encode, parse
 from .nomination import (
-    SCHEMA,
+    SCHEMA, PRICED_SCHEMA,
     fields,
     require,
     validate_scope,
@@ -20,6 +20,24 @@ from .nomination import (
     key,
     number,
 )
+
+
+def receiver_env():
+    # Source credentials are never required for a local handoff.
+    return {k: v for k, v in os.environ.items() if k != "ROUTING_TOKEN"}
+
+
+def saved_receipt(code):
+    """Ask the installed reader to check its own workspace without importing a plan."""
+    try:
+        reply = subprocess.run(
+            [sys.executable, "-I", "-m", "routing_decider", "receive", "--receipt"],
+            input=code + "\n", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            env=receiver_env(), text=True, timeout=5, check=True,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return reply == code
 
 
 def scope_data(s):
@@ -272,11 +290,9 @@ class Workspace:
         require(not needs_entry(packet),
                 "Unverified request groups. Supply entry observations or save for diagnostics.")
         code = packet["id"]
-        if code in self.transfers and self.transfers[code]["state"] in (
-            "waiting",
-            "received",
-        ):
-            return self.transfers[code]
+        state = self.transfers.get(code, {}).get("state")
+        if state == "waiting":
+            return self.transfers[code].copy()
         require(
             importlib.util.find_spec("routing_decider") is not None,
             "Install the compatible companion or save a file",
@@ -293,7 +309,7 @@ class Workspace:
                     "--capabilities",
                     *([packet["schema"]] if packet["schema"] != SCHEMA else []),
                 ],
-                stdin=subprocess.DEVNULL,
+                env=receiver_env(), stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
                 text=True,
@@ -308,14 +324,19 @@ class Workspace:
             raise ValueError(
                 "Incompatible Routing Decider. Upgrade the companion or save the assessment."
             ) from None
-        status = dict(state="waiting")
+        self.transfers.pop(code, None)
+        # Never trust a cached success after deletion, restart or a lost acknowledgement.
+        if saved_receipt(code):
+            self.transfers[code] = dict(state="received", id=code)
+            return self.transfers[code].copy()
+        status = dict(state="waiting", id=code)
         self.transfers[code] = status
 
         def send():
             try:
                 process = subprocess.Popen(
                     [sys.executable, "-I", "-m", "routing_decider", "receive"],
-                    stdin=subprocess.PIPE,
+                    env=receiver_env(), stdin=subprocess.PIPE,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.DEVNULL,
                     text=True,
@@ -329,6 +350,8 @@ class Workspace:
                     else "cancelled" if reply == "-" else "unavailable"
                 )
                 process.stdout.close()
+                if status["state"] == "unavailable" and saved_receipt(code):
+                    status["state"] = "received"
                 process.wait()
             except (OSError, ValueError):
                 status["state"] = "unavailable"
@@ -386,9 +409,12 @@ class Workspace:
                 return dict(notice="Final answers only. No aggregate evidence supplied.")
             d = dict(state="aggregate", scope=None, access=access)
         else:
-            d = scope_data(caps["scope"])
+            scope = deepcopy(caps["scope"])
+            if caps["can_test"]:
+                scope["pricing_revision"] = caps["pricing_revision"]
+            d = scope_data(scope)
             d["access"] = access
-            d["original"] = deepcopy(caps["scope"])
+            d["original"] = deepcopy(scope)
             if caps["can_test"]:
                 d["authorised"] = digest(caps)
                 d["source_id"] = digest(getattr(self.source, "url", "callback"))
@@ -586,5 +612,10 @@ class Workspace:
             )
             return self.transfer(packet)
         if op == "receipt":
-            return self.transfers.get(d["packet"]["id"], dict(state="unknown"))
+            code = d["packet"]["id"]
+            state = self.transfers.get(code, dict(state="unknown"))
+            if (state["state"] == "received" and d["packet"]["schema"] == PRICED_SCHEMA
+                    and not saved_receipt(code)):
+                state = self.transfers[code] = dict(state="unavailable")
+            return state.copy()
         raise ValueError("Unsupported action")

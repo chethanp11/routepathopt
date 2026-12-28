@@ -213,6 +213,18 @@ function reviewTransfer({ id, evidence, result }) {
     " · " +
     esc(scope.as_of) +
     "</p>" +
+    (result.handoff
+      ? "<h4>Evidence for the receiving team</h4><p>Pricing revision · " +
+        esc(result.handoff.pricing_revision) +
+        ". Direct amounts and metered amounts are supplied by the application. Verify them against owner billing.</p>" +
+        table(["Phase", "Requests", "Direct amounts", "Priced from usage", "Missing charges",
+               "Model calls missing usage", "Missing evaluation costs"],
+          ["selection", "holdout"].map(k => {
+            const a = result.handoff[k];
+            return [k, a.requests, a.direct_amounts, a.metered_amounts, a.missing_amounts,
+                    a.incomplete_usage, a.missing_evaluation];
+          }))
+      : "<p>Pricing revision unavailable in this recording. Confirm the source before relying on the amounts.</p>") +
     (result.entry
       ? "<p>One entry observation per request · " + esc(result.entry.source) + " / " +
         esc(result.entry.revision) + " · " + esc(result.entry.mode) +
@@ -346,6 +358,8 @@ function comparison(packet, ranking) {
       ),
     ) +
     reviewTransfer(packet) +
+    '<details id="manifest"><summary>Inspect exactly what will be sent</summary>' +
+    '<pre class="scroll" id="payload">Loading reviewed export…</pre></details>' +
     '<div class="row"><button id="export">Save assessment</button><button id="send" class="primary" ' +
     (r.status === "qualified" && !legacyVariable ? "" : "disabled") +
     '>Open in Routing Decider</button><button id="change">Change models</button></div><p role="status" id="receipt"></p><small>Transfers redacted case IDs, assignments, checks, usage and charges. Excludes implementation and support costs. No deployment.</small></section>'
@@ -644,6 +658,19 @@ function show(p) {
     await call("stop");
   });
   bind("resolve", async () => show(await call("reconcile")));
+  if ($("manifest")) {
+    const manifest = $("manifest"), payload = $("payload");
+    manifest.ontoggle = async () => {
+      if (!manifest.open) return;
+      try {
+        // Display the original serialization, including numbers outside JS integer precision.
+        payload.textContent = (await call("export")).text;
+      } catch (err) {
+        payload.textContent = "Review failed. Reopen the assessment.";
+        fail(err);
+      }
+    };
+  }
   bind("export", async () =>
     download(
       (await call("export")).text,
@@ -672,7 +699,9 @@ function show(p) {
       await new Promise((ok) => setTimeout(ok, 1000));
       if (current?.id !== p.id) return;
       r = await call("receipt");
-      $("receipt").textContent = r.state;
+      if (current?.id !== p.id) return;
+      $("receipt").textContent = r.state === "unavailable"
+        ? "Unconfirmed · retry or use Save assessment" : r.state;
     }
   });
 }
@@ -695,6 +724,15 @@ function update(p) {
         ),
       0,
     );
+  if (d.packet) {
+    // Use the same reconciled total as the exported evidence, including unknowns.
+    sum = d.packet.result.experiment.total_usd;
+  } else if (s.entry) {
+    for (const cid of new Set(rows.map(r => r.case))) {
+      const event = s.entry.events[cid];
+      if (event.basis === "separate") sum += event.usd ?? NaN;
+    }
+  }
   let max =
     Object.keys(s.cases.selection).length * Object.keys(s.plans).length +
     Object.keys(s.cases.holdout).length *

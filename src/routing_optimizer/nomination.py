@@ -57,6 +57,7 @@ def timestamp(x):
 
 
 ENTRY_SCHEMA = "routing-nomination/3"
+PRICED_SCHEMA = "routing-nomination/4"
 
 
 def single(plan):
@@ -260,8 +261,10 @@ def validate_scope(s):
     fields(
         s,
         "application revision evidence as_of source currency stages groups plans incumbent no_routing protocol cases".split(),
-        ["limits", "contract", "entry"],
+        ["limits", "contract", "entry", "pricing_revision"],
     )
+    if "pricing_revision" in s:
+        key(s["pricing_revision"])
     if "contract" in s:
         require(s["contract"] == OWNER_CONTRACT, "Unsupported owner contract version")
     for k in ("application", "revision", "evidence", "source"):
@@ -860,6 +863,39 @@ def evaluate(s, selection, holdout):
     }
 
 
+def charge_summary(rows):
+    """Report recorded provenance without claiming that the owner bill was verified."""
+    attempts = [a for row in rows for a in row["attempts"]]
+    models = [a for a in attempts if a["deployment"] is not None]
+    direct = [a for a in attempts if a.get("usd") is not None]
+    metered = [a for a in attempts if "usd" not in a and attempt_cost(a) is not None]
+    return dict(
+        requests=len(rows), attempts=len(attempts),
+        direct_amounts=len(direct), metered_amounts=len(metered),
+        missing_amounts=len(attempts) - len(direct) - len(metered),
+        missing_evaluation=sum(r["evaluation_usd"] is None for r in rows),
+        model_attempts=len(models),
+        incomplete_usage=sum("input_tokens" not in a or "output_tokens" not in a for a in models),
+        input_tokens=_sum([a.get("input_tokens") for a in models]),
+        output_tokens=_sum([a.get("output_tokens") for a in models]),
+    )
+
+
+def handoff_summary(data, result):
+    scope = data["scope"]
+    return dict(
+        pricing_revision=scope["pricing_revision"],
+        selection=charge_summary(data["selection"]),
+        holdout=charge_summary(data["holdout"]),
+        comparators=digest([scope["incumbent"], scope["no_routing"], scope["plans"],
+                            result["candidate"], result["fixed"]]),
+        grades=digest(result["validation"]),
+        ledger=digest([data["selection"], data["holdout"],
+                       scope.get("entry", {}).get("events", {}), result["experiment"]]),
+    )
+
+
+
 def nominate(data):
     fields(data, ["scope", "selection", "holdout", "frozen"])
     s = data["scope"]
@@ -872,6 +908,9 @@ def nominate(data):
     schema = PATH_SCHEMA if "contract" in s else SCHEMA
     if "entry" in s:
         schema = ENTRY_SCHEMA
+    if "pricing_revision" in s:
+        schema = PRICED_SCHEMA
+        result["handoff"] = handoff_summary(data, result)
     packet = dict(schema=schema, evidence=data, result=result)
     return dict(packet, id=digest(packet))
 
@@ -879,7 +918,7 @@ def nominate(data):
 def validate(packet):
     fields(packet, ["schema", "evidence", "id", "result"])
     require(
-        packet["schema"] in (SCHEMA, PATH_SCHEMA, ENTRY_SCHEMA),
+        packet["schema"] in (SCHEMA, PATH_SCHEMA, ENTRY_SCHEMA, PRICED_SCHEMA),
         "Unsupported version. Export a compatible nomination from the original evidence.",
     )
     clean = nominate(packet["evidence"])

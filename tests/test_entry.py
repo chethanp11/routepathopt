@@ -31,7 +31,10 @@ class EntryEvidence(unittest.TestCase):
             d = w.action(dict(op="open", **q))["data"]
             self.assertEqual(d["state"], "finished")
             packet = validate(d["packet"])
-            self.assertEqual(packet["schema"], "routing-nomination/3")
+            self.assertEqual(packet["schema"], "routing-nomination/4")
+            self.assertEqual(packet["result"]["handoff"]["pricing_revision"], "test-rates-1")
+            calls = [a for row in d["selection"] for a in row["attempts"] if a["deployment"]]
+            self.assertEqual(packet["result"]["handoff"]["selection"]["incomplete_usage"], len(calls))
             self.assertEqual(len({x["entry"]["event"] for x in app.dispatched}), 8)
             self.assertEqual(len(app.dispatched), 20)
             self.assertAlmostEqual(sum(x["usd"] for x in d["events"]), .386)
