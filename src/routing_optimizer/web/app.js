@@ -48,6 +48,20 @@ function table(head, rows) {
     "</tbody></table></div>"
   );
 }
+function baselineView(a, b) {
+  const coverage = n => n == null ? "Unknown" : n + " / " + b.requests;
+  const partial = [b.traced_requests, b.timed_requests].some(n => n != null && n < b.requests);
+  return "<section><h2>" + (a.historical ? "Historical evidence" : "Final answers only") +
+    "</h2><p>" + [a.source, a.revision, a.as_of].filter(Boolean).map(esc).join(" · ") +
+    "</p><p>Read-only baseline. No model choice or investment decision is available.</p>" +
+    (partial ? "<p><strong>Incomplete coverage.</strong> Totals cover recorded calls only.</p>" : "") +
+    (b.truncated_calls ? "<p><strong>Output limit reached.</strong> Check the final answer before grading.</p>" : "") +
+    (a.historical ? "<p>Published prices are excluded. Grade counts describe this benchmark only.</p>" : "") +
+    tiles({"Requests": b.requests, "Accepted": b.accepted, "Model calls": b.calls, "Truncated calls": b.truncated_calls,
+      "Requests traced": coverage(b.traced_requests), "Requests timed": coverage(b.timed_requests),
+      "Input tokens": b.input_tokens, "Output tokens": b.output_tokens,
+      "Observed USD": money(b.usd), "Elapsed ms": b.ms, "Score": b.score});
+}
 function tiles(obj) {
   return (
     '<div class="grid">' +
@@ -89,9 +103,8 @@ function line(title, items) {
           esc(k) +
           " · " +
           money(v) +
-          '<span class="strip" style="width:' +
-          (max ? (100 * v) / max : 0) +
-          '%"></span></p>',
+          (v == null ? "" : '<span class="strip" style="width:' +
+          (max ? (100 * v) / max : 0) + '%"></span>') + "</p>",
       )
       .join("")
   );
@@ -102,7 +115,7 @@ async function home(empty = null) {
   $("view").innerHTML = "";
   let a = await call("list");
   $("home").innerHTML =
-    '<section><h2>New assessment</h2><p>Use a redacted owner recording or connect to a test application. Opening a project makes no model calls.</p><div class="grid"><label>Project ID<input id="title" required placeholder="Short label without spaces"></label><label>Recorded runs or scope<input type="file" id="file" accept=".json"></label></div><div class="row"><button id="new">New assessment</button><button id="import" class="primary">Import recorded runs</button><button id="connect" ' +
+    '<section><h2>New assessment</h2><p>Import a read-only summary, use a redacted owner recording or connect to a test application. Opening a project makes no model calls.</p><div class="grid"><label>Project ID<input id="title" required placeholder="Short label without spaces"></label><label>Recorded runs or scope<input type="file" id="file" accept=".json"></label></div><div class="row"><button id="new">New assessment</button><button id="import" class="primary">Import recorded runs</button><button id="connect" ' +
     (a.connected ? "" : "disabled") +
     ">Test connection</button><button id=cancel hidden>Cancel discovery</button></div><small>" +
     (a.connected
@@ -159,12 +172,12 @@ async function home(empty = null) {
   bind("import", async () => {
     let file = $("file").files[0];
     if (!file) throw Error("Choose a recording from your application.");
-    show(
-      await call("import", {
-        title: $("title").value,
-        text: await file.text(), attach: empty?.id,
-      }),
-    );
+    const result = await call("import", {
+      title: $("title").value,
+      text: await file.text(), attach: empty?.id,
+    });
+    if (result.notice) throw Error(result.notice);
+    show(result);
   });
 }
 function reviewTransfer({ id, evidence, result }) {
@@ -272,7 +285,7 @@ function comparison(packet, ranking) {
       "Benchmark spend": money(r.experiment.total_usd),
     }) +
     shortlist(ranking) +
-    '<h3>Held-out results · cost versus final score</h3><svg viewBox="0 0 530 195" role="img" aria-label="Cost increases to the right, group scores increase upwards. Exact values below."><path d="M42 12 V160 H510" fill="none" stroke="#7794ac"/><text x="0" y="12" font-size="11">Score</text><text x="300" y="186" font-size="12">USD per accepted answer →</text>' +
+    (points.length ? '<h3>Held-out results · cost versus final score</h3><svg viewBox="0 0 530 195" role="img" aria-label="Cost increases to the right, group scores increase upwards. Exact values below."><path d="M42 12 V160 H510" fill="none" stroke="#7794ac"/><text x="0" y="12" font-size="11">Score</text><text x="300" y="186" font-size="12">USD per accepted answer →</text>' +
     points
       .map(([k, v, ys]) =>
         ys
@@ -293,7 +306,7 @@ function comparison(packet, ranking) {
           .join(""),
       )
       .join("") +
-    "</svg>" +
+    "</svg>" : "<p>No priced, accepted holdout answers to plot. Review the checks below.</p>") +
     table(
       [
         "Plan",
@@ -372,10 +385,10 @@ function show(p) {
     current = p;
     const a = p.data.access, b = a.baseline;
     $("home").innerHTML = '<button id="back">All projects</button><button id="remove">Remove</button>';
-    $("view").innerHTML = "<section><h2>Final answers only · " + esc(a.revision) +
-      "</h2><p>Read-only baseline. Individual stages are unobservable. No attribution or model changes available.</p>" +
-      tiles({"Requests": b.requests, "Accepted": b.accepted, "Observed USD": money(b.usd),
-        "Elapsed ms": b.ms, "Score": b.score}) + "</section>";
+    $("view").innerHTML = baselineView(a, b) +
+      (a.source && a.as_of ? '<button id="baseline">Download read-only summary</button>' : "") +
+      "</section>";
+    bind("baseline", async () => download(await call("baseline"), "routing-baseline.json"));
     bind("back", () => home());
     bind("remove", async () => { if (confirm("Remove?")) { await call("delete"); await home(); } });
     return;

@@ -7,6 +7,8 @@
 ```mermaid
 flowchart TD
  A[New assessment or saved draft] --> P{Evidence source}
+ P -->|Summary| O[Check coverage and source]
+ O --> Z[Preview only in Routing Decider]
  P -->|Recording| B[Validate unchanged workflow]
  P -->|Read permissions| Q{Authorised variants and caps?}
  Q -->|No| R[Inspect available evidence only]
@@ -45,6 +47,44 @@ Run `routing-optimizer studio` or add `--no-browser --workspace PATH`. The loopb
 **Drafts and recovery** · Choose **New assessment** to save a blank project. Attach a file or discover metadata later. Resume shows the source, latest saved time, state and next step. Saving is transactional. The last saved project has a second checksummed record in the same database. Studio can recover from damaged project JSON. Keep a separate private backup for disk or database loss. Reinstall missing assets, use a writable workspace and use the newly printed URL after a port conflict.
 
 **Model choices** · Select a deployment by stage and group. A shared binding has one control. Only combinations already approved in the owner manifest can run. Additional checkboxes include comparison plans. The stage pool alone grants no authority. Review the exact assignments after saving. A partial recording is for inspection only.
+
+## Inspect external evidence
+
+**Have a summary only?** In Studio, enter a project ID, choose the redacted JSON file and click **Import recorded runs**. Check the source, date, coverage and counts. **Download read-only summary** saves a file for Routing Decider’s **Preview file**. No plan is nominated. Legacy summaries without both source and date remain local.
+
+Use `visibility` set to `final`, an opaque `source` and `revision`, an ISO 8601 `as_of` with timezone and a `baseline` object. A summary can carry these independently observed measures.
+
+| Fields | Meaning |
+|---|---|
+| `requests`, `accepted` | Graded or submitted cases and the observed number passing. Omit acceptance when ungraded. |
+| `traced_requests`, `timed_requests` | Distinct cases represented in traces or timing records, each bounded by requests. |
+| `calls`, `truncated_calls` | Model responses and how many hit an output limit. Finishing a graph does not prove answer quality. |
+| `input_tokens`, `output_tokens` | Observed totals for the captured calls. Never scale up for missing cases. |
+| `ms`, `score`, `usd` | Observed end-to-end elapsed time, supplied grade and actual execution charge. Omit unknowns. |
+
+Set top-level `historical` to true for past benchmark data. Omit published dollar figures. These files are useful for checking instrumentation and coverage. They cannot verify an alternative model or fund a change.
+
+### Princeton HAL
+
+Use the publisher’s [archive instructions](https://hal.cs.princeton.edu/#traces) on a trusted machine. Keep the decoded [SciCode](https://hal.cs.princeton.edu/scicode) JSON outside the repository and Studio. Convert it locally first.
+
+```sh
+python -m routing_optimizer.hal decoded-scicode.json > summary.json
+```
+
+Only single-model SciCode runs with flat, completed chat calls are supported. The reader checks task membership, response and span uniqueness, model identity and both token sums against the archive. Nested spans, missing response counters and unreconciled totals stop conversion. The summary retains a digest of the decoded file and the latest recorded call end. It drops prompts, outputs, user IDs, task IDs and reported prices. Timing coverage counts available records. The adapter never adds overlapping call durations to estimate workflow time.
+
+### What we verified locally
+
+| Application | Actual observation | Interpretation |
+|---|---|---|
+| [Langflow](https://github.com/langflow-ai/langflow) via LFX 1.14.1 | Same text input, language model and text output graph. Qwen2.5 0.5B and SmolLM2 360M each answered four integer addition requests. | The exact integer check passed 4/4 and 0/4 respectively. A strict format failure can also fail this check. This tiny test gives no general model ranking. |
+| [Open Deep Research](https://github.com/langchain-ai/open_deep_research/tree/1b7d2e80db9faa586165c60e09096dbbfd483a64) | Two runs with search and clarification disabled. Three calls per run. Changing only the report model to SmolLM2 hit the output limit. | The graph reached report generation both times. No grade or bill was supplied. Studio flags the reported truncation. |
+| [HAL SciCode](https://huggingface.co/datasets/agent-evals/hal_traces) | Zero-shot archives ending in `1745456160_UPLOAD.zip` and `1745429794_UPLOAD.zip`. 288 and 284 distinct calls. | Both token totals reconciled. The second archive covers 64 of 65 graded tasks. Published costs are excluded. |
+
+For a separate matched check, we took the first two Langflow cases per model, froze selection, then ran two **fresh** cases on the retained incumbent. One passed. We used verified local Q4_K_M weights with llama-cpp-python 0.3.38 and captured usage at the loopback inference server. An external adapter translated the structured-output schema and token limit for Open Deep Research. The application graphs remained unchanged. These were local runs with application-side instrumentation, not built-in live connectors.
+
+The matched recording failed quality and lacked prices and evaluation spend. Studio disabled direct transfer. The diagnostic file opened in Routing Decider with no investment comparison. To qualify a plan, repeat with representative matched cases, a confirmed quality rubric, genuine execution charges or supplied tariffs and evaluation costs. A local model has no automatic dollar price.
 
 ## Owner integration
 

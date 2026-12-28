@@ -2,6 +2,7 @@
 
 import os, threading, time, uuid, subprocess, sys, importlib.util
 from copy import deepcopy
+from .baseline import inspect_baseline
 from .recording import audit, discover, inspect_capabilities
 from .ranking import describe_selection
 from .local import Store, encode, parse
@@ -145,7 +146,7 @@ class Workspace:
             state = d["state"]
             if state in ("running", "queued") and project["id"] not in self.jobs:
                 state = "reconcile" if d.get("pending") else "interrupted"
-            source = (d.get("scope") or {}).get("source", d.get("access", {}).get("visibility", "local"))
+            source = (d.get("scope") or {}).get("source", d.get("access", {}).get("source", d.get("access", {}).get("visibility", "local")))
             action = {
                 "draft": "Review assignments", "empty": "Attach evidence",
                 "reconcile": "Check outstanding receipt", "partial": "Complete recording upstream",
@@ -362,7 +363,7 @@ class Workspace:
         store = self.store
         access = {k: v for k, v in caps.items() if k != "scope"}
         if caps["visibility"] == "final":
-            if not caps["baseline"]:
+            if not any(v is not None for v in caps["baseline"].values()):
                 return dict(notice="Final answers only. No aggregate evidence supplied.")
             d = dict(state="aggregate", scope=None, access=access)
         else:
@@ -423,6 +424,12 @@ class Workspace:
         p = store.get(i)
         d = p["data"]
         s = d["scope"]
+        if d["state"] == "aggregate" and op not in ("open", "delete", "fork"):
+            require(op == "baseline", "Read-only evidence cannot run or transfer as a plan")
+            require(q.get("rev") == p["rev"], "Reopen the current project")
+            payload = inspect_baseline(d["access"])
+            require("source" in payload, "Supply source and observation time before sharing")
+            return payload
         if op in ("events", "status"):
             cursor = q.get("cursor", 0)
             require(

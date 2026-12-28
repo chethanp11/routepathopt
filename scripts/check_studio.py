@@ -92,6 +92,21 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
             expect(page.locator("#view")).to_contain_text("Final answers only")
             expect(page.locator("#validate")).to_have_count(0)
             assert len(owner.dispatched) == 20
+            expect(page.locator("#baseline")).to_have_count(0)
+            click("back")
+            page.fill("#title", "archive")
+            summary = dict(visibility="final", source="princeton.hal.scicode",
+                           historical=True, revision="sci", as_of="2025-04-23T18:15:54Z",
+                           baseline=dict(requests=65, traced_requests=64, calls=284))
+            page.set_input_files("#file", dict(name="summary.json", mimeType="application/json",
+                                                buffer=json.dumps(summary).encode()))
+            click("import")
+            expect(page.locator("#view")).to_contain_text("Incomplete coverage")
+            with page.expect_download() as saved:
+                click("baseline")
+            assert json.loads(saved.value.path().read_text()) == summary
+            expect(page.locator("#send")).to_have_count(0)
+            assert len(owner.dispatched) == 20
             assert not errors, errors
             page.close()
             http.shutdown()

@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import threading
 import time
 
+from .baseline import inspect_baseline
 from .nomination import (
     attempt_cost, check_row, digest, fields, key, number, rank, require,
     timestamp, validate_scope,
@@ -81,7 +82,7 @@ def discover(source, *, cancel=None, timeout=15):
 def inspect_capabilities(caps):
     fields(caps, ["revision", "visibility"], [
         "scope", "isolated", "enforces_caps", "can_test", "can_read", "expires",
-        "fields", "baseline", "pricing_revision",
+        "fields", "baseline", "pricing_revision", "source", "as_of", "historical",
     ])
     require(caps.get("can_read", True) is True, "Read permission revoked")
     if "expires" in caps:
@@ -96,16 +97,10 @@ def inspect_capabilities(caps):
     result = dict(revision=revision, visibility=caps["visibility"], fields=available,
                   can_test=False, expires=caps.get("expires"))
     if caps["visibility"] == "final":
-        baseline = caps.get("baseline", {})
-        fields(baseline, [], ["requests", "accepted", "usd", "ms", "score"])
-        for k, v in baseline.items():
-            if v is not None:
-                number(v)
-                if k in ("accepted", "requests"):
-                    require(type(v) is int, "Counts must be whole numbers")
-        if baseline.get("accepted") is not None and baseline.get("requests") is not None:
-            require(baseline["accepted"] <= baseline["requests"], "Invalid acceptance count")
-        return dict(result, baseline=baseline)
+        result.update(inspect_baseline(caps, allow_empty=True))
+        return result
+    require(not {"source", "as_of", "historical"}.intersection(caps),
+            "Provide stage provenance inside the scope")
     scope = caps.get("scope")
     require(caps["visibility"] == "stages" and scope and scope["revision"] == revision,
             "Missing scope or mismatched revision")
