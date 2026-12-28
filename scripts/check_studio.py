@@ -8,6 +8,7 @@ from routing_optimizer.local import Source, server
 from routing_optimizer.nomination import validate
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
+from test_shortlist import Application
 from entry_app import EntryApp
 from owner_app import Owner, endpoint, run
 
@@ -123,4 +124,37 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
             page.close()
             http.shutdown()
             http.server_close()
+
+    app = Application()
+    with endpoint(app) as url:
+        workspace = Workspace(Path(temp) / "stream", Source(url))
+        http = server(workspace)
+        threading.Thread(target=http.serve_forever, daemon=True).start()
+        page = browser.new_page(viewport={"width":360,"height":780})
+        page.on("dialog", lambda d: d.accept())
+        page.goto(http.url)
+        page.fill("#title", "bounded")
+        page.press("#connect", "Enter")
+        expect(page.locator("#view")).to_contain_text("Generated locally")
+        expect(page.locator("#view")).to_contain_text("intent-1")
+        page.press("#validate", "Enter")
+        expect(page.locator("#review")).to_contain_text("candidate-")
+        assert not app.dispatched
+        page.press("#start", "Enter")
+        page.press("#pause", "Enter")
+        expect(page.locator("#connection")).to_contain_text("paused")
+        page.wait_for_timeout(1100)
+        assert app.dispatched
+        def disconnect(route):
+            route.abort()
+        page.route("**/api", disconnect, times=1)
+        page.press("#pause", "Enter")
+        expect(page.locator("#connection")).to_contain_text("Disconnected")
+        expect(page.locator("#export")).to_be_visible(timeout=20000)
+        expect(page.locator("#live")).to_contain_text("qualified")
+        assert len(app.dispatched) == len(app.receipts) == 24
+        page.close()
+        http.shutdown()
+        http.server_close()
+        print("Generated policies, paused view, lost event response and read-only reconnect passed")
     browser.close()

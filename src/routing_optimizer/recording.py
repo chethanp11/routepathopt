@@ -87,7 +87,7 @@ def discover(source: OwnerAdapter, *, cancel=None, timeout=15):
 def inspect_capabilities(caps):
     fields(caps, ["revision", "visibility"], [
         "scope", "isolated", "enforces_caps", "can_test", "can_read", "expires",
-        "fields", "baseline", "pricing_revision", "source", "as_of", "historical", "contract",
+        "fields", "baseline", "pricing_revision", "source", "as_of", "historical", "contract", "generate",
     ])
     require(caps.get("can_read", True) is True, "Read permission revoked")
     if "expires" in caps:
@@ -118,7 +118,11 @@ def inspect_capabilities(caps):
         result["pricing_revision"] = key(caps["pricing_revision"])
         require(scope.get("pricing_revision", caps["pricing_revision"]) == caps["pricing_revision"],
                 "Pricing revision mismatch. Refresh the owner scope before testing.")
+    if "generate" in caps:
+        from .shortlist import generate
+        scope, result["search"] = generate(scope, caps["generate"])
     result["can_test"] = (
+        result.get("search", {}).get("within_caps", True) and
         all(caps.get(k) is True for k in ("isolated", "enforces_caps", "can_test"))
         and "limits" in scope and len(scope["plans"]) > 1
         and "pricing_revision" in caps

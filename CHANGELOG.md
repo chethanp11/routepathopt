@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+
+Added [bounded candidate generation and resumable progress](docs/WORKSPACE.md#generate-and-watch-a-benchmark), entry policy review, an [optional OTLP mapping](docs/INTEGRATIONS.md) and independent installation checks. Existing allowlists remain authoritative.
+
 ## 0.6.1
 
 Preserve the pricing revision and charge coverage in version 4 exports. [Review the exact packet and recover a receipt](docs/ENTRY.md#verify-the-billing-handoff). Studio includes separate entry charges in observed spend.

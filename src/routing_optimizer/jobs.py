@@ -17,7 +17,7 @@ from .nomination import (
     validate,
     digest,
     check_row, entry_cost, fixed, unresolved, needs_entry,
-    key,
+    key, attempt_cost,
     number,
 )
 
@@ -99,7 +99,7 @@ def approval(d):
         "Increase approved limits or narrow the plan before testing",
     )
     return dict(
-        revision=digest(s), manifest=s["plans"], permissions=d.get("authorised"),
+        revision=digest(s), manifest=s["plans"], search=d.get("access", {}).get("search"), permissions=d.get("authorised"),
         pricing=d.get("access", {}).get("pricing_revision"),
         remaining_seconds=max(0, limits["seconds"] - d["elapsed"]),
         settled_usd=sum(e["usd"] for e in d["events"]),
@@ -150,6 +150,39 @@ def resolve(d, row):
     d["pending"] = None
     if charge > pending["cap_usd"] + 1e-10:
         d["state"] = "cap_exceeded"
+
+
+def event_page(project, d, cursor):
+    """Derive replay pages from durable rows. No second copy of application data."""
+    rows = d["selection"] + d["holdout"]
+    events = d["events"]
+    end = min(cursor + 100, len(events))
+    page = []
+    for idx in range(cursor, end):
+        row, ev = rows[idx], events[idx]
+        require((row["case"], row["plan"]) == (ev["case"], ev["plan"]),
+                "Receipt order changed. Inspect the assessment.")
+        attempts = [dict(a, charge_usd=attempt_cost(a)) for a in row["attempts"]]
+        page.append(dict(ev, sequence=idx + 1, at=row["observed_at"],
+                         attempts=attempts, grade=row["score"], accepted=row["accepted"],
+                         evaluation_usd=row["evaluation_usd"]))
+    lim = d["scope"].get("limits")
+    pending = d.get("pending")
+    reserved = ({k: pending[k] for k in ("id", "case", "plan", "split", "cap_usd")}
+                if pending else None)
+    settled = sum(ev["usd"] for ev in events)
+    snapshot = not d.get("run")
+    if d.get("packet"):
+        total = d["packet"]["result"]["experiment"]["total_usd"]
+        require(snapshot or total is None or abs(total - settled) <= 1e-8 * max(1, settled),
+                "Ledger mismatch. Inspect the assessment.")
+        settled = total
+    elif snapshot:
+        settled = None
+    return dict(project=project, events=page, pending=reserved, confirmed=len(events),
+                snapshot=snapshot, last_at=rows[-1]["observed_at"] if rows else None,
+                settled_usd=settled, remaining_usd=(
+                    lim["usd"] - settled if lim and not snapshot and not pending else None))
 
 
 class Workspace:
@@ -250,6 +283,8 @@ class Workspace:
                     event = policy["events"][cid]
                     task["entry"] = dict(event=event["id"], label=event["label"],
                                          revision=policy["revision"], reason=event["reason"])
+                if "search" in d["access"]:
+                    task["assignment"] = s["plans"][name]
                 d["pending"] = task
                 p = self.persist(p)
                 remaining = lim["seconds"] - previous - (time.monotonic() - t0)
@@ -481,14 +516,16 @@ class Workspace:
                 type(cursor) == int and 0 <= cursor <= len(d["events"]),
                 "Invalid cursor",
             )
+            require(q.get("run", d.get("run")) == d.get("run"),
+                    "Expired run cursor. Reopen this assessment.")
             return dict(
-                events=d["events"][cursor : cursor + 100],
+                **event_page(i, d, cursor),
                 cursor=min(cursor + 100, len(d["events"])),
                 state=("stopping" if i in self.jobs and self.jobs[i].is_set() else
                        "reconcile" if i not in self.jobs and d.get("pending") else
                        "interrupted" if i not in self.jobs and d["state"] in ("running", "queued")
                        else d["state"]),
-                pending=d.get("pending"),
+
                 run=d.get("run"),
             )
         if op == "open":
@@ -525,6 +562,7 @@ class Workspace:
             )
             s = deepcopy(d.get("original", s))
             d["scope"] = s
+            d.pop("bindings", None)
             chosen = list(q["plans"])
             if q.get("bindings"):
                 match = [k for k, plan in s["plans"].items() if plan == q["bindings"]]
@@ -583,6 +621,7 @@ class Workspace:
                             ),
                             "Holdout already reserved. Resume the original run or obtain fresh cases.",
                         )
+            require(estimate["remaining_seconds"] > 0, "Time limit reached")
             d.setdefault("run", uuid.uuid4().hex)
             d["state"] = "queued"
             p = self.persist(p)

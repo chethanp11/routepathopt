@@ -20,6 +20,8 @@
 
 [Connect your application](docs/WORKSPACE.md#versioned-application-interface) · [Inspect external evidence](docs/WORKSPACE.md#inspect-external-evidence) · Check what was measured before comparing costs.
 
+[Generate and watch a benchmark](docs/WORKSPACE.md#generate-and-watch-a-benchmark) · [Optional adapters and test evidence](docs/INTEGRATIONS.md)
+
 ## Start with your existing application
 
 Install Python 3.10+ and Git. In a fresh environment run

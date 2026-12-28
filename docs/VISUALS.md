@@ -90,3 +90,5 @@ Start with [Routing Decider](https://github.com/chethanp11/routing-decider) to c
 [All guides](../README.md#documentation) · [Troubleshooting](REFERENCE.md#troubleshooting) · [Report sensitive issues](../SECURITY.md)
 
 [Measured workflow](WORKSPACE.md#measured-workflow)
+
+[From authorised choices to confirmed receipts](WORKSPACE.md#generate-and-watch-a-benchmark)

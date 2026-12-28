@@ -40,3 +40,16 @@ jobs:
           python -m pip install '.[studio]'
           python -m playwright install chromium --only-shell
           python scripts/check_studio.py
+      - uses: actions/checkout@v4
+        with:
+          repository: chethanp11/routing-decider
+          ref: debaa931fe09bd56c0c1c5c8b54bf49219b5ed18
+          persist-credentials: false
+          path: current-reader
+      - name: Exercise isolated applications and independent readers
+        run: |
+          python -m venv "$RUNNER_TEMP/producer"
+          python -m venv "$RUNNER_TEMP/reader"
+          "$RUNNER_TEMP/producer/bin/python" -m pip install .
+          "$RUNNER_TEMP/reader/bin/python" -m pip install ./current-reader
+          python scripts/independence.py "$RUNNER_TEMP/producer/bin/python" "$RUNNER_TEMP/reader/bin/python"

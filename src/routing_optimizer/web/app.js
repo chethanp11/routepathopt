@@ -9,7 +9,7 @@ const $ = (id) => document.getElementById(id),
 const secret = location.hash.slice(1) || sessionStorage.getItem("session");
 sessionStorage.setItem("session", secret);
 history.replaceState(null, "", "/");
-let current, timer;
+let current, timer, paused = false, generation = 0;
 async function call(op, obj = {}) {
   let r = await fetch("/api", {
     method: "POST",
@@ -110,6 +110,7 @@ function line(title, items) {
   );
 }
 async function home(empty = null) {
+  generation++;
   clearTimeout(timer);
   current = empty;
   $("view").innerHTML = "";
@@ -365,6 +366,31 @@ function comparison(packet, ranking) {
     '>Open in Routing Decider</button><button id="change">Change models</button></div><p role="status" id="receipt"></p><small>Transfers redacted case IDs, assignments, checks, usage and charges. Excludes implementation and support costs. No deployment.</small></section>'
   );
 }
+function policyView(d) {
+  const s = d.scope, e = s.entry, search = d.access?.search;
+  const bindings = Object.keys(s.stages).filter(k => s.stages[k].binding);
+  const rows = entries(s.plans).flatMap(([name, plan]) => {
+    const byRow = new Map();
+    for (const [group, values] of entries(plan)) {
+      const row = bindings.map(k => values[s.stages[k].binding]);
+      const id = JSON.stringify(row);
+      if (!byRow.has(id)) byRow.set(id, {row, groups: []});
+      byRow.get(id).groups.push(group);
+    }
+    return [...byRow.values()].map(({groups, row}) => [name, groups.join(", "), byRow.size, ...row]);
+  });
+  return '<h3>Entry classification</h3>' + (e ?
+    '<p>Observed by ' + esc(e.source) + ' · revision ' + esc(e.revision) +
+    ' · default ' + esc(e.default ?? "none") + ' · exceptions ' +
+    Object.values(e.events).filter(x => x.reason).length + '</p>' :
+    '<p>No verified entry signal. Use a global fixed plan. Class-specific evidence requires a new owner recording.</p>') +
+    (search ? tiles({"Search": search.method, "Possible fixed": search.fixed, "Possible policies": search.possible,
+      "Proposed": search.proposed, "Outside shortlist": search.excluded}) +
+      '<p>Generated locally from owner permissions. Request and spend limits reserve validation first. Untested plans have no measured rank.</p>' :
+      '<p>Owner list only. No other combinations are authorised.</p>') +
+    table(["Plan", "Classes sharing this row", "Distinct rows", ...bindings.map(k => k + " · " + s.stages[k].binding)], rows);
+}
+
 function choices(d) {
   const s = d.original, slots = new Map();
   for (const [name, stage] of entries(s.stages)) {
@@ -409,6 +435,7 @@ function match(d) {
 }
 
 function show(p) {
+  paused = false; generation++;
   if (p.data.state === "empty") return home(p);
   if (p.data.state === "aggregate") {
     clearTimeout(timer);
@@ -478,24 +505,7 @@ function show(p) {
       )
       .join("") +
     "</div>" +
-    table(
-      ["Group", "Plan", "Approved bindings"],
-      entries(s.plans).flatMap(([k, a]) =>
-        entries(a).map(([g, m]) => [
-          g,
-          k,
-          entries(m)
-            .map(
-              ([b, v]) =>
-                b +
-                " → " +
-                v +
-                (v !== s.plans[s.incumbent][g][b] ? " (changed)" : ""),
-            )
-            .join(" · "),
-        ]),
-      ),
-    ) +
+    policyView(d) +
     '<details id="requirements"><summary>Evaluation requirements · ' +
     esc(s.protocol.rubric) +
     "</summary>" +
@@ -567,9 +577,10 @@ function show(p) {
       ? ' <button id="validate">Validate configuration</button><div id="review"></div>'
       : "") +
     (running ? '<button id="stop">Stop after current request</button>' : "") +
-    '<div id="live" role="status"></div></section>' +
+    (running ? '<button id="pause">Pause live view</button><span id="connection" role="status">Connected</span>' : "") +
+    '<div id="live" role="status"></div></section>'  +
     (d.packet ? comparison(d.packet, p.ranking) : "") +
-    '<details id="inspect"><summary>Inspect results · latest 200 runs</summary><div id="events"></div></details>';
+    '<details id="inspect"><summary>Inspect results · latest 200 runs, up to 500 rows per table</summary><div id="events"></div></details>';
   update(p);
   bind("back", () => home());
   bind("remove", async () => {
@@ -628,11 +639,11 @@ function show(p) {
     if (draft) {
       for (const k of ["requests", "seconds", "usd", "per_request_usd"]) {
         const f = $(k);
-        if (f.value === "" || f.valueAsNumber > s.limits[k] || f.valueAsNumber < 0 ||
+        if (f.value === "" || f.valueAsNumber > d.original.limits[k] || f.valueAsNumber < 0 ||
           (["seconds", "requests"].includes(k) && !f.valueAsNumber) ||
           (k === "requests" && !Number.isInteger(f.valueAsNumber))) {
           f.focus();
-          throw Error("Supply a valid limit within the owner cap of " + s.limits[k]);
+          throw Error("Supply a valid limit within the owner cap of " + d.original.limits[k]);
         }
       }
       await save();
@@ -653,6 +664,14 @@ function show(p) {
       if (confirm("Authorise the reviewed UAT limits?"))
         show(await call("start", { approval: a }));
     });
+  });
+  bind("pause", () => {
+    paused = !paused;
+    clearTimeout(timer);
+    generation++;
+    $("pause").textContent = paused ? "Resume live view" : "Pause live view";
+    $("connection").textContent = paused ? "View paused · benchmark continues" : "Reconnecting";
+    if (!paused) update(current);
   });
   bind("stop", async () => {
     await call("stop");
@@ -733,15 +752,24 @@ function update(p) {
       if (event.basis === "separate") sum += event.usd ?? NaN;
     }
   }
-  let max =
-    Object.keys(s.cases.selection).length * Object.keys(s.plans).length +
-    Object.keys(s.cases.holdout).length *
-      (d.packet?.result.holdout.length ??
-        Math.min(4, Object.keys(s.plans).length));
+  const plans = Object.keys(s.plans);
+  const expected = (part, names) => Object.keys(s.cases[part]).reduce((n, id) =>
+    n + (s.entry?.events[id]?.reason && !s.entry.default
+      ? names.filter(k => new Set(Object.values(s.plans[k]).map(row =>
+          JSON.stringify(entries(row).sort()))).size === 1).length : names.length), 0);
+  const max = expected("selection", plans) + (d.packet ?
+    expected("holdout", d.packet.result.holdout) :
+    Object.keys(s.cases.holdout).length * Math.min(4, plans.length));
+  const last = rows[rows.length - 1];
+  const tested = new Set(d.selection.map(r => r.plan)).size;
   $("live").innerHTML =
     (d.pending ? '<p class="warn">One outstanding reservation. Total spend is unknown until settlement.</p>' : "") +
     tiles({
-      "State": d.state, "Run": d.run, "Recorded runs": rows.length + " / " + max,
+      "State": d.state, "Run": d.run || "Local snapshot",
+      "Last observation": last?.observed_at, "Confirmed receipts": d.run ? d.events.length : null,
+      "Tested / planned policies": tested + " / " + plans.length,
+      "Untested in scope": plans.length - tested, "Reserved USD": money(d.pending?.cap_usd),
+      "Outstanding request": d.pending?.id, "Recorded runs": rows.length + " / " + max,
       "Observed spend": money(
         !d.pending && rows.length && Number.isFinite(sum) && rows.every((r) => r.evaluation_usd != null)
           ? sum
@@ -754,7 +782,9 @@ function update(p) {
           ? s.limits.usd - sum
           : null,
       ),
-      Phase: d.packet ? d.state : d.frozen ? "Final validation" : "Selection",
+      Phase: d.packet ? "Recommendation · " + d.packet.result.status :
+        d.frozen ? "Final validation" : !last ? "Workflow profile" :
+        last.plan === s.incumbent ? "Baseline" : "Alternative assignment",
     }) +
     '<progress value="' +
     rows.length +
@@ -768,7 +798,8 @@ function update(p) {
       ...entries(r.skipped || {}).map(([name, reason]) => [r.case, r.plan, name, "Skipped", reason]),
       ...[...counts].filter(([, n]) => n > 1).map(([name, n]) => [r.case, r.plan, name, "Repeated", n + " attempts"]),
     ];
-  });
+  }).slice(-500);
+  const focused = [...$("events").querySelectorAll(".scroll")].indexOf(document.activeElement);
   $("events").innerHTML = (paths.length ? '<h3>Observed paths</h3>' +
     table(["Case", "Plan", "Stage", "Status", "Evidence"], paths) : "") + "<p>Observed by the application. A dash means unavailable. Missing token counts or timings are never estimated.</p>" + table(
     [
@@ -801,18 +832,35 @@ function update(p) {
           ),
           r.score,
         ]),
-      ),
+      ).slice(-500),
   );
-  if (["queued", "running", "stopping"].includes(d.state))
-    timer = setTimeout(async () => {
-      try {
-        let v = await call("open");
-        if (current?.id !== p.id) return;
-        if (["queued", "running", "stopping"].includes(v.data.state)) update(v);
-        else show(v);
-      } catch (e) {
-        fail(e);
+  if (focused >= 0) $("events").querySelectorAll(".scroll")[focused]?.focus({preventScroll: true});
+  if (!["queued", "running", "stopping"].includes(d.state) || paused) return;
+  const epoch = generation;
+  const active = () => epoch === generation && current?.id === p.id && !paused;
+  async function follow() {
+    if (!active()) return;
+    try {
+      const cursor = d.events.length;
+      const page = await call("events", {cursor, run: d.run});
+      if (!active()) return;
+      if (page.run !== d.run || page.project !== p.id || page.cursor < cursor ||
+          page.events.some((e, i) => e.sequence !== cursor+i+1)) throw Error("Refresh the saved run");
+      $("connection").textContent = "Connected · receipt " + page.confirmed;
+      if (page.confirmed === cursor && page.state === d.state && page.pending?.id === d.pending?.id) {
+        timer = setTimeout(follow, 500);
+        return;
       }
-    }, 500);
+      const v = await call("open");
+      if (!active() || v.rev < current.rev) return;
+      if (["queued", "running", "stopping"].includes(v.data.state)) update(v);
+      else show(v);
+    } catch (e) {
+      if (!active()) return;
+      $("connection").textContent = "Disconnected · retrying read only";
+      timer = setTimeout(follow, 1500);
+    }
+  }
+  timer = setTimeout(follow, 500);
 }
 home().catch(fail);
