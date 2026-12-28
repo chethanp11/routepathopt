@@ -3,8 +3,6 @@ from dataclasses import dataclass
 from fractions import Fraction
 from itertools import product
 
-from .simulation import simulate, positive
-from .search import beam, swaps, pareto, options
 
 
 def display(x):
@@ -78,6 +76,9 @@ def describe(p, groups):
 
 def optimise(config, *, volume=None, mode="exact", width=16, budget=1000,
              refine=False, max_variable=None, max_upkeep=None, _prices=None):
+    from .simulation import simulate, positive
+    from .search import beam, swaps, pareto, options
+
     if max_upkeep is not None:
         raise ValueError("max_upkeep retired. Assess upkeep in Routing Decider.")
     options(mode,width,budget,refine,max_variable,None)

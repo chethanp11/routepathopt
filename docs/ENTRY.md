@@ -18,7 +18,7 @@ sequenceDiagram
     O->>O: Freeze shortlist before holdout
     A->>O: Paired holdout receipts
     alt Quality and cost verified
-        O->>D: Reviewed version 3 nomination
+        O->>D: Reviewed nomination (v4 for priced runs)
     else Missing evidence or no gain
         O->>A: Diagnostic file and reasons
     end
@@ -77,7 +77,7 @@ flowchart TD
     K --> I
 ```
 
-**For new runs**, Studio carries the application’s pricing revision from discovery into the frozen scope. For a recording, supply the same opaque `scope.pricing_revision` before selection. This produces `routing-nomination/4`. It requires a compatible reader such as Routing Decider 0.6.1. A recording without a pricing revision retains its previous schema. Do not add one to a frozen file.
+**For new runs**, Studio carries the application’s pricing revision from discovery into the frozen scope. For a recording, supply the same opaque `scope.pricing_revision` before selection. This produces `routing-nomination/4`. See [version compatibility](WORKSPACE.md#version-compatibility) for reader support. A recording without a pricing revision retains its previous schema. Do not add one to a frozen file.
 
 1. Review the price revision, direct USD amounts, attempts priced from metered usage, missing amounts, incomplete model usage and missing evaluation charges for both phases. A direct amount does not prove that a provider issued a bill. Missing token counters stay unknown even if an amount is supplied.
 2. Open **Inspect exactly what will be sent**. Check that identifiers are opaque. Compare the attempts with the original billing export in your own environment. Keep prompts, invoices, secrets and customer records outside the packet.

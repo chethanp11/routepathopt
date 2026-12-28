@@ -28,7 +28,7 @@ class Modes(unittest.TestCase):
         r = self.compare(dict(schema="routing-optimizer-assessment/1"))
         self.assertIn("models", r["missing"])
         self.assertEqual(r["catalogue"], {})
-        p = json.loads(Path("docs/assessment.json").read_text())
+        p = json.loads(Path("tests/profile.json").read_text())
         a = self.compare(p)
         self.assertEqual(a["stage_analysis"]["verify"]["models"], {"standard":"A","exception":"B"})
         self.assertEqual(len(a["stages"]),4)

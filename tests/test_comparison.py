@@ -49,7 +49,7 @@ class Comparison(unittest.TestCase):
     def test_custom_and_no_single(self):
         import json
         from pathlib import Path
-        p=json.loads(Path("docs/assessment.json").read_text())
+        p=json.loads(Path("tests/profile.json").read_text())
         args=spec(p)
         args["incumbent"]=dict(extract="A",verify="B",explain="B",summarise="A")
         plan=freeze_comparison(p,**args)

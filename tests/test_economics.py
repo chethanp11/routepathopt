@@ -2,7 +2,6 @@ import unittest
 
 from routing_optimizer import assess
 from test_metering import sample
-from teaching.benchmark import benchmark
 
 
 def setup():
@@ -63,9 +62,3 @@ class Costs(unittest.TestCase):
         e["lines"][0]["usd"] = 50
         with self.assertRaisesRegex(ValueError,"direct"):
             assess(p)
-
-    def test_budget_stop(self):
-        b = benchmark(calls=1)
-        self.assertEqual(b["status"], "partial")
-        self.assertIsNone(b["experiment"]["invoice_micros"])
-        self.assertEqual(b["experiment"]["simulated_micros"], b["experiment"]["spent_micros"])

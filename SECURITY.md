@@ -15,7 +15,7 @@ Include the commit, Python version, affected command or module, likely impact an
 | Inputs | Use approved, local files. Replace case and deployment identifiers with opaque IDs. Keep prompts, responses and personal data outside the profile. |
 | Reports | Store profiles, model prices, labour rates, exports and approval records outside the public checkout. Review everything before sharing. |
 | Evidence | Obtain the trusted digest from an independent source. Matching a digest establishes consistency only. |
-| Execution | Bundled examples use recorded or synthetic work. A custom adapter is executable code. Review it separately and enforce spending and retry limits outside the optimiser. |
-| Decisions | The sandbox simulates distinct roles in one process. A proposal, example approval or successful rehearsal grants no production authority. |
+| Execution | Only connect an approved application adapter. Enforce spending and retry limits at the owner boundary. |
+| Decisions | The application owner retains control of serving and deployment. No nomination authorises a rollout. |
 
-See [trace preparation](docs/EXPORTS.md), [approved lookup](docs/RESOLUTION.md) and [sandbox limitations](docs/LIFECYCLE.md#compatibility-and-troubleshooting).
+See [trace preparation](docs/INTEGRATIONS.md), [receipt recovery](docs/ENTRY.md#verify-the-billing-handoff) and [troubleshooting](docs/REFERENCE.md#troubleshooting).

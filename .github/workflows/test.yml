@@ -17,11 +17,10 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install .
       - run: python -m unittest discover -s tests -v
-      - run: routing-optimizer optimise --config examples/card_portfolio.json --compare 2000 --output report.json --policy proposal.json
       - uses: actions/checkout@v4
         with:
           repository: chethanp11/routing-decider
-          ref: 3ea42f956eefcf2cf5bf1a08b12da75658bfbab7
+          ref: 1ab5116cb010997328750f106b9111a4fa8c5f6a
           persist-credentials: false
           path: companion
       - name: Rehearse both packages without publishing
@@ -29,27 +28,16 @@ jobs:
           python -m pip install 'setuptools>=77.0.3' wheel
           python -m pip wheel ./companion --no-deps -w "$RUNNER_TEMP"
           python scripts/rehearse.py "$RUNNER_TEMP"/routing_decider-*.whl
-      - name: Check registry listing without reserving a name
-        if: github.event_name == 'push' && matrix.python == '3.12'
-        run: |
-          status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 https://pypi.org/pypi/routing-optimizer/json || true)
-          echo "PyPI project lookup HTTP $status. MIT notice verified. Confirm name rights before publishing." >> "$GITHUB_STEP_SUMMARY"
       - name: Offline browser parity with Playwright Chromium
         if: matrix.python == '3.12'
         run: |
-          python -m pip install '.[studio]'
+          python -m pip install '.[browser-tests]'
           python -m playwright install chromium --only-shell
           python scripts/check_studio.py
-      - uses: actions/checkout@v4
-        with:
-          repository: chethanp11/routing-decider
-          ref: debaa931fe09bd56c0c1c5c8b54bf49219b5ed18
-          persist-credentials: false
-          path: current-reader
       - name: Exercise isolated applications and independent readers
         run: |
           python -m venv "$RUNNER_TEMP/producer"
           python -m venv "$RUNNER_TEMP/reader"
           "$RUNNER_TEMP/producer/bin/python" -m pip install .
-          "$RUNNER_TEMP/reader/bin/python" -m pip install ./current-reader
+          "$RUNNER_TEMP/reader/bin/python" -m pip install ./companion
           python scripts/independence.py "$RUNNER_TEMP/producer/bin/python" "$RUNNER_TEMP/reader/bin/python"

@@ -5,7 +5,7 @@ from threading import Event
 
 from routing_optimizer.budget import Budget, BudgetStop, measure
 from routing_optimizer.evidence import Request
-from teaching.fixture import fake
+from response_adapter import fake
 
 REQ = Request("case", "analyse", "Small", "v1", "input")
 PRICES = {("model", "Small", "v1"): 100, ("tool", "grade", "v1"): 100}

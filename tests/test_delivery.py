@@ -1,5 +1,4 @@
 import json
-import runpy
 import unittest
 
 from routing_optimizer import assess
@@ -14,7 +13,7 @@ from test_langfuse import mapping,fixture
 
 class Delivery(unittest.TestCase):
     def test_selection_to_verdict(self):
-        example=runpy.run_path("scripts/check_selection.py")["example"]
+        from selection_input import example
         for loss in (True,False):
             data=example(loss=loss)
             r=assess(data)

@@ -7,7 +7,7 @@ from routing_optimizer import optimise
 
 class Graph(unittest.TestCase):
     def setUp(self):
-        self.c=json.loads(Path("examples/card_portfolio.json").read_text())
+        self.c=json.loads(Path("tests/inputs/card_portfolio.json").read_text())
         self.c["schema"]="routing-optimizer/2"
         for g in self.c["cohorts"].values():
             g["allowed"]={}

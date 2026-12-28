@@ -4,7 +4,7 @@ import unittest
 from dataclasses import replace
 
 from routing_optimizer.evidence import Request, evaluate
-from teaching.fixture import fake
+from response_adapter import fake
 
 
 class Contract(unittest.TestCase):
@@ -56,10 +56,10 @@ from routing_optimizer import load_config, optimise
 from routing_optimizer.evidence import Request, evaluate
 import routing_optimizer.evidence as ev
 assert not hasattr(ev, "fake")
-from teaching.fixture import fake
+from response_adapter import fake
 assert evaluate([Request('a','b','c','v1','d')], fake()).status == 'ok'
 from pathlib import Path
-for p in Path('examples').glob('*.json'):
+for p in Path('tests/inputs').glob('*.json'):
     optimise(load_config(p))
 """
         # No third-party modules on the import path, including in installed CI.
@@ -67,4 +67,4 @@ for p in Path('examples').glob('*.json'):
         from pathlib import Path
         root = str(Path(routing_optimizer.__file__).resolve().parents[1])
         subprocess.run([sys.executable, "-I", "-S", "-c",
-                        f"import sys\nsys.path[:0]=[{root!r},str(__import__('pathlib').Path.cwd())]\n" + code], check=True)
+                        f"import sys\nsys.path[:0]=[{root!r},str(__import__('pathlib').Path.cwd()/'tests')]\n" + code], check=True)

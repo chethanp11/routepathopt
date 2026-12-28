@@ -5,7 +5,6 @@ import sys
 import json
 from pathlib import Path
 
-from . import load_config, optimise
 
 
 def main():
@@ -14,6 +13,21 @@ def main():
         description=__doc__,
         epilog="Run studio for a local workspace, rank --config RUN for selection, nominate --config RUN for measured plans or assess --config PROFILE for projected execution costs. Optimized Routing uses measured evidence for transfer.",
     )
+    if sys.argv[1:] in (["--help"], ["-h"]):
+        print("""usage: routing-optimizer COMMAND [options]
+
+Routing Optimizer · Optimized Routing for an existing application
+
+  studio                      Open the local workspace
+  rank --config RUN           Inspect selection evidence
+  nominate --config RUN       Validate the frozen plan on held-out cases
+                              Add --output FILE to save for Routing Decider
+
+Compatibility commands for supplied scenarios or profiles
+  assess, simulate, optimise  Offline projections only
+
+Run routing-optimizer COMMAND --help for options.""")
+        return 0
     if sys.argv[1:2] == ["assess"]:
         from . import assess
 
@@ -91,8 +105,9 @@ def main():
             parser.error(str(e))
     if sys.argv[1:2] in (["example"], ["benchmark"]):
         parser.error(
-            "Teaching commands moved to the source checkout. See docs/WORKSPACE.md."
+            "Example commands retired. Use studio with your application or a recording."
         )
+    from . import load_config, optimise
     parser.add_argument("command", choices=["simulate", "optimise"])
     parser.add_argument("--mode", choices=["exact", "beam"], default="exact")
     parser.add_argument("--budget", type=int, default=1000)

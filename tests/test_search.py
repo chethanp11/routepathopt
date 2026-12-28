@@ -8,7 +8,7 @@ from routing_optimizer.search import benchmark
 
 class Search(unittest.TestCase):
     def setUp(self):
-        self.c=json.loads(Path("examples/card_portfolio.json").read_text())
+        self.c=json.loads(Path("tests/inputs/card_portfolio.json").read_text())
 
     def test_frontier(self):
         r=optimise(self.c)

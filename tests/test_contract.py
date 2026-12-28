@@ -16,14 +16,14 @@ def cli(*args):
 class Examples(unittest.TestCase):
     def test_installed(self):
         with tempfile.TemporaryDirectory() as root:
-            for original in Path("examples").glob("*.json"):
+            for original in Path("tests/inputs").glob("*.json"):
                 dest = Path(root) / original.name
                 self.assertEqual(cli("example", original.stem, dest).returncode, 2)
                 self.assertFalse(dest.exists())
 
     def test_compatibility(self):
         for f in Path("tests/fixtures").glob("*.json"):
-            path = Path("examples") / f.name
+            path = Path("tests/inputs") / f.name
             ref = json.loads(f.read_text())
             result = optimise(load_config(path))
             self.assertEqual(result["stages"],ref["stages"])
@@ -49,7 +49,7 @@ class Examples(unittest.TestCase):
     def test_preflight(self):
         with tempfile.TemporaryDirectory() as root:
             source, report, policy = [Path(root)/x for x in ("in", "report", "proposal")]
-            original = Path("examples/card_portfolio.json").read_bytes()
+            original = Path("tests/inputs/card_portfolio.json").read_bytes()
             source.write_bytes(original)
             report.write_text("previous")
             policy.write_text("old")

@@ -89,43 +89,38 @@ with tempfile.TemporaryDirectory() as root:
 
     run("python", "-m", "pip", "install", "--no-index", str(companion), str(wheel))
     run("python", "-m", "pip", "check")
-    assert "profile" in run("routing-decider", "--help")
+    assert "--nomination" in run("routing-decider", "--help")
     help_text = run("routing-optimizer", "--help")
     assert "Routing Optimizer" in help_text and "Routing Decider" in help_text
-    assert "Optimized Routing" in " ".join(help_text.split())
-    run("python", "-I", "-c", "import routing_optimizer.evidence as ev; assert not hasattr(ev, 'fake')")
-    (out / "case.json").write_bytes(Path("examples/card_portfolio.json").read_bytes())
-    run("routing-optimizer", "example", "card_portfolio", "case.json", code=2)
-    sim = json.loads(run("routing-optimizer", "simulate", "--config", "case.json"))
-    assert sim["baselines"]["fixed"]["monthly_usd"] == 900
-    report = json.loads(
-        run(
-            "routing-optimizer",
-            "optimise",
-            "--config",
-            "case.json",
-            "--compare",
-            "2000",
-        )
-    )
-    assert report["recommendation"]["monthly_usd"] == 660
-    assert report["comparison"]["recommendation"]["monthly_usd"] == 132
-    (out / "fail.json").write_bytes(Path("examples/no_coverage.json").read_bytes())
-    run(
-        "routing-optimizer",
-        "optimise",
-        "--config",
-        "fail.json",
-        "--policy",
-        "bad.json",
-        code=2,
-    )
-    assert not (out / "bad.json").exists()
-    print(run("python", str(Path("scripts/check_bridge.py").resolve())))
+    assert help_text.index("studio") < help_text.index("simulate")
+    tests = str(Path("tests").resolve())
+    # Generate private, disposable observations outside both installed packages.
+    fixture = """import sys, json
+sys.path.insert(0, sys.argv[1])
+from test_handoff_audit import priced
+print(json.dumps(priced()))
+"""
+    recording = json.loads(run("python", "-I", "-c", fixture, tests))
+    for key in ("qualified", "missing", "rejected"):
+        data = json.loads(json.dumps(recording))
+        if key == "missing":
+            data["holdout"][0]["evaluation_usd"] = None
+        if key == "rejected":
+            data["holdout"][0]["accepted"] = False
+        (out / "recording.json").write_text(json.dumps(data))
+        run("routing-optimizer", "rank", "--config", "recording.json")
+        run("routing-optimizer", "nominate", "--config", "recording.json",
+            "--output", key, code=0 if key == "qualified" else 2)
+        packet = json.loads((out / key).read_text())
+        assert packet["schema"] == "routing-nomination/4"
+        assert (packet["result"]["status"] == "qualified") == (key == "qualified")
+        review = json.loads(run("routing-decider", "--nomination", key, "--json"))
+        assert review["plan_id"] == packet["id"]
+        assert review["status"] == "gather evidence"
+        assert review["experiment"] == packet["result"]["experiment"]
     for retired_module in retired:
         name = "routing_optimizer." + Path(retired_module).stem
         run("python", "-I", "-c", f"import importlib.util; assert importlib.util.find_spec({name!r}) is None")
     run("routing-optimizer", "studio", "--help")
     run("routing-optimizer", "rank", "--help")
-    print(run("python", str(Path("scripts/check_lifecycle.py").resolve())))
     print("Clean install verified", wheel.name)

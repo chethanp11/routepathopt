@@ -1,5 +1,3 @@
-from pathlib import Path
-import runpy
 import unittest
 
 from routing_optimizer import assess
@@ -9,19 +7,18 @@ from test_trial import batch, Fake, run_fake
 
 class Review(unittest.TestCase):
     def test_combined(self):
-        example = runpy.run_path(str(Path("scripts/review_evidence.py")))
-        report = example["demo"]()
+        import replay_input as example
+        report = example.demo()
         self.assertEqual((report["matched"],report["decision"]),(100,"supported"))
         self.assertEqual(report["missing_snapshot"]["decision"],"gather_evidence")
-        self.assertEqual(report["benchmark_stop"],"partial")
         self.assertEqual(report["correct_predictions"]["saving_after_upkeep_usd"],2.30)
         self.assertEqual(report["six_wrong"]["saving_after_upkeep_usd"],-1.06)
         self.assertEqual(report["six_wrong"]["decision"],"keep_fixed")
-        rows,approved = example["fixture"]()
+        rows,approved = example.fixture()
         rows[0]["billed_usd"] = None
-        _,replay,review = example["replay_batch"](rows,approved)
+        _,replay,review = example.replay_batch(rows,approved)
         self.assertEqual(review["cohorts"]["routine"]["gaps"],["usd"])
-        self.assertIsNone(example["sensitivity"](replay["pairs"],0,.5)["saving_after_upkeep_usd"])
+        self.assertIsNone(example.sensitivity(replay["pairs"],0,.5)["saving_after_upkeep_usd"])
 
     def test_demo_separation(self):
         blank = assess(dict(schema="routing-optimizer-assessment/1"))

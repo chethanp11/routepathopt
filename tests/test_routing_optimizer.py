@@ -10,7 +10,7 @@ from pathlib import Path
 
 from routing_optimizer import load_config, optimise
 
-EXAMPLE = Path("examples/card_portfolio.json")
+EXAMPLE = Path("tests/inputs/card_portfolio.json")
 
 
 class SearchTests(unittest.TestCase):
@@ -230,7 +230,7 @@ class CommandTests(unittest.TestCase):
         self.assertNotIn("policy", json.loads(cmd.stdout))
 
     def test_failure(self):
-        cmd = self.cli("optimise","--config","examples/no_coverage.json")
+        cmd = self.cli("optimise","--config","tests/inputs/no_coverage.json")
         self.assertEqual(cmd.returncode, 2)
         self.assertIsNone(json.loads(cmd.stdout)["policy"])
 

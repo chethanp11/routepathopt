@@ -111,9 +111,11 @@ flowchart TD
 
 A changed model binding must actually run during selection and holdout. A group-specific change needs observations in that group. An approved configuration alone cannot establish savings. Use the same case IDs across plans within each split. The workflow can take different observed paths. The application remains responsible for reporting every attempt, including failed work.
 
-The [local integration test](../tests/test_owner_contract.py) exercises the owner callback, HTTP receipt recovery and both packet versions. From the repository root after installation, run `python -m unittest discover -s tests -p test_owner_contract.py`. The [test application](../tests/owner_app.py) uses explicit test rates only. Its conditional check runs once per returned segment and skips totals.
+The [local integration test](../tests/test_owner_contract.py) exercises the owner callback, HTTP receipt recovery and versioned packets. From the repository root after installation, run `python -m unittest discover -s tests -p test_owner_contract.py`. The [test application](../tests/owner_app.py) uses explicit test rates only. Its conditional check runs once per returned segment and skips totals.
 
 ### Version compatibility
+
+Package 0.8.0 reads all four evidence formats. The application transport is `routing-owner/1`. The most specific available evidence determines the export format. Read the packet's schema instead of inferring it from the installed package version. New Studio recordings with a pricing revision take precedence over the entry and owner formats.
 
 | Input | Export | Receiver |
 |---|---|---|
@@ -177,7 +179,7 @@ The [executable schema and validator](../src/routing_optimizer/nomination.py) de
 | frozen | Before collecting holdout observations, compute `choice = rank(scope, selection)`, persist `digest(choice)` and use only the IDs in `choice["holdout"]`. Never tune on the test split. |
 | packet | schema, evidence, result and id. Recomputed by validate. Measured ledger, cohort denominators and scores, search coverage, status and exclusions travel together. No raw answers, prompts, credentials or hidden costs. |
 
-Run `routing-optimizer nominate --config recording.json --output nomination.json` on that owner recording, or call `nominate(recording)`. Exit 2 also covers a diagnostic result. Use a fresh output path. The receiver independently rechecks the schema. A previous all-in report cannot be converted to an execution saving. Re-export from the original measurements. For the earlier Toolkit download use the pinned CLI in the guide. The illustrated benchmark moved to `python -m teaching.benchmark` in a checkout.
+Run `routing-optimizer nominate --config recording.json --output nomination.json` on that owner recording, or call `nominate(recording)`. Exit 2 also covers a diagnostic result. Use a fresh output path. The receiver independently rechecks the schema. A previous all-in report cannot be converted to an execution saving. Re-export from the original measurements. The older Toolkit example uses its own historical environment.
 
 ## Verification and limits
 
@@ -187,9 +189,7 @@ Each case needs at least one observed attempt. Versioned workflows require every
 
 ## Compatibility and recovery
 
-Routing Optimizer 0.2.1 writes `routing-nomination/1`. The [validator](../src/routing_optimizer/nomination.py) defines the canonical fields. Routing Decider 0.2.0 independently recomputes the evidence digest, frozen selection, matched checks and totals. The digest detects changes, it does not authenticate the author. Verify the origin separately. Results with incomplete or failed checks are blocked. No gain means the simpler comparator matched or beat the proposal. Neither permits direct receipt.
-
-A 0.2.0 Optimizer file with this schema can be validated unchanged. Decider 0.1.0 cannot read it. Upgrade the receiver or keep the original download. Direct transfer checks the schema over a local pipe. Confirm the same ID in the second window. After cancellation, expiry or a lost reply, check the receiver workspace and retry the unchanged packet. Saving a browser download requires checking the file locally. Never share the session URL.
+Use the [format table](#version-compatibility) and the [saved receipt check](ENTRY.md#verify-the-billing-handoff). On an incompatible reader, keep the original export and upgrade the receiver. Diagnostic files cannot authorise a transfer or a deployment.
 
 Each unique attempt belongs to one plan, split and case. Its billed USD or measured token charges enter execution once. Retries and fallback are individual attempts. Evaluation is counted once in experiment spend and excluded from future operating costs. Supply future build, re-evaluation and maintenance separately downstream. Missing evidence cannot become a free charge.
 
@@ -207,8 +207,6 @@ The engine checks coverage, critical checks, quality, corrections and latency by
 | No gain / no gain explored | Keep the incumbent. A limited search leaves other possibilities open. |
 | Insufficient coverage | Supply missing comparators, measurements or charges. |
 | Infeasible | Every permitted plan was measured and failed a gate. Review the group reasons. |
-
-**Migration from 0.2** · Import `assignments` from `routing_optimizer`. Release, sandbox, resolver, overhead and lifecycle rehearsal helpers moved to the repository's teaching directory. Remove imports from installed integrations. Use `validate(packet)` to inspect a nomination and your application's own controls for serving, deployment and recovery. No rehearsal is required to rank or transfer evidence.
 
 ## Generate and watch a benchmark
 

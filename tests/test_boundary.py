@@ -11,7 +11,7 @@ from test_contract import cli
 
 class Boundary(unittest.TestCase):
     def test_execution_only(self):
-        c = json.loads(Path("examples/card_portfolio.json").read_text())
+        c = json.loads(Path("tests/inputs/card_portfolio.json").read_text())
         with tempfile.TemporaryDirectory() as folder:
             p = Path(folder) / "costs.json"
             for fees in (dict(extra_path=90000), {}, dict(extra_path=0)):

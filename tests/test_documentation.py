@@ -30,7 +30,7 @@ def headings(markdown):
 
 
 class Documentation(unittest.TestCase):
-    def test_readme_indexes_all_guides(self):
+    def test_readme_indexes_active_guides(self):
         links = {urlsplit(link).path for link in LINK.findall(README.read_text(encoding="utf8"))}
         for path in [*GUIDES, ROOT / "LICENSE"]:
             if path != README:
@@ -47,7 +47,7 @@ class Documentation(unittest.TestCase):
     def test_flowcharts_have_visual_guide_links(self):
         guide = ROOT / "docs/VISUALS.md"
         index = guide.read_text(encoding="utf8")
-        for page in [*ROOT.glob("*.md"), *ROOT.glob("docs/*.md"), *ROOT.glob("lab/*.md")]:
+        for page in [*ROOT.glob("*.md"), *ROOT.glob("docs/*.md")]:
             if page == guide:
                 continue
             for section in re.split(r"^#{1,6} ", page.read_text(encoding="utf8"), flags=re.MULTILINE):

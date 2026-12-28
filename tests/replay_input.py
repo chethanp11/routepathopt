@@ -2,7 +2,6 @@
 import json
 
 from routing_optimizer.assessment import fingerprint
-from teaching.benchmark import benchmark
 from routing_optimizer.classification import classify
 from routing_optimizer.coverage import coverage
 from routing_optimizer.history import import_traces
@@ -79,10 +78,6 @@ def demo():
     _,missing,check = replay_batch(rows,allowed,drop="c1-p2")
     return dict(synthetic=True,matched=replay["matched"],decision=review["decision"],
                 missing_snapshot=dict(excluded=missing["excluded"],decision=check["decision"]),
-                benchmark_stop=benchmark(calls=1)["status"],cells=len(support["matrix"]),
+                cells=len(support["matrix"]),
                 correct_predictions=sensitivity(replay["pairs"],0,.5),
                 six_wrong=sensitivity(replay["pairs"],6,.5))
-
-
-if __name__=="__main__":
-    print(json.dumps(demo(),indent=2))

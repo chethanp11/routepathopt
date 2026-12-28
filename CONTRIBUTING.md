@@ -1,50 +1,27 @@
 # Contributing to Routing Optimizer
 
-[Documentation](README.md#documentation) · [Issues](https://github.com/chethanp11/routing-optimizer/issues) · [Security](SECURITY.md)
-
-## Before you start
-
-Search existing issues. For a bug, share a small synthetic workflow, Python version, exact command, expected result and observed result. For a change to routing logic, describe a decision that improves and a counterexample where the existing behaviour should remain.
-
-Keep credentials, private profiles, commercial rates, prompts and raw traces out of issues and commits. Use the [security guidance](SECURITY.md) for sensitive reports.
-
-## Development loop
-
-Fork the repository and create a branch from `main`. From a checkout, use a virtual environment.
+Use a clean Python 3.10+ environment. Keep tokens, account identifiers, raw traces and private economics out of commits. See [security](SECURITY.md).
 
 ```sh
-python3 -m venv .venv
-. .venv/bin/activate
 python -m pip install -e .
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests
+python -m pip install '.[browser-tests]'
+python -m playwright install chromium --only-shell
+python scripts/check_studio.py
 ```
 
-Use Python 3.10 or newer. CI checks 3.10 and 3.12. Keep the core package usable without optional integrations.
+## Install and exchange checks
 
-| When you change | Check locally |
-|---|---|
-| Search, cost or rejection rules | [Arithmetic walkthrough](docs/WALKTHROUGH.md) and the full unit suite |
-| Measurement or quality | `python scripts/check_selection.py` and `python scripts/review_evidence.py` |
-| Review, trial or rollback | `python scripts/check_lifecycle.py` |
-| Studio | [Install Chromium](docs/CONFIGURATION.md#local-workflow-studio), then run `python scripts/check_studio.py` |
-| Packaging or companion integration | [Build and rehearse both wheels](docs/ARCHITECTURE.md#release-rehearsal) |
-| Guides or examples | `python -m unittest discover -s tests -p test_documentation.py -v` |
+Use the Decider revision in [the workflow](.github/workflows/test.yml). Build its wheel with `python -m pip wheel --no-deps ../routing-decider -w /tmp/reader` in an empty destination. Run `python scripts/rehearse.py /tmp/reader/routing_decider-*.whl` with setuptools 77.0.3+ and wheel. For the independent matrix, install each project alone in a separate environment and pass the two Python paths to `python scripts/independence.py`, producer first.
 
-## Keep documentation maintainable
+The workflow and Python entry point use `jobs.py` and `local.py` for Studio. The older `studio.calculate`, `assessment`, `optimise`, `simulation` and ledger bridge remain callable for existing integrations. Their test inputs live under `tests/` and never ship. The `studio` extra is retained as an alias for users who previously installed the browser test tools.
 
-- Start a guide with the decision it supports, a link back to the [documentation index](README.md#documentation) and a runnable example or input contract.
-- Link each Markdown guide directly from the README. Keep detailed schemas and calculations in one authoritative guide. Link back to it from other guides.
-- Use relative links and stable headings. Use tables for comparisons and Mermaid for decisions or sequences. Keep diagrams readable on a narrow screen.
-- Use a fenced `python` block only for self-contained, offline examples. The test suite runs these as code. Use a `text` fence for pseudocode.
-- Label synthetic values. Show missing inputs or failure cases alongside success. Source numbers from a reproducible fixture.
-- Update the [changelog](CHANGELOG.md) for user-facing changes. Document migration steps for changed schema or command behaviour.
+## Guide changes
 
-## Pull request checklist
+- Owner connection, setup, evidence, recovery and retests → [Workspace](docs/WORKSPACE.md).
+- Entry policy, measured walkthrough and handoff → [Entry](docs/ENTRY.md).
+- Evaluation, exports and measurement → [Measurement](docs/PROFILING.md) and [Integrations](docs/INTEGRATIONS.md).
+- Architecture, search and compatibility → [Algorithm](docs/ALGORITHM.md) and [Reference](docs/REFERENCE.md).
+- Earlier research, sandbox exercises and sprint requirements → [history](CHANGELOG.md).
 
-- [ ] Explain the user-visible decision and link the issue if applicable.
-- [ ] Include a focused regression test and a failure case.
-- [ ] Report the commands run, outcomes and checks skipped.
-- [ ] Update affected guides, diagrams and examples.
-- [ ] Check the diff for private data and unintended generated files.
-
-Contribute only work you have the right to share under the [MIT License](LICENSE). A merged change does not publish a package or deploy a service.
+Keep the installed packages independent. Changes to the nomination contract originate in Routing Optimizer. Review and copy its validator to Decider in a coordinated update. Test accepted and rejected files, preserve original digests and require explicit approval for network benchmarks. The automated suite uses local inputs.

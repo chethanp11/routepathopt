@@ -8,7 +8,7 @@ from routing_optimizer.profiling import collect,profile_plan
 
 
 def example(*,loss=False,consolidate=False):
-    p=json.loads((Path(__file__).resolve().parents[1]/"docs"/"assessment.json").read_text())
+    p=json.loads((Path(__file__).resolve().parent/"profile.json").read_text())
     w=p["workflow"]
     if consolidate:
         w["cohorts"]["exception"]["allowed"]={}
@@ -49,13 +49,3 @@ def example(*,loss=False,consolidate=False):
         cases[case["id"]]=observations
     p["comparison"]=dict(spec=spec,recordings=dict(pin=frozen["pin"],results=cases))
     return p
-
-
-if __name__=="__main__":
-    for loss in (False,True):
-        r=assess(example(loss=loss))
-        c=r["comparison"]
-        print(json.dumps(dict(synthetic=True,score_loss=loss,status=c["status"],
-                              stages=r["stage_analysis"]["verify"]["models"],
-                              monthly_usd=c["monthly_usd"],saving=c["validated_savings_usd"],
-                              failures=c["failures"])))

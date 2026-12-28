@@ -5,7 +5,7 @@ from routing_optimizer import load_config, optimise
 
 
 def branches(n):
-    p = load_config("examples/parallel.json")
+    p = load_config("tests/inputs/parallel.json")
     p["stages"] = [dict(id=f"s{i}", type="model", models=list(p["models"]), after=[],
                         when=[list(p["cohorts"])[i % 2]]) for i in range(n)]
     return p

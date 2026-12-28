@@ -7,7 +7,7 @@ from routing_optimizer import assess
 
 
 def profile():
-    w = json.loads(Path("examples/card_portfolio.json").read_text())
+    w = json.loads(Path("tests/inputs/card_portfolio.json").read_text())
     w["max_paths"] = 2
     for i, model in enumerate(w["models"].values()):
         model.update(provider="lab", deployment=f"lab/team.v1:model-{i}", revision="rev1")
