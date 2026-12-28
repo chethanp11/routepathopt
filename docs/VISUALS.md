@@ -92,3 +92,5 @@ Start with [Routing Decider](https://github.com/chethanp11/routing-decider) to c
 [Measured workflow](WORKSPACE.md#measured-workflow)
 
 [From authorised choices to confirmed receipts](WORKSPACE.md#generate-and-watch-a-benchmark)
+
+[Review and retest](WORKSPACE.md#review-and-retest) · Trace a failed request through independent validation.

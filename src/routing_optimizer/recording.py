@@ -87,7 +87,7 @@ def discover(source: OwnerAdapter, *, cancel=None, timeout=15):
 def inspect_capabilities(caps):
     fields(caps, ["revision", "visibility"], [
         "scope", "isolated", "enforces_caps", "can_test", "can_read", "expires",
-        "fields", "baseline", "pricing_revision", "source", "as_of", "historical", "contract", "generate",
+        "fields", "baseline", "pricing_revision", "source", "as_of", "historical", "contract", "generate", "reuse_selection_from",
     ])
     require(caps.get("can_read", True) is True, "Read permission revoked")
     if "expires" in caps:
@@ -118,6 +118,8 @@ def inspect_capabilities(caps):
         result["pricing_revision"] = key(caps["pricing_revision"])
         require(scope.get("pricing_revision", caps["pricing_revision"]) == caps["pricing_revision"],
                 "Pricing revision mismatch. Refresh the owner scope before testing.")
+    if "reuse_selection_from" in caps:
+        result["reuse_selection_from"] = key(caps["reuse_selection_from"])
     if "generate" in caps:
         from .shortlist import generate
         scope, result["search"] = generate(scope, caps["generate"])
@@ -143,3 +145,37 @@ def audit(rows):
         missing_charges=sum(attempt_cost(a) is None for a in attempts),
         missing_grades=sum(row["evaluation_usd"] is None for row in rows),
     )
+
+
+def reconcile_attempts(recording, charges):
+    """Reconcile owner receipts by exact physical ID without changing recorded prices."""
+    from .nomination import nominate, entry_cost
+    import math
+    result = nominate(recording)["result"]
+    scope = recording["scope"]
+    expected = {}
+    for split in ("selection", "holdout"):
+        for row in recording[split]:
+            for a in row["attempts"]:
+                expected[a["id"]] = attempt_cost(a)
+    for event in scope.get("entry", {}).get("events", {}).values():
+        if event["basis"] == "separate":
+            require(event["id"] not in expected, "Entry and attempt receipt IDs overlap")
+            expected[event["id"]] = entry_cost(event)
+    received = {}
+    for line in charges:
+        fields(line, ["id", "usd"])
+        ref = key(line["id"])
+        require(ref not in received, "Duplicate owner receipt")
+        received[ref] = number(line["usd"])
+    missing = sorted(expected.keys() - received.keys())
+    unknown = sorted(k for k,v in expected.items() if v is None)
+    unmatched = sorted(received.keys() - expected.keys())
+    changed = sorted(k for k in received.keys() & expected.keys() if expected[k] is not None
+                     and not math.isclose(expected[k], received[k], rel_tol=1e-10, abs_tol=1e-12))
+    return dict(matched=not (missing or unknown or unmatched or changed),
+                missing=missing, unknown=unknown, unmatched=unmatched, changed=changed,
+                owner_usd=math.fsum(received.values()) if received else None,
+                execution_usd=math.fsum(expected.values()) if not unknown else None,
+                evaluation_usd={k: result["experiment"][k]["evaluation_usd"]
+                                for k in ("selection", "holdout")})

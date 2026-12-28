@@ -2,6 +2,7 @@
 
 import os, threading, time, uuid, subprocess, sys, importlib.util
 from copy import deepcopy
+from .revision import impact, reference
 from .owner import read_receipt
 from .baseline import inspect_baseline
 from .recording import audit, discover, inspect_capabilities
@@ -104,6 +105,9 @@ def approval(d):
         remaining_seconds=max(0, limits["seconds"] - d["elapsed"]),
         settled_usd=sum(e["usd"] for e in d["events"]),
         cases={k: len(v) for k, v in s["cases"].items()},
+        impact=d.get("impact"),
+        additional_requests=maximum - len(d["events"]),
+        additional_usd=(maximum - len(d["events"])) * limits["per_request_usd"],
         max_requests=maximum,
         max_usd=maximum * limits["per_request_usd"],
         seconds=limits["seconds"],
@@ -456,19 +460,11 @@ class Workspace:
             else:
                 d["state"] = "read_only"
             if q.get("prior"):
-                prev = store.get(q["prior"])["data"]["scope"]
-                require(
-                    prev["application"] == d["scope"]["application"]
-                    and prev["revision"] == d["scope"]["revision"],
-                    "Application revision changed. Start a new assessment.",
-                )
-                require(
-                    not set(prev["cases"]["holdout"]).intersection(
-                        k for part in d["scope"]["cases"].values() for k in part
-                    ),
-                    "Fresh case IDs required. Do not reuse the previous holdout.",
-                )
+                prev = store.get(q["prior"])["data"]
+                require(prev.get("packet"), "Open a completed assessment first")
+                request = reference(q["request_doc"], prev["packet"]) if "request_doc" in q else None
                 d["prior"] = q["prior"]
+                impact(d, prev, request)
         return self.attach(q, d)
 
     def handle(self, q):
@@ -528,6 +524,8 @@ class Workspace:
 
                 run=d.get("run"),
             )
+        if op == "recheck":
+            return reference(parse(q["text"]), d["packet"])
         if op == "open":
             if i not in self.jobs and d["state"] in ("running", "queued"):
                 d["state"] = "reconcile" if d.get("pending") else "interrupted"
@@ -587,6 +585,8 @@ class Workspace:
                     )
                 s["limits"] = q["limits"]
             validate_scope(s)
+            if d.get("prior"):
+                impact(d, store.get(d["prior"])["data"], d["impact"]["request"])
             return self.persist(p)
         if op in ("validate", "estimate", "start", "resume"):
             require(
@@ -610,12 +610,13 @@ class Workspace:
                 for project in store.listing():
                     other = store.get(project["id"])["data"]
                     if (
-                        other.get("run")
+                        (other.get("run") or other.get("packet"))
                         and other["scope"]["application"] == s["application"]
                     ):
                         previous = set(other["scope"]["cases"]["holdout"])
                         require(
-                            not previous.intersection(
+                            not set(other["scope"]["cases"]["selection"]).intersection(s["cases"]["holdout"])
+                            and not previous.intersection(
                                 set(s["cases"]["selection"])
                                 | set(s["cases"]["holdout"])
                             ),

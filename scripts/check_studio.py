@@ -5,11 +5,11 @@ import json, os, sys, tempfile, threading, time
 from playwright.sync_api import sync_playwright, expect
 from routing_optimizer.jobs import Workspace
 from routing_optimizer.local import Source, server
-from routing_optimizer.nomination import validate
+from routing_optimizer.nomination import validate, digest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
 from test_shortlist import Application
-from entry_app import EntryApp
+from test_revision import RevisionApp
 from owner_app import Owner, endpoint, run
 
 with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
@@ -17,7 +17,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
         executable_path=os.getenv("CHROME"), args=["--disable-gpu"]
     )
     for width in (360, 1280):
-        owner = EntryApp(mode="callback")
+        owner = RevisionApp()
         with endpoint(owner) as url:
             ws = Workspace(Path(temp) / str(width), Source(url))
             http = server(ws)
@@ -27,11 +27,15 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
             )
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.on("dialog", lambda d: d.accept())
+            page.on("dialog", lambda d: d.accept("revised") if d.type=="prompt" else d.accept())
+            opened = time.perf_counter()
             page.goto(http.url)
             expect(page).to_have_title("Routing Optimizer")
             expect(page.get_by_role("heading",name="Routing Optimizer",exact=True)).to_be_visible()
             expect(page.get_by_label("Project ID")).to_have_value("")
+
+            launch = time.perf_counter() - opened
+            assert launch < 5
 
             def click(k):
                 page.locator("#" + k).press("Enter")
@@ -56,7 +60,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
             click("start")
             expect(page.locator("#export")).to_be_visible(timeout=20000)
             print(width, "completed_ms", round((time.perf_counter() - start) * 1000))
-            assert len(owner.dispatched) == 20
+            assert len(owner.dispatched) == 23
             expect(page.locator("#view")).to_contain_text("qualified")
             expect(page.locator("#view")).to_contain_text("One entry observation")
             expect(page.locator("#send")).to_be_enabled()
@@ -70,7 +74,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
             packet = validate(json.loads(event.value.path().read_text()))
             assert packet["result"]["candidate"] == "mixed"
             assert packet["schema"] == "routing-nomination/4"
-            expect(page.locator("#live")).to_contain_text("$0.386")
+            expect(page.locator("#live")).to_contain_text("$0.429")
             page.locator("#manifest summary").click()
             expect(page.locator("#payload")).to_contain_text(packet["id"])
             assert page.locator("#payload").text_content() == event.value.path().read_text()
@@ -79,7 +83,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
             click("back")
             click("pr0")
             expect(page.locator("#export")).to_be_visible()
-            assert len(owner.dispatched) == 20
+            assert len(owner.dispatched) == 23
             click("back")
             page.fill("#title", "offline")
             page.set_input_files(
@@ -92,7 +96,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
             )
             click("import")
             expect(page.locator("#view")).to_contain_text("snapshot")
-            assert len(owner.dispatched) == 20
+            assert len(owner.dispatched) == 23
             with page.expect_download() as second:
                 click("export")
             validate(json.loads(second.value.path().read_text()))
@@ -104,7 +108,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
             click("import")
             expect(page.locator("#view")).to_contain_text("Final answers only")
             expect(page.locator("#validate")).to_have_count(0)
-            assert len(owner.dispatched) == 20
+            assert len(owner.dispatched) == 23
             expect(page.locator("#baseline")).to_have_count(0)
             click("back")
             page.fill("#title", "archive")
@@ -119,7 +123,46 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
                 click("baseline")
             assert json.loads(saved.value.path().read_text()) == summary
             expect(page.locator("#send")).to_have_count(0)
-            assert len(owner.dispatched) == 20
+            assert len(owner.dispatched) == 23
+            click("back")
+            start = time.perf_counter()
+            page.get_by_role("button", name="portfolio", exact=True).press("Enter")
+            expect(page.locator("#outcome")).to_contain_text("mixed")
+            restore = time.perf_counter() - start
+            assert restore < 3
+            if os.getenv("ROUTING_SCREENSHOT") and width == 1280:
+                page.locator("#outcome").screenshot(path=os.environ["ROUTING_SCREENSHOT"])
+            page.locator("#inspect summary").press("Enter")
+            start = time.perf_counter()
+            page.select_option("#caseId", "selection1")
+            expect(page.locator("#caseTrace")).to_contain_text("reconciles")
+            case = time.perf_counter() - start
+            print(width, "launch, restore, inspect ms", [round(i*1000) for i in (launch,restore,case)])
+            assert case < .5
+            owner.revise(packet)
+            request = dict(schema="routing-recheck/1", plan_id=packet["id"],
+                           scope=digest(packet["evidence"]["scope"]), reason="deployment",
+                           checks=["permissions","selection","fresh_holdout"])
+            page.locator("summary",has_text="Review a reassessment").press("Enter")
+            page.set_input_files("#recheckFile", dict(name="request.json",mimeType="application/json",
+                                                      buffer=json.dumps(request).encode()))
+            click("reviewRequest")
+            expect(page.locator("#reference")).to_contain_text("Matched")
+            click("change")
+            expect(page.locator("#validate")).to_be_visible()
+            click("validate")
+            expect(page.locator("#review")).to_contain_text("Selection reused")
+            expect(page.locator("#start")).to_contain_text("Run again")
+            assert len(owner.dispatched) == 23
+            click("start")
+            expect(page.locator("#export")).to_be_visible(timeout=20000)
+            with page.expect_download() as fresh:
+                click("export")
+            new = validate(json.loads(fresh.value.path().read_text()))
+            assert new["id"] != packet["id"] and new["result"]["status"] == "qualified"
+            assert len(owner.dispatched) == 34, len(owner.dispatched)
+            assert len({e["run"] for e in owner.dispatched}) == 2
+            expect(page.locator("#live")).to_contain_text("Reused selection")
             assert not errors, errors
             page.close()
             http.shutdown()
@@ -131,7 +174,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
         http = server(workspace)
         threading.Thread(target=http.serve_forever, daemon=True).start()
         page = browser.new_page(viewport={"width":360,"height":780})
-        page.on("dialog", lambda d: d.accept())
+        page.on("dialog", lambda d: d.accept("revised") if d.type=="prompt" else d.accept())
         page.goto(http.url)
         page.fill("#title", "bounded")
         page.press("#connect", "Enter")

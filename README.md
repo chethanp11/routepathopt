@@ -13,6 +13,8 @@
 [Quick start](#quick-start) · [All guides](#documentation) · [Diagrams](docs/VISUALS.md) · [Python and CLI](docs/REFERENCE.md) · [Interactive walkthrough](https://chethan-space.vercel.app/projects/model-routing-toolkit) · [Contribute](CONTRIBUTING.md)
 
 **Classify once in your application.** Compare one model everywhere, a global assignment by stage and a fixed assignment for each entry class. See how much the extra variation saves at matched final quality. [Capture entry evidence and read the comparison](docs/ENTRY.md).
+[Inspect a failed answer and rerun only affected requests](docs/WORKSPACE.md#review-and-retest). Review the new charges and fresh validation before sharing a revised nomination.
+
 
 [Check billing evidence and confirm receipt](docs/ENTRY.md#verify-the-billing-handoff) before using a measured saving in an investment decision.
 

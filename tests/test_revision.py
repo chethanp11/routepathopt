@@ -1,0 +1,100 @@
+"""Retest an unchanged application. All tariffs are test inputs."""
+import unittest
+from entry_app import EntryApp, capture
+from owner_app import now
+from routing_optimizer.recording import reconcile_attempts, discover
+from routing_optimizer.jobs import scope_data
+from routing_optimizer.nomination import nominate, digest
+from routing_optimizer.revision import impact, reference
+
+
+class RevisionApp(EntryApp):
+    reuse = None
+
+    def __init__(self):
+        super().__init__(mode="callback")
+        self.s["entry"]["default"] = "summary"
+        self.s["cases"]["selection"]["selection4"] = "summary"
+        self.s["entry"]["events"]["selection4"] = dict(self.s["entry"]["events"]["selection0"], id="obs.selection4", label=None, reason="missing")
+        self.s["limits"].update(requests=30)
+
+    def call(self, path, payload=None, timeout=None):
+        obj = super().call(path, payload, timeout)
+        if path == "capabilities" and self.reuse:
+            obj["reuse_selection_from"] = self.reuse
+        return obj
+
+    def revise(self, packet):
+        self.reuse = packet["id"]
+        self.s["plans"]["small"]["summary"]["draft"] = "bigram@1"
+        cases = self.s["cases"]["holdout"]
+        events = self.s["entry"]["events"]
+        for old in list(cases):
+            new = "fresh" + old[-1]
+            cases[new] = cases.pop(old)
+            events[new] = dict(events.pop(old), id="obs."+new, at=now())
+
+
+class Revision(unittest.TestCase):
+    def setUp(self):
+        self.app = RevisionApp()
+        self.snapshot = capture(self.app)
+        self.packet = nominate(self.snapshot)
+        self.app.revise(self.packet)
+        self.old = dict(packet=self.packet, source_id="same", run="one")
+        self.doc = dict(schema="routing-recheck/1", plan_id=self.packet["id"],
+                        scope=digest(self.snapshot["scope"]), reason="deployment",
+                        checks=["permissions","selection","fresh_holdout"])
+
+    def preview(self, reason="deployment"):
+        caps = discover(self.app)
+        d = dict(scope_data(caps.pop("scope")), access=caps, source_id="same")
+        impact(d, self.old, reference(dict(self.doc, reason=reason), self.packet))
+        self.assertFalse(self.app.dispatched)
+        self.assertFalse(d["holdout"])
+        return d["impact"]
+
+    def test_change_only_summary(self):
+        p = self.preview()
+        self.assertEqual(p["reused"], 12)
+        self.assertEqual([c["case"] for c in p["rerun"]], ["selection0", "selection2", "selection4"])
+        self.assertEqual(self.preview("prompt")["reused"], 0)
+        self.app.s["entry"]["revision"] = "new"
+        self.assertEqual(self.preview()["reused"], 0)
+
+    def test_fail_closed(self):
+        for edit in (dict(plan_id="other"),dict(command="unsupported"),dict(scope="wrong")):
+            with self.assertRaises(ValueError):
+                reference(dict(self.doc, **edit), self.packet)
+        self.app.reuse = None
+        self.assertEqual(self.preview()["reused"], 0)
+        self.app.s["entry"]["events"]["fresh1"]["id"] = "obs.holdout1"
+        with self.assertRaisesRegex(ValueError, "Fresh holdout"):
+            self.preview()
+
+    def test_bills(self):
+        for basis in ("included","separate"):
+            recording = capture(EntryApp(basis))
+            bills = [dict(id=a["id"],usd=a["usd"]) for split in ("selection","holdout")
+                     for row in recording[split] for a in row["attempts"]]
+            if basis == "separate":
+                bills.extend(dict(id=x["id"],usd=x["usd"]) for x in recording["scope"]["entry"]["events"].values())
+            result = reconcile_attempts(recording, bills)
+            self.assertTrue(result["matched"])
+            self.assertEqual(result["execution_usd"], result["owner_usd"])
+            with self.assertRaises(ValueError):
+                reconcile_attempts(recording, bills + bills[:1])
+            bills[0]["usd"] += .01
+            self.assertTrue(reconcile_attempts(recording, bills)["changed"])
+            self.assertTrue(reconcile_attempts(recording, bills[1:])["missing"])
+
+    def test_fixed_only_without_entry(self):
+        from owner_app import Owner
+        from routing_optimizer.nomination import fixed
+        app = Owner(paths=True)
+        app.s["no_routing"] = None
+        del app.s["plans"]["mixed"]
+        result = nominate(capture(app))["result"]
+        self.assertNotIn("entry", result)
+        self.assertTrue(all(fixed(app.s["plans"][k]) for k in result["holdout"]))
+        self.assertNotEqual(result["status"], "qualified")

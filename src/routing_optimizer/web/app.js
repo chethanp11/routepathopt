@@ -273,6 +273,70 @@ function shortlist(report) {
         [v.plan, k, money(n)]))) +
     '<p>Failed attempts count towards execution. Grading and investment are separate.</p></details>';
 }
+function inspectCase(d) {
+  const s = d.scope;
+  const ids = [...new Set([...d.selection, ...d.holdout].map(x => x.case))];
+  if (!ids.length) return;
+  const picker = $("caseId");
+  const prior = picker.value;
+  picker.replaceChildren(...ids.map(id => new Option(id, id)));
+  const failed = d.selection.find(x => !x.accepted || Object.values(x.checks).includes(false));
+  picker.value = ids.includes(prior) ? prior : failed?.case ?? ids[0];
+  picker.onchange = () => {
+    const id = picker.value;
+    const phase = Object.hasOwn(s.cases.selection, id) ? "selection" : "holdout";
+    const group = s.cases[phase][id], entry = s.entry?.events[id], r = d.packet?.result;
+    const cases = d[phase].filter(x => x.case === id);
+    const roles = {Current: s.incumbent, Single: s.no_routing, Fixed: r?.fixed, Optimized: r?.optimized, Selected: r?.candidate};
+    $("caseTrace").innerHTML = tiles({"Phase":phase, "Assigned class":group, "Observed label":entry?.label,
+      "Default reason":entry?.reason || "None", "Evaluation cohort":entry?.cohort, "Reference":entry?.reference,
+      "Entry observation":entry?.id, "Entry ms":entry?.ms, "Observed":entry?.at, "Entry cost":entry?.basis === "included" ? "Included" : money(entry?.usd)}) +
+      table(["Plan", "Role", "Final grade", "Failed checks", "Result", "Observed at"], cases.map(x =>
+        [x.plan, entries(roles).filter(([,k])=>k===x.plan).map(([k])=>k).join(" · ") || "Alternative",
+         x.score, entries(x.checks).filter(([,ok])=>!ok).map(([k])=>k).join(", ") || "None",
+         x.accepted ? "Accepted" : "Rejected", x.observed_at])) +
+      table(["Plan","Stage","Approved","Observed","Attempt","Outcome"], cases.flatMap(x =>
+        x.attempts.map(a => [x.plan,a.stage,s.plans[x.plan][group][s.stages[a.stage].binding],
+          a.deployment,a.id,a.kind+" · "+a.status])).slice(0,500));
+  };
+  picker.onchange();
+}
+
+function decisionReview(s, r) {
+  const fixed = s.plans[r.fixed], candidate = s.plans[r.candidate];
+  const costs = r.entry?.savings_per_accepted;
+  const roles = [["Current",s.incumbent],["Single model",s.no_routing],
+                 ["Global fixed",r.fixed],["Optimized Routing",r.optimized]];
+  return '<section id="outcome"><div class="over">Matched validation · execution only</div>' +
+    '<h2>' + (r.status === "qualified" ? "Review the qualified plan" :
+              r.status === "no_gain" ? "Keep the current assignment" : "Resolve the failed checks") +
+    '</h2><p>Investment still needs separate review in Routing Decider.</p>' +
+    tiles({"Nominated": r.candidate, "Saving vs current / accepted": money(costs?.current_to_candidate),
+      "Optimized vs fixed / accepted": money(costs?.fixed_to_optimized)}) +
+    table(["Comparison","Plan","USD / accepted","Checks"], roles.map(([role,k]) =>
+      [role,k,money(r.validation[k]?.usd_per_accepted),r.validation[k]?.errors.join(" · ") ||
+        (r.validation[k] ? "Passed" : role==="Single model" ? r.single_status : "Unmeasured")])) +
+    (candidate ? table(["Class","Stage","Current","Global fixed","Nominated","Change vs current / fixed"],
+      entries(candidate).flatMap(([g, row]) => entries(s.stages).filter(([,stage])=>stage.binding)
+        .map(([name,stage]) => {
+          const slot = stage.binding, cur = s.plans[s.incumbent][g][slot], alt = fixed?.[g][slot];
+          return [g,name,cur,alt,row[slot], (row[slot]===cur?"Same":"Changed")+" / "+
+                  (alt == null ? "Unknown" : row[slot]===alt?"Same":"Changed")];
+        }))) : "") +
+    '<p>Review the grade and any rejected alternatives under Inspect results.</p></section>';
+}
+
+function impactView(v) {
+  if (!v) return "";
+  return '<h3>Retest scope</h3><p>Original nomination ' + esc(v.previous) +
+    '. Your original remains saved. Changed requests need all stages and a new final grade.</p>' +
+    tiles({"Selection reused": v.reused, "Selection to rerun": v.rerun.length,
+           "New holdout cases": v.fresh_cases, "Prior spend in evidence": money(v.previous_usd)}) +
+    '<details><summary>Why retest these requests?</summary>' +
+    table(["Case","Class","Plan","Reason"],v.rerun.slice(0,200).map(x=>[x.case,x.group,x.plan,x.reason])) +
+    '</details>';
+}
+
 function comparison(packet, ranking) {
   let { result: r, evidence: e } = packet,
     s = e.scope,
@@ -291,6 +355,7 @@ function comparison(packet, ranking) {
   let max = Math.max(...points.map((x) => x[1]), 1e-9),
     top = Math.max(...points.flatMap((x) => x[2]), 1e-9);
   return (
+    decisionReview(s, r) +
     '<section><div class="over">Execution cost · ' +
     (ranking.coverage.exhaustive
       ? "All permitted assignments measured"
@@ -361,6 +426,7 @@ function comparison(packet, ranking) {
     reviewTransfer(packet) +
     '<details id="manifest"><summary>Inspect exactly what will be sent</summary>' +
     '<pre class="scroll" id="payload">Loading reviewed export…</pre></details>' +
+    '<details><summary>Review a reassessment request</summary><label>Reference from Routing Decider<input id="recheckFile" type="file" accept=".json"></label><button id="reviewRequest">Check reference</button><p id="reference" role="status"></p></details>' +
     '<div class="row"><button id="export">Save assessment</button><button id="send" class="primary" ' +
     (r.status === "qualified" && !legacyVariable ? "" : "disabled") +
     '>Open in Routing Decider</button><button id="change">Change models</button></div><p role="status" id="receipt"></p><small>Transfers redacted case IDs, assignments, checks, usage and charges. Excludes implementation and support costs. No deployment.</small></section>'
@@ -580,7 +646,7 @@ function show(p) {
     (running ? '<button id="pause">Pause live view</button><span id="connection" role="status">Connected</span>' : "") +
     '<div id="live" role="status"></div></section>'  +
     (d.packet ? comparison(d.packet, p.ranking) : "") +
-    '<details id="inspect"><summary>Inspect results · latest 200 runs, up to 500 rows per table</summary><div id="events"></div></details>';
+    '<details id="inspect"><summary>Inspect results · latest 200 runs, up to 500 rows per table</summary><label>Request ID<select id="caseId"></select></label><div id="caseTrace"></div><div id="events"></div></details>';
   update(p);
   bind("back", () => home());
   bind("remove", async () => {
@@ -593,13 +659,28 @@ function show(p) {
     let title = prompt("New project ID");
     if (title) show(await call("fork", { title }));
   });
+  let requestDoc;
+  bind("reviewRequest", async () => {
+    requestDoc = undefined;
+    $("reference").textContent = "";
+    const file = $("recheckFile").files[0];
+    if (!file) throw Error("Choose a request file");
+    requestDoc = await call("recheck", {text:await file.text()});
+    $("reference").textContent = "Matched · " + requestDoc.reason +
+      ". Review permissions and supply fresh validation. No authority to execute.";
+  });
+  if ($("recheckFile")) $("recheckFile").onchange = () => {
+    requestDoc = undefined;
+    $("reference").textContent = "";
+  };
   bind("change", async () => {
+    if ($("recheckFile").files.length && !requestDoc) throw Error("Check the reference first.");
     if ((await call("list")).connected) {
       let title = prompt(
         "New assessment ID. The owner must provide fresh holdout cases.",
       );
       if (!title) return;
-      const next = await call("connect", { title, prior: p.id });
+      const next = await call("connect", { title, prior: p.id, request_doc: requestDoc });
       if (next.notice) throw Error(next.notice);
       show(next);
       return;
@@ -650,16 +731,18 @@ function show(p) {
     }
     let a = await call("validate");
     $("review").innerHTML =
+      impactView(a.impact) +
       "<h3>Review paid owner run</h3><p>Only start after checking the owner rate revision and all caps. Final bills are unknown until receipts arrive. Stopping prevents future calls only.</p>" +
       table(["Exact plan", "Group", "Deployments"], entries(a.manifest).flatMap(([k, m]) =>
         entries(m).map(([g, slots]) => [k, g, entries(slots).map(([slot, v]) => slot + " → " + v).join(", ")]))) +
       tiles({
         "Rate revision": a.pricing, "Settled USD": money(a.settled_usd),
         "Remaining seconds": a.remaining_seconds,
+        "New requests up to": a.additional_requests, "New spend up to": money(a.additional_usd),
         "Requests up to": a.max_requests,
         "Max USD": money(a.max_usd),
         "Time limit (s)": a.seconds,
-      }) + '<button id="start" class="primary">Start benchmark</button>';
+      }) + '<button id="start" class="primary">' + (a.impact ? "Run again" : "Start benchmark") + "</button>";
     bind("start", async () => {
       if (confirm("Authorise the reviewed UAT limits?"))
         show(await call("start", { approval: a }));
@@ -766,7 +849,8 @@ function update(p) {
     (d.pending ? '<p class="warn">One outstanding reservation. Total spend is unknown until settlement.</p>' : "") +
     tiles({
       "State": d.state, "Run": d.run || "Local snapshot",
-      "Last observation": last?.observed_at, "Confirmed receipts": d.run ? d.events.length : null,
+      "Last observation": last?.observed_at, "New receipts": d.run ? d.events.filter(e=>!e.reused).length : null,
+      "Reused selection":d.impact?.reused,
       "Tested / planned policies": tested + " / " + plans.length,
       "Untested in scope": plans.length - tested, "Reserved USD": money(d.pending?.cap_usd),
       "Outstanding request": d.pending?.id, "Recorded runs": rows.length + " / " + max,
@@ -791,6 +875,7 @@ function update(p) {
     '" max="' +
     max +
     '"></progress>';
+  inspectCase(d);
   const paths = rows.slice(-200).flatMap(r => {
     const counts = new Map();
     for (const a of r.attempts) counts.set(a.stage, (counts.get(a.stage) || 0) + 1);
@@ -803,7 +888,7 @@ function update(p) {
   $("events").innerHTML = (paths.length ? '<h3>Observed paths</h3>' +
     table(["Case", "Plan", "Stage", "Status", "Evidence"], paths) : "") + "<p>Observed by the application. A dash means unavailable. Missing token counts or timings are never estimated.</p>" + table(
     [
-      "Case", "Group", "Attempt", "Effective deployment",
+      "Observed at", "Case", "Group", "Attempt", "Effective deployment",
       "Plan",
       "Stage",
       "Status",
@@ -817,7 +902,7 @@ function update(p) {
       .slice(-200)
       .flatMap((r) =>
         r.attempts.map((a) => [
-          r.case, s.cases.selection[r.case] ?? s.cases.holdout[r.case], a.id, a.deployment,
+          r.observed_at, r.case, s.cases.selection[r.case] ?? s.cases.holdout[r.case], a.id, a.deployment,
           r.plan,
           a.stage,
           a.kind + " · " + a.status,
@@ -854,7 +939,17 @@ function update(p) {
       const v = await call("open");
       if (!active() || v.rev < current.rev) return;
       if (["queued", "running", "stopping"].includes(v.data.state)) update(v);
-      else show(v);
+      else {
+        const opened = $("inspect").open, selection = $("caseId").value;
+        const focused = document.activeElement === $("caseId");
+        show(v);
+        $("inspect").open = opened;
+        if (selection && [...$("caseId").options].some(option => option.value === selection)) {
+          $("caseId").value = selection;
+          $("caseId").onchange();
+        }
+        if (focused) $("caseId").focus({preventScroll:true});
+      }
     } catch (e) {
       if (!active()) return;
       $("connection").textContent = "Disconnected · retrying read only";

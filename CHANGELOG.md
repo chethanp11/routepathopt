@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0
+
+Inspect failures and binding differences, reconcile physical charges and [review a retest](docs/WORKSPACE.md#review-and-retest). Reuse requires owner confirmation. All validation runs use fresh cases.
+
 ## 0.7.0
 
 Added [bounded candidate generation and resumable progress](docs/WORKSPACE.md#generate-and-watch-a-benchmark), entry policy review, an [optional OTLP mapping](docs/INTEGRATIONS.md) and independent installation checks. Existing allowlists remain authoritative.

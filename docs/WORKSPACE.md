@@ -237,3 +237,38 @@ Small spaces are enumerated exactly. Larger spaces interleave fixed and class-sp
 **Pause live view** pauses reading only. **Stop** prevents new work after the outstanding request. Each settled event carries a sequence, run, phase, case, plan, observation time, grade and attempts. The workspace reads at most 100 receipts per page. Resume with the same project, run ID and cursor. Discard duplicate or stale pages and reopen the project after a cursor mismatch. The inspector shows up to 500 rows per table from the latest 200 runs. The saved assessment retains the complete evidence.
 
 **After an interruption**, reconcile the outstanding ID before resuming. Keep missing spend unknown. Review the final ledger and share the dated nomination with Routing Decider. Imported snapshots generate no live progress. Test runs in CI exercise local execution and supplied test tariffs. Owner billing reconciliation remains a separate sign-off.
+
+## Review and retest
+
+Local browser budgets for the 23-execution SQL check are 5 seconds to open, 3 seconds to restore results, 500 ms to select a case and 2 seconds to show a progress update. Execution time depends on the application. The inspector limits each table to 500 rows. Keep the export for the full ledger.
+
+Open **Inspect results** and select a rejected request. Compare its final checks, original label, fallback, cohort and effective deployments. The owner assigns the class once. Locked tools and shared bindings remain in place. Choose **Change models** to leave the original assessment intact.
+
+```mermaid
+flowchart TD
+  A[Inspect request] --> B{Same owner and dependencies?}
+  B -->|Confirmed| C[Keep unchanged selection rows]
+  B -->|Unknown or changed| D[Repeat selection]
+  C --> E[Review stale rows and caps]
+  D --> E
+  E --> F{Owner approval}
+  F -->|Granted| G[Execute affected requests and freeze]
+  F -->|Declined| H[Preserve original]
+  G --> I[Fresh holdout]
+  I -->|Qualified| J[Review Decider transfer]
+  I -->|Failed| A
+```
+
+If returning from Decider, open the original project and choose **Review a reassessment request**. Check the file before changing models. Only an exact nomination and scope match is accepted. It conveys no permission. For other applications, start a separate assessment.
+
+The owner can return the original nomination ID as `reuse_selection_from` in capabilities **only** after confirming unchanged inputs, prompts, dependencies, tariffs and grading for the same selection IDs. A matching local run, owner contract and source are required. Changes to a binding invalidate that class and plan's complete request and grade. A changed classifier, default, rubric or price invalidates selection. An unconfirmed revision gets a full retest. Keep holdout IDs and observations fresh across projects, even when the owner confirms reuse. The owner remains responsible for ensuring independent content behind new IDs.
+
+Review the additional request and spend ceilings in **Validate configuration**. The full assessment includes prior charges and a conservative validation allowance. **Run again** requests new work. The receipt log distinguishes retained observations from new calls. Reconcile physical bill lines locally with `routing_optimizer.recording.reconcile_attempts(recording, charges)`, one opaque id and usd per attempt plus each separately billed entry. Missing, duplicate and conflicting receipts cannot pass. Evaluation spend is reported separately.
+
+### Conversational analytics check
+
+![Routing Optimizer 0.8.0 local comparison with the changed summary draft](diagrams/review-080.png)
+
+The installed Studio test uses a local SQL application with trained text classifiers, a shared planner and supplied test tariffs. It asks for a portfolio total or a breakdown. The cheaper drafter drops a segment and fails reconciliation. Changing only the summary draft from bigram@1 to unigram@1 preserves all four held-out answers, with the breakdown reviewer called twice. The 80/20 test mix moves from $0.0244 to $0.0124 per accepted answer. The single-model option is unavailable because of locked stages.
+
+The first run has 23 executions including one defaulted request. Editing the rejected alternative retains 12 selection observations, repeats three and runs eight fresh validation executions. This differs from illustrative website figures. It tests real local execution with test prices. External tariff reconciliation, a signed-off customer run and provider deployment remain unverified. A real Langflow recording without complete charges remains diagnostic only.
