@@ -431,7 +431,7 @@ function show(p) {
       .map(
         ([k, v]) =>
           "<article><small>" +
-          esc(v.kind) +
+          esc(v.kind) + (v.conditional ? " · Conditional" : "") +
           " · " +
           esc(v.binding || "Locked") +
           "</small><b>" +
@@ -707,7 +707,16 @@ function update(p) {
     '" max="' +
     max +
     '"></progress>';
-  $("events").innerHTML = "<p>Observed by the application. A dash means unavailable. Missing token counts or timings are never estimated.</p>" + table(
+  const paths = rows.slice(-200).flatMap(r => {
+    const counts = new Map();
+    for (const a of r.attempts) counts.set(a.stage, (counts.get(a.stage) || 0) + 1);
+    return [
+      ...entries(r.skipped || {}).map(([name, reason]) => [r.case, r.plan, name, "Skipped", reason]),
+      ...[...counts].filter(([, n]) => n > 1).map(([name, n]) => [r.case, r.plan, name, "Repeated", n + " attempts"]),
+    ];
+  });
+  $("events").innerHTML = (paths.length ? '<h3>Observed paths</h3>' +
+    table(["Case", "Plan", "Stage", "Status", "Evidence"], paths) : "") + "<p>Observed by the application. A dash means unavailable. Missing token counts or timings are never estimated.</p>" + table(
     [
       "Case", "Group", "Attempt", "Effective deployment",
       "Plan",

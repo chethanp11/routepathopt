@@ -3,9 +3,12 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from runpy import run_path
 
-from routing_optimizer.hal import scicode_summary
 from routing_optimizer.jobs import Workspace
+
+scicode_summary = run_path(str(Path(__file__).resolve().parents[1] / "examples" /
+                                "integrations" / "hal_scicode.py"))["scicode_summary"]
 
 
 def archive():

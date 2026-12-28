@@ -9,7 +9,7 @@ import tempfile
 import tarfile
 import zipfile
 
-retired = {"sandbox.py", "release.py", "resolver.py", "overhead.py"}
+retired = {"hal.py", "hal_scicode.py", "sandbox.py", "release.py", "resolver.py", "overhead.py"}
 python = sys.executable
 companion = Path(sys.argv[1]).resolve(strict=True)
 with tempfile.TemporaryDirectory() as root:

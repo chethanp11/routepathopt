@@ -6,6 +6,8 @@ from hashlib import sha256
 import math, json, re
 
 SCHEMA = "routing-nomination/1"
+OWNER_CONTRACT = "routing-owner/1"
+PATH_SCHEMA = "routing-nomination/2"
 COSTS = ("model", "tool", "routing", "retry", "fallback", "cache", "other")
 
 
@@ -58,8 +60,10 @@ def validate_scope(s):
     fields(
         s,
         "application revision evidence as_of source currency stages groups plans incumbent no_routing protocol cases".split(),
-        ["limits"],
+        ["limits", "contract"],
     )
+    if "contract" in s:
+        require(s["contract"] == OWNER_CONTRACT, "Unsupported owner contract version")
     for k in ("application", "revision", "evidence", "source"):
         key(s[k])
     timestamp(s["as_of"])
@@ -98,7 +102,10 @@ def validate_scope(s):
     slots = {}
     for name, row in stages.items():
         key(name)
-        fields(row, ["kind"], ["binding", "current", "eligible", "signal", "reason"])
+        fields(row, ["kind"], ["binding", "current", "eligible", "signal", "reason", "conditional"])
+        if "conditional" in row:
+            require("contract" in s and type(row["conditional"]) is bool,
+                    "Conditional stages need routing-owner/1 and a boolean flag")
         key(row["kind"])
         if "reason" in row:
             key(row["reason"])
@@ -272,9 +279,11 @@ def attempt_cost(a):
 
 
 def check_row(s, r, split, seen):
+    versioned = s.get("contract") == OWNER_CONTRACT
     fields(
         r,
         "case plan revision observed_at effective score accepted checks corrected ms attempts evaluation_usd".split(),
+        ["skipped"] if versioned else [],
     )
     require(
         r["revision"] == s["revision"] and r["plan"] in s["plans"],
@@ -282,10 +291,19 @@ def check_row(s, r, split, seen):
     )
     timestamp(r["observed_at"])
     g = s["cases"][split].get(r["case"])
-    require(
-        g is not None and r["effective"] == s["plans"][r["plan"]][g],
-        "Unconfirmed deployment or unexpected case",
-    )
+    require(g is not None, "Unexpected case")
+    skipped = r.get("skipped", {})
+    stages = s["stages"]
+    optional = {name for name, stage in stages.items() if stage.get("conditional")}
+    fields(skipped, [], optional)
+    for reason in skipped.values():
+        key(reason)
+    expected = {name for name, stage in stages.items()
+                if stage["kind"] == "model" and name not in skipped}
+    bindings = s["plans"][r["plan"]][g]
+    active = {stages[name]["binding"] for name in expected}
+    require(r["effective"] == {slot: bindings[slot] for slot in active},
+            "Unconfirmed deployment or unexpected case")
     number(r["score"])
     number(r["ms"])
     fields(r["checks"], s["protocol"]["checks"])
@@ -300,28 +318,39 @@ def check_row(s, r, split, seen):
         number(r["evaluation_usd"])
     require(isinstance(r["attempts"], list) and r["attempts"], "No attempt evidence")
     observed = set()
+    executed = set()
     cost = 0
     for a in r["attempts"]:
         usd = attempt_cost(a)
         stage = s["stages"].get(a["stage"])
         require(stage and a["id"] not in seen, "Duplicate charge or unknown stage")
+        require(a["stage"] not in skipped, "Skipped stage has an attempt")
+        executed.add(a["stage"])
         seen.add(a["id"])
         if stage["kind"] == "model":
+            if versioned:
+                require(a["kind"] in ("model", "retry", "fallback", "cache"),
+                        "Expected a model attempt for this stage")
             if a["kind"] == "fallback":
                 require(a["deployment"] is not None, "Unknown fallback")
+                if versioned:
+                    require(a["deployment"] in stage.get("eligible", [stage["current"]]),
+                            "Unapproved fallback deployment")
             else:
                 require(
                     a["deployment"] == r["effective"][stage["binding"]],
                     "Owner did not apply requested deployment",
                 )
-                observed.add(stage["binding"])
+                observed.add(a["stage"])
         else:
             require(a["deployment"] is None, "Unexpected model on a locked stage")
         cost = None if usd is None or cost is None else cost + usd
-    require(
-        observed == set(r["effective"]),
-        "Missing stage evidence. Scope branch-specific bindings separately.",
-    )
+    if versioned:
+        require(observed == expected and optional <= (executed | set(skipped)),
+                "Missing stage evidence. Record each attempt or an explicit conditional skip.")
+    else:
+        require({stages[name]["binding"] for name in observed} == active,
+                "Missing stage evidence. Scope branch-specific bindings separately.")
     return cost
 
 
@@ -340,11 +369,16 @@ def summarise(s, rows, split, names, seen):
         spend.append(usd)
         evaluation.append(r["evaluation_usd"])
     result = {}
+    # A changed binding must actually be observed in each phase. Shared
+    # bindings need one observation across groups, variable ones per group.
+    variable = {stage["binding"] for stage in s["stages"].values()
+                if stage.get("signal") == "request_group"}
     for name in names:
         errors = []
         groups = {}
         weighted = accepted = 0
         known = True
+        used = set()
         parts = Counter()
         for g, weight in s["groups"].items():
             rule = s["protocol"]["rules"][g]
@@ -352,6 +386,8 @@ def summarise(s, rows, split, names, seen):
             found = [index[name, c] for c in ids if (name, c) in index]
             n = len(found)
             rr = [r for r, _ in found]
+            for row in rr:
+                used.update((g if slot in variable else None, slot) for slot in row["effective"])
             if n != len(ids) or n < rule["min_cases"]:
                 errors.append(g + ": incomplete support")
                 known = False
@@ -386,6 +422,13 @@ def summarise(s, rows, split, names, seen):
                 for r in rr:
                     for item in r["attempts"]:
                         parts[item["kind"]] += weight * attempt_cost(item) / n
+        if "contract" in s:
+            for g, mapping in s["plans"][name].items():
+                for slot, model in mapping.items():
+                    if (model != s["plans"][s["incumbent"]][g][slot]
+                            and (g if slot in variable else None, slot) not in used):
+                        errors.append(g + ": unobserved binding " + slot)
+                        known = False
         result[name] = dict(
             groups=groups,
             errors=errors,
@@ -533,15 +576,16 @@ def nominate(data):
         "Selection or protocol changed. Freeze a new run before grading.",
     )
     result = evaluate(s, selection, data["holdout"])
-    packet = dict(schema=SCHEMA, evidence=data, result=result)
+    schema = PATH_SCHEMA if "contract" in s else SCHEMA
+    packet = dict(schema=schema, evidence=data, result=result)
     return dict(packet, id=digest(packet))
 
 
 def validate(packet):
     fields(packet, ["schema", "evidence", "id", "result"])
     require(
-        packet["schema"] == SCHEMA,
-        "Unsupported version. Export routing-nomination/1 from the original evidence.",
+        packet["schema"] in (SCHEMA, PATH_SCHEMA),
+        "Unsupported version. Export a compatible nomination from the original evidence.",
     )
     clean = nominate(packet["evidence"])
     require(

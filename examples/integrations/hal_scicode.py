@@ -6,9 +6,9 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from .baseline import inspect_baseline
-from .local import parse
-from .nomination import number, require, timestamp
+from routing_optimizer.baseline import inspect_baseline
+from routing_optimizer.local import parse
+from routing_optimizer.nomination import number, require, timestamp
 
 
 def scicode_summary(raw):
@@ -69,7 +69,7 @@ def scicode_summary(raw):
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        sys.exit("Usage: python -m routing_optimizer.hal decoded-scicode.json")
+        sys.exit("Usage: python examples/integrations/hal_scicode.py decoded-scicode.json")
     try:
         print(json.dumps(scicode_summary(Path(sys.argv[1]).read_bytes()), indent=2))
     except (ValueError, KeyError, OSError, AttributeError, TypeError, OverflowError):

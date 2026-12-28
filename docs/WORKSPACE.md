@@ -66,10 +66,10 @@ Set top-level `historical` to true for past benchmark data. Omit published dolla
 
 ### Princeton HAL
 
-Use the publisher’s [archive instructions](https://hal.cs.princeton.edu/#traces) on a trusted machine. Keep the decoded [SciCode](https://hal.cs.princeton.edu/scicode) JSON outside the repository and Studio. Convert it locally first.
+Use the publisher’s [archive instructions](https://hal.cs.princeton.edu/#traces) on a trusted machine. Keep the decoded [SciCode](https://hal.cs.princeton.edu/scicode) JSON outside the repository and Studio. From a repository checkout with Routing Optimizer installed, run the [optional converter](../examples/integrations/hal_scicode.py). It moved out of the installed package in 0.5.0. Replace the old module command with the following command.
 
 ```sh
-python -m routing_optimizer.hal decoded-scicode.json > summary.json
+python examples/integrations/hal_scicode.py decoded-scicode.json > summary.json
 ```
 
 Only single-model SciCode runs with flat, completed chat calls are supported. The reader checks task membership, response and span uniqueness, model identity and both token sums against the archive. Nested spans, missing response counters and unreconciled totals stop conversion. The summary retains a digest of the decoded file and the latest recorded call end. It drops prompts, outputs, user IDs, task IDs and reported prices. Timing coverage counts available records. The adapter never adds overlapping call durations to estimate workflow time.
@@ -86,6 +86,59 @@ For a separate matched check, we took the first two Langflow cases per model, fr
 
 The matched recording failed quality and lacked prices and evaluation spend. Studio disabled direct transfer. The diagnostic file opened in Routing Decider with no investment comparison. To qualify a plan, repeat with representative matched cases, a confirmed quality rubric, genuine execution charges or supplied tariffs and evaluation costs. A local model has no automatic dollar price.
 
+## Versioned application interface
+
+The application chooses its own stages, branches, skills, retries and evaluation rubric. It supplies opaque case IDs and observed work. Routing Optimizer can request approved model assignments for an isolated test. Routing Decider only reads the resulting evidence. Neither package needs a provider SDK or application source code.
+
+```mermaid
+flowchart TD
+ A["Existing application"] --> B{"What can the owner share?"}
+ B -->|Totals| C["Read-only summary"]
+ B -->|Recorded runs| D["Validate observed paths"]
+ B -->|Authorised test| E["Confirm bindings, prices and caps"]
+ E --> F["Run one case in the application"]
+ F --> G{"Receipt available?"}
+ G -->|Yes| D
+ G -->|Uncertain| H["Look up the original request ID"]
+ H -->|Recovered| D
+ H -->|Missing| I["Pause and reconcile"]
+ D --> J{"Matched quality and known spend?"}
+ J -->|Yes| K["Compare execution costs"]
+ J -->|No| L["Keep diagnostics only"]
+ K -->|Qualified| M["Review in Routing Decider"]
+```
+
+### Connect an existing application
+
+1. When the application can provide recordings, set `scope.contract` to `routing-owner/1` before collection. Record each completed case with `Recorder.observe`. Freeze selection before collecting independent holdout cases. The contract travels inside the scope through Python, the CLI and Studio.
+2. For live testing, implement the [OwnerAdapter protocol](../src/routing_optimizer/owner.py) as a callback or expose the three [HTTP operations](#owner-integration). Set both the capability and scope `contract` to `routing-owner/1`. Use `inspect_capabilities(response)` to validate metadata offline. Discovery alone never launches a benchmark.
+3. Honour the approved case, deployment bindings, time and spend limits inside the application. Persist `receipt(request, observation)` by request ID before returning it from execution. Return the identical envelope on lookup. The ID, run, application, revision, scope digest, permissions digest, pricing revision, evidence ID, split, case, plan and contract must match the pending request. After an uncertain response, reconcile the original ID. Never rerun the case to manufacture a receipt.
+4. Review **Inspect results** for repeated and skipped stages. Download the assessment or confirm transfer. Use the [receiver guide](https://github.com/chethanp11/routing-decider/blob/main/docs/HANDOFF.md) to check matched outcomes and investment costs.
+
+### How to report each path
+
+| What happened | Owner evidence | Accounting |
+|---|---|---|
+| A model ran | Report the executed binding in `effective` and one attempt per call with the actual deployment revision. | Use the bill or measured tokens and supplied rates. |
+| A branch did not run | Declare `conditional: true` on the stage before testing. Add the stage ID and an opaque reason code to the observation’s `skipped` map. | No attempt or fee is invented. A skipped stage cannot also have attempts. |
+| Two stages share a binding | Keep the binding in `effective` whenever either ran. Supply evidence for each executed stage. | A call on one stage never proves the other ran. |
+| A stage repeated | Reuse the stage ID with a new globally unique attempt ID for every execution, including retries and failures. | Each bill counts once. The owner’s case time controls latency even for overlapping calls. |
+| An observation is missing | Do not label unknown telemetry as a skip. Supply corrected evidence or use the summary view. | Missing required stage evidence fails validation. Unknown charges prevent qualification. |
+
+A changed model binding must actually run during selection and holdout. A group-specific change needs observations in that group. An approved configuration alone cannot establish savings. Use the same case IDs across plans within each split. The workflow can take different observed paths. The application remains responsible for reporting every attempt, including failed work.
+
+The [local integration test](../tests/test_owner_contract.py) exercises the owner callback, HTTP receipt recovery and both packet versions. From the repository root after installation, run `python -m unittest discover -s tests -p test_owner_contract.py`. The [test application](../tests/owner_app.py) uses explicit test rates only. Its conditional check runs once per returned segment and skips totals.
+
+### Version compatibility
+
+| Input | Export | Receiver |
+|---|---|---|
+| Existing unversioned scope and plain receipts | `routing-nomination/1` | Existing compatible readers and 0.5.0 |
+| `routing-owner/1` scope with versioned live receipts or recorded observations | `routing-nomination/2` | Routing Decider 0.5.0 or a compatible reader |
+| Final-only summary | Read-only summary | Preview only |
+
+Keep original recordings unchanged. Do not add a contract to a frozen recording or strip one to force a downgrade. Unsupported versions and mismatched identities fail validation. The receiver independently verifies the frozen selection, evidence and totals. The digest detects changed contents and does not authenticate the owner.
+
 ## Owner integration
 
 The [executable owner harness](../tests/owner_app.py) documents the Python shapes and a local SQL query with two text classifiers. Its test rates, cases and models are illustrative. The package does not ship them. The application owns orchestration, model calls, data access, side effects and all internal retries. Provide only an isolated UAT endpoint with enforced aggregate per-request cost (including evaluation) and time limits. HTTPS is required except on 127.0.0.1. No redirects.
@@ -93,8 +146,8 @@ The [executable owner harness](../tests/owner_app.py) documents the Python shape
 | Operation | Required behaviour |
 |---|---|
 | GET /capabilities | Return revision, visibility (stages or final) and scope for stages. Test permission requires can_test, isolated and enforces_caps all true, a pricing_revision identifier, scope limits and multiple approved plans. The revision must match the scope. Opaque applications allow no override. |
-| POST /execute | Resolve the opaque case on the owner's side. Verify revision, protocol, bindings, split, scope and evidence. Honour cap_usd and seconds before any call. Deduplicate by id across restarts. Return one completed observation. |
-| GET /receipts/{id} | Return the saved observation for the original request, without executing anything. |
+| POST /execute | Resolve the opaque case on the owner's side. Verify revision, protocol, bindings, split, scope and evidence. Honour cap_usd and seconds before any call. Deduplicate by id across restarts. Return the saved receipt envelope for versioned calls or the raw observation for legacy calls. |
+| GET /receipts/{id} | Return the saved response for the original request, without executing anything. |
 
 The request also includes the run ID, application, plan and approval context. The package limits whole application requests. The harness must enforce internal call limits and reject stale credentials or unknown bindings. A snapshot is refreshed while running. The local events operation accepts a project ID and cursor for up to 100 confirmed events at a time. Only one Studio process should own a running workspace.
 
@@ -124,7 +177,7 @@ Use the observation fields below. The application must collect independent holdo
 
 ## Evidence contract
 
-The [executable schema and validator](../src/routing_optimizer/nomination.py) define `routing-nomination/1`. Use a separate recording per unchanged workflow. An attributed owner source is a trust boundary. Content checks detect accidental mutation, not who signed the data. Review provenance separately.
+The [executable schema and validator](../src/routing_optimizer/nomination.py) define `routing-nomination/1` and `routing-nomination/2`. Use a separate recording per unchanged workflow. An attributed owner source is a trust boundary. Content checks detect accidental mutation, not who signed the data. Review provenance separately.
 
 | Field | Contract |
 |---|---|
@@ -144,7 +197,7 @@ Run `routing-optimizer nominate --config recording.json --output nomination.json
 
 Run `python -m unittest discover -s tests` and `python scripts/check_studio.py` after installing the browser test extra and Chromium. The local test application executes SQL and scores held-out totals and segment answers. At 80% summaries, measured assignments with **test tariffs** give $0.023 per accepted answer for the incumbent and $0.011 for optimized drafting. Both pass four holdout cases. The cheaper fixed draft fails the breakdown. Twenty local requests include selection and validation. This is integration evidence only. It is not a customer benchmark or proof of savings. For production acceptance repeat on your own authorised test harness, verifying effective deployment IDs, billing, service limits and evaluation independence.
 
-Current scope requires stage receipts for every model binding. An opaque or partially observed branch cannot qualify. Use bounded batches under the 16 MB input limit. This is a local single-user tool, not a production gateway.
+Each case needs at least one observed attempt. Versioned workflows require every model stage and every conditional stage to be accounted for. An unobserved branch cannot silently qualify. Use bounded batches under the 16 MB input limit. This is a local single-user tool, not a production gateway.
 
 ## Compatibility and recovery
 

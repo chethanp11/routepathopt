@@ -7,6 +7,7 @@ from contextlib import contextmanager, closing
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from copy import deepcopy
+from routing_optimizer import OWNER_CONTRACT, receipt
 from routing_optimizer.nomination import rank, digest, nominate
 
 
@@ -83,8 +84,16 @@ def classify(text, n):
 
 
 class Owner:
-    def __init__(self):
+    def __init__(self, paths=False):
         self.s = scope()
+        self.paths = paths
+        if paths:
+            self.s["contract"] = OWNER_CONTRACT
+            self.s["stages"]["check"] = dict(kind="model", binding="review",
+                                             current="bigram@1", conditional=True)
+            for mapping in self.s["plans"].values():
+                for assignment in mapping.values():
+                    assignment["review"] = "bigram@1"
         self.receipts = {}
         self.dispatched = []
         self.opaque = False
@@ -94,7 +103,7 @@ class Owner:
         s = self.s
         g = next(cases[cid] for cases in s["cases"].values() if cid in cases)
         start = time.perf_counter()
-        effective = s["plans"][name][g]
+        effective = dict(s["plans"][name][g])
         detail = g == "breakdown"
         text = ("show breakdown by segment" if detail else "show portfolio total") + (
             " now" if cid[-1] in "23" else ""
@@ -143,10 +152,23 @@ class Owner:
         if small:
             response = response[:1]
         record("draft", "model", t, 0.005 if small else 0.02)
+        extra = {}
+        if self.paths:
+            if not detail:
+                effective.pop("review")
+                extra["skipped"] = {"check": "total-only"}
+            else:
+                # Run one independent verification per returned segment.
+                for index, (segment, _) in enumerate(response):
+                    started = stamp()
+                    classify("show breakdown by segment " + segment, 2)
+                    record("check", "model", started, 0.001)
+                    logs[-1].update(id=logs[-1]["id"] + "." + str(index),
+                                    deployment=effective["review"])
         elapsed = stamp()
         valid = response == ([("A", a), ("B", b)] if detail else [("total", a + b)])
         return dict(
-            case=cid,
+            **extra, case=cid,
             plan=name,
             revision=s["revision"],
             observed_at=now(),
@@ -163,6 +185,7 @@ class Owner:
     def call(self, path, payload=None, timeout=None):
         if path == "capabilities":
             return dict(
+                **({"contract": OWNER_CONTRACT} if self.paths else {}),
                 scope=deepcopy(self.s),
                 visibility="final" if self.opaque else "stages",
                 revision=self.s["revision"],
@@ -183,14 +206,16 @@ class Owner:
         r = self.receipts[payload["id"]] = self.execute(
             payload["case"], payload["plan"]
         )
+        if self.paths:
+            r = self.receipts[payload["id"]] = receipt(payload, r)
         if self.fail_once:
             self.fail_once = False
             raise TimeoutError()
         return r
 
 
-def run():
-    owner = Owner()
+def run(paths=False):
+    owner = Owner(paths)
     s = owner.s
 
     def collect(split, names):

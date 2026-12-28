@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+Added the [versioned owner interface](docs/WORKSPACE.md#versioned-application-interface) and validated skipped and repeated stages. Existing scopes retain their original packet format. The [historical trace converter](examples/integrations/hal_scicode.py) now runs from a repository checkout.
+
 ## 0.4.0
 
 Added resumable drafts, aggregate inspection, owner recording and permission checks before each dispatch. Live adapters now require explicit test permission and a price revision. See [adapter migration](docs/WORKSPACE.md#adapter-migration-and-measurement). Automatic candidate generation remains separate.

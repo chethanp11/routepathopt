@@ -6,6 +6,10 @@
 
 [Documentation](../README.md#documentation) · [Quick start](../README.md#quick-start) · [Troubleshooting](#troubleshooting)
 
+## Application interface
+
+Use `OwnerAdapter`, `OWNER_CONTRACT`, `inspect_capabilities`, `discover`, `receipt` and `Recorder` from `routing_optimizer`. See [recording, live permissions and version compatibility](WORKSPACE.md#versioned-application-interface).
+
 ## Choose an entry point
 
 | Your input | Interface | Return value |

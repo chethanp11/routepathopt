@@ -22,7 +22,8 @@ def describe_selection(scope, result):
     observed = sum(bool(row["groups"]) for row in rows.values())
     missing = [
         k for k, row in rows.items()
-        if any(e.endswith(("incomplete support", "missing charge")) for e in row["errors"])
+        if any(e.endswith(("incomplete support", "missing charge")) or ": unobserved binding " in e
+               for e in row["errors"])
     ]
     possible = result["search"]["possible"]
     complete = not missing and len(rows) == possible

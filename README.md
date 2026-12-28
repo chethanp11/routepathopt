@@ -14,7 +14,7 @@
 
 **Which plan won, and how much did we test?** Review one row per distinct plan in Studio, or run `routing-optimizer rank --config selection.json`. See model choices, excluded groups and execution USD per accepted answer. Proving a win on selection still requires independent validation before handoff. [Read the shortlist](docs/WORKSPACE.md#read-the-shortlist).
 
-[Inspect Langflow, Open Deep Research and Princeton HAL evidence](docs/WORKSPACE.md#inspect-external-evidence) · Check what was measured before comparing costs.
+[Connect your application](docs/WORKSPACE.md#versioned-application-interface) · [Inspect external evidence](docs/WORKSPACE.md#inspect-external-evidence) · Check what was measured before comparing costs.
 
 ## Start with your existing application
 

@@ -15,7 +15,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
         executable_path=os.getenv("CHROME"), args=["--disable-gpu"]
     )
     for width in (360, 1280):
-        owner = Owner()
+        owner = Owner(paths=True)
         with endpoint(owner) as url:
             ws = Workspace(Path(temp) / str(width), Source(url))
             http = server(ws)
@@ -58,6 +58,8 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
             expect(page.locator("#view")).to_contain_text("qualified")
             expect(page.locator("#view")).to_contain_text("Selection · best explored")
             page.locator("#inspect summary").click()
+            expect(page.locator("#events")).to_contain_text("Skipped")
+            expect(page.locator("#events")).to_contain_text("2 attempts")
             assert not page.evaluate("document.documentElement.scrollWidth>innerWidth")
             with page.expect_download() as event:
                 click("export")

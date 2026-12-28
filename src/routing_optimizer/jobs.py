@@ -2,11 +2,13 @@
 
 import os, threading, time, uuid, subprocess, sys, importlib.util
 from copy import deepcopy
+from .owner import read_receipt
 from .baseline import inspect_baseline
 from .recording import audit, discover, inspect_capabilities
 from .ranking import describe_selection
 from .local import Store, encode, parse
 from .nomination import (
+    SCHEMA,
     fields,
     require,
     validate_scope,
@@ -92,6 +94,7 @@ def resolve(d, row):
     token = os.environ.get("ROUTING_TOKEN")
     require(not token or token not in encode(row), "Remove credentials from receipt")
     pending = d["pending"]
+    row = read_receipt(pending, row)
     split = pending["split"]
     require(
         (row["plan"], row["case"]) == (pending["plan"], pending["case"]),
@@ -216,6 +219,8 @@ class Workspace:
                     seconds=lim["seconds"] - d["elapsed"],
                     protocol=s["protocol"],
                 )
+                if "contract" in s:
+                    task["contract"] = s["contract"]
                 d["pending"] = task
                 p = self.persist(p)
                 remaining = lim["seconds"] - previous - (time.monotonic() - t0)
@@ -224,9 +229,9 @@ class Workspace:
                     break
                 task = dict(task, seconds=remaining)
                 reply = self.source.call(
-                    "execute", task, timeout=min(60, task["seconds"])
+                    "execute", deepcopy(task), timeout=min(60, task["seconds"])
                 )
-                resolve(d, reply)
+                resolve(d, deepcopy(reply))
                 d["elapsed"] = previous + time.monotonic() - t0
                 if d["state"] == "cap_exceeded":
                     break
@@ -273,6 +278,7 @@ class Workspace:
                     "routing_decider",
                     "receive",
                     "--capabilities",
+                    *([packet["schema"]] if packet["schema"] != SCHEMA else []),
                 ],
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,

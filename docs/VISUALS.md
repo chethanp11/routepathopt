@@ -1,5 +1,7 @@
 # Routing Optimizer visual guide
 
+[Connect an application and verify its receipts](WORKSPACE.md#versioned-application-interface)
+
 [Current workspace and handoff](WORKSPACE.md) · Use `nominate` to compare measured execution alone. The scenario and profile APIs below remain separate.
 
 [All guides](../README.md#documentation) · [Run the example](../README.md#quick-start) · [CLI and API](REFERENCE.md)

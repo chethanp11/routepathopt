@@ -14,3 +14,8 @@ __all__ += ["nominate", "rank", "validate", "assignments", "digest", "selection_
 from .recording import Recorder, discover
 
 __all__ += ["Recorder", "discover"]
+
+from .owner import OWNER_CONTRACT, OwnerAdapter, receipt
+from .recording import inspect_capabilities
+
+__all__ += ["OWNER_CONTRACT", "OwnerAdapter", "receipt", "inspect_capabilities"]

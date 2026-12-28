@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import threading
 import time
 
+from .owner import OWNER_CONTRACT, OwnerAdapter
 from .baseline import inspect_baseline
 from .nomination import (
     attempt_cost, check_row, digest, fields, key, number, rank, require,
@@ -21,7 +22,7 @@ class Recorder:
         self._pairs = set()
 
     def observe(self, case, plan, *, effective, observed_at, score, checks,
-                accepted, corrected, ms, attempts, evaluation_usd, revision):
+                accepted, corrected, ms, attempts, evaluation_usd, revision, skipped=None):
         data = self._data
         scope = data["scope"]
         split = "holdout" if "frozen" in data else "selection"
@@ -32,6 +33,8 @@ class Recorder:
             observed_at=observed_at, score=score, checks=checks, accepted=accepted,
             corrected=corrected, ms=ms, attempts=attempts, evaluation_usd=evaluation_usd,
         ))
+        if skipped is not None:
+            row["skipped"] = deepcopy(skipped)
         seen = self._seen.copy()
         require((case, plan) not in self._pairs, "Duplicate case and plan")
         cost = check_row(scope, row, split, seen)
@@ -52,7 +55,7 @@ class Recorder:
         return deepcopy(self._data)
 
 
-def discover(source, *, cancel=None, timeout=15):
+def discover(source: OwnerAdapter, *, cancel=None, timeout=15):
     """Read metadata only. Cancellation discards even a late callback response."""
     require(source is not None, "Launch Studio with --source or import a recording")
     require(0 < number(timeout) <= 60, "Choose a metadata timeout up to 60 seconds")
@@ -82,7 +85,7 @@ def discover(source, *, cancel=None, timeout=15):
 def inspect_capabilities(caps):
     fields(caps, ["revision", "visibility"], [
         "scope", "isolated", "enforces_caps", "can_test", "can_read", "expires",
-        "fields", "baseline", "pricing_revision", "source", "as_of", "historical",
+        "fields", "baseline", "pricing_revision", "source", "as_of", "historical", "contract",
     ])
     require(caps.get("can_read", True) is True, "Read permission revoked")
     if "expires" in caps:
@@ -96,6 +99,9 @@ def inspect_capabilities(caps):
     }, "Unsupported telemetry fields")
     result = dict(revision=revision, visibility=caps["visibility"], fields=available,
                   can_test=False, expires=caps.get("expires"))
+    if "contract" in caps:
+        require(caps["contract"] == OWNER_CONTRACT, "Unsupported owner contract version")
+        result["contract"] = OWNER_CONTRACT
     if caps["visibility"] == "final":
         result.update(inspect_baseline(caps, allow_empty=True))
         return result
@@ -105,6 +111,7 @@ def inspect_capabilities(caps):
     require(caps["visibility"] == "stages" and scope and scope["revision"] == revision,
             "Missing scope or mismatched revision")
     validate_scope(scope)
+    require(scope.get("contract") == caps.get("contract"), "Owner contract mismatch")
     if "pricing_revision" in caps:
         result["pricing_revision"] = key(caps["pricing_revision"])
     result["can_test"] = (
