@@ -1,5 +1,10 @@
 """Synthetic sandbox exercise with supplied limits. No network, tools or credentials."""
 from pathlib import Path
+import sys
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import runpy
 
 
@@ -25,8 +30,8 @@ def policy(report, side):
 
 
 def inputs():
-    from routing_optimizer.reassessment import _historical_review as reassess
-    from routing_optimizer.resolver import digest
+    from teaching.reassessment import _historical_review as reassess
+    from routing_optimizer.nomination import digest
     from routing_optimizer.comparison import freeze_comparison
     profile, t = example(), terms()
     report = reassess(profile,t)
@@ -57,7 +62,7 @@ def step(r,state,now,**override):
 
 
 def approved(data):
-    from routing_optimizer.release import Release
+    from teaching.release import Release
     r = Release(**data)
     step(r,"reviewed",20)
     step(r,"approved",30)
@@ -65,7 +70,7 @@ def approved(data):
 
 
 def trial(data):
-    from routing_optimizer.sandbox import Trial
+    from teaching.sandbox import Trial
     r = approved(data)
     if not r.replay(now=35,pin=r.pin)["passed"]:
         raise ValueError("Trial blocked by evidence or missing limits")
@@ -99,10 +104,10 @@ def exercise():
     import tempfile
     from copy import deepcopy
     from routing_optimizer import assess
-    from routing_optimizer.reassessment import _historical_review as reassess, _write_historical_review as write_review
-    from routing_optimizer.resolver import digest
-    from routing_optimizer.overhead import benchmark_lookup
-    from routing_optimizer.release import Release
+    from teaching.reassessment import _historical_review as reassess, _write_historical_review as write_review
+    from routing_optimizer.nomination import digest
+    from teaching.overhead import benchmark_lookup
+    from teaching.release import Release
 
     data = inputs()
     p,t = data["profile"],data["terms"]

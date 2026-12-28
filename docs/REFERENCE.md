@@ -1,5 +1,7 @@
 # Command line and Python reference
 
+**Selection API** · `from routing_optimizer import selection_report, assignments`. Use `selection_report(scope, selection)` for measured plans, or `routing-optimizer rank --config selection.json` with the same two keys. Optional frozen and holdout fields are ignored. Exit 0 means a selection candidate exists, 2 means no eligible candidate or invalid input. Inspect status before drawing conclusions. [Read the shortlist](WORKSPACE.md#read-the-shortlist).
+
 [Current workspace and handoff](WORKSPACE.md) · Use `nominate` to compare measured execution alone. The scenario and profile APIs below remain separate.
 
 [Documentation](../README.md#documentation) · [Quick start](../README.md#quick-start) · [Troubleshooting](#troubleshooting)

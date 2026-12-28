@@ -1,5 +1,7 @@
 # Resolve a reviewed path locally
 
+> **Historical teaching exercise.** Run only from a source checkout. These modules are excluded from the installed package. The application owner controls release, execution and rollback.
+
 [Documentation](../README.md#documentation) · [Example](../scripts/check_resolution.py) · [Rollback](LIFECYCLE.md#failure-sequence)
 
 ## Start with the outcome
@@ -14,7 +16,7 @@ Run `python scripts/check_resolution.py` for synthetic timing and fault checks. 
 
 ## Verify the policy
 
-Use [Resolver](../src/routing_optimizer/resolver.py) with a resolution/1 JSON policy and a separate approval/1 record. See the [synthetic example](../tests/test_resolver.py). Resolution requires exact version, input pin and policy digest, approved status, independent approver ID, a half-open validity interval and the expected digest of the approval. Obtain the expected digest, version and input pin from an independently trusted registry. Never compute your trust anchor from an incoming request. Canonical JSON hashes detect changes. They do not authenticate the issuer. The fixture creates both sides only to simulate that boundary.
+Use [Resolver](../teaching/resolver.py) with a resolution/1 JSON policy and a separate approval/1 record. See the [synthetic example](../tests/test_resolver.py). Resolution requires exact version, input pin and policy digest, approved status, independent approver ID, a half-open validity interval and the expected digest of the approval. Obtain the expected digest, version and input pin from an independently trusted registry. Never compute your trust anchor from an incoming request. Canonical JSON hashes detect changes. They do not authenticate the issuer. The fixture creates both sides only to simulate that boundary.
 
 The caller supplies an ordered list of stages, approved assignments per cohort, a deployment key to revision and eligible stages mapping, and an explicit max_usd or null for no cost check. A mandatory check needs a ceiling for every selected stage. No prices, shares or performance values are inferred. Call resolve with current time and current deployment revisions. Only resolved returns ordered assignments. Every review response has an empty list. No method runs an optimiser, executes inference, activates a policy or authorises spending. Use a separate external approval process. A proposed routing_optimizer-policy document is incompatible.
 

@@ -46,6 +46,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
             print(width, "completed_ms", round((time.perf_counter() - start) * 1000))
             assert len(owner.dispatched) == 20
             expect(page.locator("#view")).to_contain_text("qualified")
+            expect(page.locator("#view")).to_contain_text("Selection · best explored")
             page.locator("#inspect summary").click()
             assert not page.evaluate("document.documentElement.scrollWidth>innerWidth")
             with page.expect_download() as event:

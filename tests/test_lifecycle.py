@@ -3,8 +3,8 @@ from copy import deepcopy
 import runpy
 import unittest
 
-from routing_optimizer.reassessment import _historical_review as reassess
-from routing_optimizer.resolver import digest
+from teaching.reassessment import _historical_review as reassess
+from routing_optimizer.nomination import digest
 from routing_optimizer.bridge import reconcile
 
 d = runpy.run_path("scripts/check_lifecycle.py")

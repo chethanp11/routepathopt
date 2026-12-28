@@ -1,7 +1,13 @@
 """Synthetic approval fixture and local fault rehearsal. No provider calls."""
+from pathlib import Path
+import sys
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import json
-from routing_optimizer.overhead import benchmark_lookup
-from routing_optimizer.resolver import digest
+from teaching.overhead import benchmark_lookup
+from routing_optimizer.nomination import digest
 
 
 def fixture():

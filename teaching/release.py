@@ -1,10 +1,10 @@
 """Single-process release rehearsal. No credentials, dispatch or deployment API."""
 from copy import deepcopy
 
-from .metering import label
+from routing_optimizer.metering import label
 from .reassessment import _historical_review as reassess, verify_routes
 from .resolver import Resolver, digest, _time
-from .simulation import number
+from routing_optimizer.simulation import number
 
 
 class Release:
@@ -118,7 +118,7 @@ class Release:
         """Read recordings only. The second set must be disjoint and use the same protocol."""
         from .sandbox import validate_limits
         from .reassessment import _changes
-        from .simulation import fields, number
+        from routing_optimizer.simulation import fields, number
         self._check(now,pin)
         if self.state != "approved":
             raise ValueError("Replay requires approval")

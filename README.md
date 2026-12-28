@@ -12,6 +12,8 @@
 
 [Quick start](#quick-start) · [All guides](#documentation) · [Diagrams](docs/VISUALS.md) · [Python and CLI](docs/REFERENCE.md) · [Interactive walkthrough](https://chethan-space.vercel.app/projects/model-routing-toolkit) · [Contribute](CONTRIBUTING.md)
 
+**Which plan won, and how much did we test?** Review one row per distinct plan in Studio, or run `routing-optimizer rank --config selection.json`. See model choices, excluded groups and execution USD per accepted answer. Proving a win on selection still requires independent validation before handoff. [Read the shortlist](docs/WORKSPACE.md#read-the-shortlist).
+
 ## Start with your existing application
 
 Install Python 3.10+ and Git. In a fresh environment run
@@ -143,7 +145,7 @@ Use these independent exercises to challenge different assumptions. Each has its
 | Do two paths capture most of the saving? | `python -m teaching.benchmark --scenario counterexample` | The two-path limit captures only 80% in this case |
 | Can routing mistakes reverse the result? | `python scripts/review_evidence.py` | Six misclassified investigations change the decision |
 | Does output quality hold up? | `python scripts/check_selection.py` | A one-point score drop removes the $81 monthly saving from the recommendation |
-| Can we reverse a change? | `python scripts/check_lifecycle.py` | Independent approval, a capped trial and two rollback exercises |
+| Study rollback in a source-only exercise | `python scripts/check_lifecycle.py` | Independent approval, a capped trial and two rollback exercises |
 
 ### Why check the final answer?
 
@@ -182,7 +184,7 @@ Run `python scripts/check_selection.py`. The second result names `standard.score
 | [Monitoring exports](docs/EXPORTS.md) | Map sanitised Langfuse or LangSmith records and inspect drift |
 | [Change impact and retesting](docs/RETEST.md) | Identify affected tests and price a policy change |
 | [Approved path resolution](docs/RESOLUTION.md) | Check version pins, eligibility and fallback limits |
-| [End-to-end sandbox](docs/LIFECYCLE.md) | Rehearse independent review, shadow traffic, canary and recovery |
+| [Source-only teaching exercise](docs/LIFECYCLE.md) | Rehearse independent review, shadow traffic, canary and recovery |
 
 | Understand and maintain the project | Use it to |
 |---|---|

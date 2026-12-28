@@ -11,8 +11,8 @@
 | What did each stage consume? | [Profiling](../src/routing_optimizer/profiling.py), [metering](../src/routing_optimizer/metering.py) | Versioned observations by stage, deployment and preceding choices |
 | What should we test? | [Assessment](../src/routing_optimizer/assessment.py), [search](../src/routing_optimizer/optimise.py) | Feasible assignments and search evidence |
 | Does it beat the incumbent? | [Comparison](../src/routing_optimizer/comparison.py), [reassessment](../src/routing_optimizer/reassessment.py) | Paired quality and a read-only decision |
-| Does the change merit a trial? | [Release](../src/routing_optimizer/release.py), [sandbox](../src/routing_optimizer/sandbox.py) | Independent approval, replay, capped traffic and rollback |
-| Which path is approved? | [Resolver](../src/routing_optimizer/resolver.py) | Ordered instructions or a hold for review |
+| Does the change merit a trial? | [Release](../teaching/release.py), [sandbox](../teaching/sandbox.py) | Independent approval, replay, capped traffic and rollback |
+| Which path is approved? | [Resolver](../teaching/resolver.py) | Ordered instructions or a hold for review |
 
 ## Search and decision flow
 
@@ -72,18 +72,15 @@ See [the replay flow and its limits](EVALUATION.md#pin-the-experiment-before-reu
 
 ```mermaid
 flowchart TD
-  A["Approved policy"] --> B["Run one path"]
-  B --> C["Sanitised metrics"]
-  C --> D["Offline comparison"]
-  E["Matched evaluation cases"] --> D
-  D --> F{"Independent replay and approval"}
-  F -->|Keep| A
-  F -->|Pilot| G["Versioned canary"]
-  G -->|Regression| A
-  G -->|Pass| H["Promote new policy"]
+  A["Approved observations"] --> B["Compare execution cost and quality"]
+  B --> C{"Matched holdout passes?"}
+  C -->|No| D["Inspect gaps or keep incumbent"]
+  C -->|Yes| E["Export evidence to Routing Decider"]
+  E --> F["Owner reviews investment"]
+  F --> G["Application owns deployment and rollback"]
 ```
 
-The [lifecycle rehearsal](LIFECYCLE.md) exercises this sequence with generated traffic and independent sandbox decisions. Logged outcomes alone cannot establish how an untried path would have performed. Replay must suppress side effects.
+The [lifecycle rehearsal](LIFECYCLE.md) and resolver are checkout-only teaching exercises. Neither is a product dependency. Logged outcomes alone cannot establish how an untried path would perform.
 
 ## Release rehearsal
 

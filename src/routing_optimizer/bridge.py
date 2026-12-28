@@ -9,7 +9,7 @@ def reconcile(policy, ledger, *, scope):
     """Reconcile a named Routing Decider policy to a monthly request ledger."""
     from copy import deepcopy
     from .metering import day, label
-    from .resolver import digest
+    from .nomination import digest
 
     fields(scope, ["as_of", "months", "volume", "shares", "unit", "excluded"])
     months = positive(scope["months"])

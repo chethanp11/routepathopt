@@ -1,6 +1,6 @@
 import unittest
 
-from routing_optimizer.resolver import Resolver
+from teaching.resolver import Resolver
 from test_resolver import policy,trust
 
 

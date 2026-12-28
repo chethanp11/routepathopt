@@ -191,7 +191,28 @@ function reviewTransfer({ id, evidence, result }) {
     "<p>Use opaque IDs only. Excludes prompts, responses and credentials. Use Save assessment for separate installations.</p>"
   );
 }
-function comparison(packet) {
+function shortlist(report) {
+  const c = report.coverage;
+  const roles = {current: "Current", no_routing: "No routing", best_fixed: "Best fixed",
+    best_variable: "Best variable", candidate: "Selected"};
+  return '<h3>Selection · ' + esc(report.status.replaceAll("_", " ")) +
+    '</h3><p>' + esc(report.objective) + '. ' + c.observed + ' observed, ' +
+    c.untested + ' untested, ' + c.incomplete.length + ' incomplete. ' +
+    'Only matched holdout results can qualify a candidate.</p>' +
+    table(["Rank", "Plan", "Roles", "USD / accepted", "Selection checks"],
+      report.plans.map(v => [v.position ?? "Excluded", v.plan,
+        v.roles.map(k => roles[k]).join(" · ") || (v.fixed ? "Fixed" : "Variable"),
+        money(v.usd_per_accepted), v.errors.join(", ") || "Passed"])) +
+    '<details><summary>Model assignments and charge breakdown</summary>' +
+    table(["Plan", "Request group", "Binding", "Deployment"],
+      report.plans.flatMap(v => entries(v.assignments).flatMap(([g,m]) =>
+        entries(m).map(([slot, model]) => [v.plan, g, slot, model])))) +
+    table(["Plan", "Charge", "USD / accepted"],
+      report.plans.flatMap(v => entries(v.execution).map(([k,n]) =>
+        [v.plan, k, money(n)]))) +
+    '<p>Failed attempts count towards execution. Grading and investment are separate.</p></details>';
+}
+function comparison(packet, ranking) {
   let { result: r, evidence: e } = packet,
     s = e.scope,
     win = r.candidate;
@@ -207,9 +228,9 @@ function comparison(packet) {
     top = Math.max(...points.flatMap((x) => x[2]), 1e-9);
   return (
     '<section><div class="over">Execution cost · ' +
-    (r.search.complete
+    (ranking.coverage.exhaustive
       ? "All permitted assignments measured"
-      : "Best explored • limited coverage") +
+      : "Limited selection coverage") +
     "</div><h2>" +
     esc(r.status) +
     " · " +
@@ -228,14 +249,7 @@ function comparison(packet) {
       "Best fixed": r.fixed,
       "Benchmark spend": money(r.experiment.total_usd),
     }) +
-    table(
-      ["Selection", "USD / accepted", "Checks"],
-      entries(r.selection).map(([name, v]) => [
-        name,
-        money(v.usd_per_accepted),
-        v.errors.join(", ") || "Passed",
-      ]),
-    ) +
+    shortlist(ranking) +
     '<h3>Held-out results · cost versus final score</h3><svg viewBox="0 0 530 195" role="img" aria-label="Cost increases to the right, group scores increase upwards. Exact values below."><path d="M42 12 V160 H510" fill="none" stroke="#7794ac"/><text x="0" y="12" font-size="11">Score</text><text x="300" y="186" font-size="12">USD per accepted answer →</text>' +
     points
       .map(([k, v, ys]) =>
@@ -419,7 +433,7 @@ function show(p) {
       : "") +
     (running ? '<button id="stop">Stop after current request</button>' : "") +
     '<div id="live" role="status"></div></section>' +
-    (d.packet ? comparison(d.packet) : "") +
+    (d.packet ? comparison(d.packet, p.ranking) : "") +
     '<details id="inspect"><summary>Inspect results · latest 200 runs</summary><div id="events"></div></details>';
   update(p);
   bind("back", home);

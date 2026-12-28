@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+Added selection-only ranking and coverage in Studio, CLI and Python. Existing nomination packets retain their format. Import `assignments` from `routing_optimizer`. Removed the release, resolver, sandbox and overhead modules and retired rollout helpers from reassessment. See [migration](docs/WORKSPACE.md#read-the-shortlist).
+
 ## 0.2.1
 
 Optimized Routing ranks execution charges alone across exact, bounded and measured paths. Removed the upkeep cap and payback output. Direct transfer checks receiver compatibility before sending. See [migration and cost ownership](docs/WORKSPACE.md#compatibility-and-recovery).

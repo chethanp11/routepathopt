@@ -12,7 +12,7 @@ def main():
     parser = argparse.ArgumentParser(
         prog="routing-optimizer",
         description=__doc__,
-        epilog="Run studio for a local workspace, nominate --config RUN for measured plans or assess --config PROFILE for projected execution costs. Optimized Routing uses measured evidence for transfer.",
+        epilog="Run studio for a local workspace, rank --config RUN for selection, nominate --config RUN for measured plans or assess --config PROFILE for projected execution costs. Optimized Routing uses measured evidence for transfer.",
     )
     if sys.argv[1:2] == ["assess"]:
         from . import assess
@@ -56,22 +56,30 @@ def main():
         except (ValueError, OSError, sqlite3.Error, OverflowError) as e:
             parser.error(str(e))
         return 0
-    if sys.argv[1:2] == ["nominate"]:
+    if sys.argv[1:2] in (["rank"], ["nominate"]):
         from .local import parse, encode
-        from .nomination import nominate
+        from .nomination import nominate, fields
+        from .ranking import selection_report
 
         parser.add_argument("command")
         parser.add_argument("--config", type=Path, required=True)
         parser.add_argument("--output", type=Path)
         a = parser.parse_args()
         try:
-            packet = nominate(parse(a.config.read_bytes()))
+            data = parse(a.config.read_bytes())
+            if a.command == "rank":
+                fields(data, ["scope", "selection"], ["frozen", "holdout"])
+                packet = selection_report(data["scope"], data["selection"])
+                success = packet["candidate"] is not None
+            else:
+                packet = nominate(data)
+                success = packet["result"]["status"] == "qualified"
             if a.output:
                 with a.output.open("x", encoding="utf8") as out:
                     print(encode(packet), file=out)
             else:
                 print(encode(packet))
-            return 0 if packet["result"]["status"] == "qualified" else 2
+            return 0 if success else 2
         except (
             ValueError,
             TypeError,

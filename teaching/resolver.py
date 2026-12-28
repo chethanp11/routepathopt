@@ -3,8 +3,8 @@ import json
 from hashlib import sha256
 from types import MappingProxyType
 
-from .metering import label
-from .simulation import fields, name, number, positive
+from routing_optimizer.metering import label
+from routing_optimizer.simulation import fields, name, number, positive
 
 
 def digest(record):

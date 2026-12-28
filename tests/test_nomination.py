@@ -157,7 +157,9 @@ class Runs(unittest.TestCase):
             self.assertEqual(p["data"]["packet"]["result"]["status"], "qualified")
             self.assertEqual(len(self.owner.dispatched), 20)
             self.assertEqual(len(self.owner.receipts), 20)
-            self.assertEqual(Workspace(self.path).store.get(p["id"]), p)
+            restored = Workspace(self.path)
+            self.assertEqual(restored.action(dict(op="open", id=p["id"])), p)
+            self.assertNotIn("ranking", restored.store.get(p["id"]))
 
     def test_uncertain(self):
         self.owner.fail_once = True

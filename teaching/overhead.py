@@ -7,7 +7,7 @@ import time
 import tracemalloc
 
 from .resolver import Resolver
-from .simulation import number, positive
+from routing_optimizer.simulation import number, positive
 
 
 def _measure(action, requests, repeats, clock):

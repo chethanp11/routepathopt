@@ -2,7 +2,7 @@ from itertools import count
 import runpy
 import unittest
 
-from routing_optimizer.overhead import benchmark_lookup
+from teaching.overhead import benchmark_lookup
 
 
 class Bench(unittest.TestCase):

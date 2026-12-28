@@ -1,7 +1,7 @@
 """Run with both wheels installed. All example rates and counts are synthetic."""
 from copy import deepcopy
 from routing_optimizer.bridge import reconcile
-from routing_optimizer.resolver import digest
+from routing_optimizer.nomination import digest
 
 
 def sample():

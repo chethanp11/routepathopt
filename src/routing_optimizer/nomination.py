@@ -3,7 +3,6 @@
 from collections import Counter
 from datetime import datetime
 from hashlib import sha256
-from itertools import product
 import math, json, re
 
 SCHEMA = "routing-nomination/1"
@@ -217,28 +216,6 @@ def fixed(plan):
     return len({digest(m) for m in plan.values()}) == 1
 
 
-def assignments(scope, limit):
-    """Enumerate only the owner-permitted product, including shared slots once."""
-    slots = validate_scope(scope)
-    require(type(limit) == int and limit > 0, "Supply a positive enumeration limit")
-    axes = [
-        (k, g, pool)
-        for k, (_, pool, signal) in slots.items()
-        for g in (list(scope["groups"]) if signal else [None])
-    ]
-    for i, values in enumerate(product(*(a[2] for a in axes))):
-        if i >= limit:
-            return
-        yield {
-            g: {
-                k: v
-                for (k, group, _), v in zip(axes, values)
-                if group is None or group == g
-            }
-            for g in scope["groups"]
-        }
-
-
 def attempt_cost(a):
     fields(
         a,
@@ -424,11 +401,7 @@ def _sum(xs):
     return None if None in xs else math.fsum(xs)
 
 
-def rank(s, rows):
-    slots = validate_scope(s)
-    plans = s["plans"]
-    base = s["incumbent"]
-    selection, _ = summarise(s, rows, "selection", plans, set())
+def _eligible_order(plans, base, selection):
     eligible = [k for k, v in selection.items() if not v["errors"]]
     order = lambda k: (
         selection[k]["usd_per_accepted"],
@@ -436,7 +409,15 @@ def rank(s, rows):
         k != base,
         k,
     )
-    ordered = sorted(eligible, key=order)
+    return sorted(eligible, key=order)
+
+
+def rank(s, rows):
+    slots = validate_scope(s)
+    plans = s["plans"]
+    base = s["incumbent"]
+    selection, _ = summarise(s, rows, "selection", plans, set())
+    ordered = _eligible_order(plans, base, selection)
     simple = next((k for k in ordered if fixed(plans[k])), None)
     winner = next(iter(ordered), None)
     total = math.prod(

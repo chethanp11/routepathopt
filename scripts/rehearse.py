@@ -9,6 +9,7 @@ import tempfile
 import tarfile
 import zipfile
 
+retired = {"sandbox.py", "release.py", "resolver.py", "overhead.py"}
 python = sys.executable
 companion = Path(sys.argv[1]).resolve(strict=True)
 with tempfile.TemporaryDirectory() as root:
@@ -28,6 +29,7 @@ with tempfile.TemporaryDirectory() as root:
         assert not any(
             any(part in x.name for part in ("/teaching/","/samples/","/examples/","/tests/")) for x in source.getmembers()
         )
+        assert not retired.intersection(Path(name).name for name in source.getnames())
         (notice,) = [p for p in source.getmembers() if p.name.endswith("/LICENSE")]
         assert source.extractfile(notice).read() == licence
     subprocess.run(
@@ -56,6 +58,7 @@ with tempfile.TemporaryDirectory() as root:
         assert not any(
             x.endswith(("cards.py", "benchmark.py", ".json")) for x in z.namelist()
         )
+        assert not retired.intersection(Path(name).name for name in z.namelist())
         (meta,) = [n for n in z.namelist() if n.endswith("/METADATA")]
         m = email.message_from_bytes(z.read(meta))
         assert m["Name"] == "routing-optimizer" and m["Version"] in wheel.name
@@ -119,5 +122,10 @@ with tempfile.TemporaryDirectory() as root:
     )
     assert not (out / "bad.json").exists()
     print(run("python", str(Path("scripts/check_bridge.py").resolve())))
+    for retired_module in retired:
+        name = "routing_optimizer." + Path(retired_module).stem
+        run("python", "-I", "-c", f"import importlib.util; assert importlib.util.find_spec({name!r}) is None")
+    run("routing-optimizer", "studio", "--help")
+    run("routing-optimizer", "rank", "--help")
     print(run("python", str(Path("scripts/check_lifecycle.py").resolve())))
     print("Clean install verified", wheel.name)

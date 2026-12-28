@@ -78,3 +78,18 @@ A 0.2.0 Optimizer file with this schema can be validated unchanged. Decider 0.1.
 Each unique attempt belongs to one plan, split and case. Its billed USD or measured token charges enter execution once. Retries and fallback are individual attempts. Evaluation is counted once in experiment spend and excluded from future operating costs. Supply future build, re-evaluation and maintenance separately downstream. Missing evidence cannot become a free charge.
 
 For older `optimise` forecasts, `optimized_routing` replaces the former variable-path decision label. `monthly_usd` in new forecasts covers execution only. In paired historical reports use `execution_monthly_usd` for the technical comparison and retain `monthly_usd` for reconciliation. Keep prior reports unchanged. The old `--max-upkeep` limit and payback output have been retired.
+
+## Read the shortlist
+
+Studio derives the comparison when a measured run opens. Expand **Model assignments and charge breakdown** to check each group against the incumbent, no-routing comparator and best fixed plan. Identical roles share a row. For selection alone, supply the same run's scope and selection to `routing-optimizer rank --config selection.json`. Enumeration via `assignments(scope, limit)` only lists possibilities. Each distinct assignment needs approval and actual receipts.
+
+The engine checks coverage, critical checks, quality, corrections and latency by group. It divides weighted spend across all attempts by weighted acceptance. Failed attempts, classification, retries and fallbacks count where billed. Grading spend is reported separately. Engineering and maintenance belong in Routing Decider. A tie favours fixed assignments, then the incumbent.
+
+| Selection result | What to do |
+|---|---|
+| Best proven / best explored | All permitted choices measured / only a subset measured. Check independent holdout results before transferring. |
+| No gain / no gain explored | Keep the incumbent. A limited search leaves other possibilities open. |
+| Insufficient coverage | Supply missing comparators, measurements or charges. |
+| Infeasible | Every permitted plan was measured and failed a gate. Review the group reasons. |
+
+**Migration from 0.2** · Import `assignments` from `routing_optimizer`. Release, sandbox, resolver, overhead and lifecycle rehearsal helpers moved to the repository's teaching directory. Remove imports from installed integrations. Use `validate(packet)` to inspect a nomination and your application's own controls for serving, deployment and recovery. No rehearsal is required to rank or transfer evidence.

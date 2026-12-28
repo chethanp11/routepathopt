@@ -1,5 +1,7 @@
 # From a routing decision to a rollback rehearsal
 
+> **Historical teaching exercise.** Run only from a source checkout. These modules are excluded from the installed package. The application owner controls release, execution and rollback.
+
 [Current workspace and handoff](WORKSPACE.md) · Use `nominate` to compare measured execution alone. The scenario and profile APIs below remain separate.
 
 [Documentation](../README.md#documentation) · [Run](#run-from-a-clean-checkout) · [Authority](#decision-and-authority) · [Recovery](#failure-sequence) · [Compatibility](#compatibility-and-troubleshooting)
@@ -39,7 +41,7 @@ On Windows use `.venv\Scripts\activate`. Keep the checkout for the example scrip
 3. Freeze the no-routing workflow and shortlist. Score the same held-out cases on both designs. The example changes **verify** from B to A for standard cases only. A one-point score loss blocks the saving even with unchanged pass rates. Inspect per-cohort support, gains, losses, paired lower bounds and failures.
 4. [Reassess](../src/routing_optimizer/reassessment.py) on a common price and demand snapshot. The synthetic matched totals are $324 and $258 a month for 4,500 requests. Three months at $66 less, minus $50 migration, $10 test fees and two hours at $20, leave **$98**. A $10 minimum clears. Missing hourly cost withholds a proposal. Explicit zero yields $138. These are simulated USD, with no implied provider rates.
 5. Run the read-only job twice. Compare its byte-identical outputs and pinned input versions. Change the labour rate and try the earlier report. The release must refuse it. Review [affected tests](RETEST.md) before regenerating evidence.
-6. [Review and approve](../src/routing_optimizer/release.py) a separate resolution policy. Replay disjoint cases, authorise shadow work, inspect the ledger, approve a capped canary, then explicitly approve sandbox activation. Inspect the [dry-run resolver](RESOLUTION.md) assignments. Inject an outage after activation and a separate quality failure during shadow work. Verify the return to v1.
+6. [Review and approve](../teaching/release.py) a separate resolution policy. Replay disjoint cases, authorise shadow work, inspect the ledger, approve a capped canary, then explicitly approve sandbox activation. Inspect the [dry-run resolver](RESOLUTION.md) assignments. Inject an outage after activation and a separate quality failure during shadow work. Verify the return to v1.
 7. Inspect `states`, `blocked`, `ledger` and `incidents` in the JSON output. The example has no credentials, network dispatch or side-effect callback. Roles are simulated by different IDs. Real identity verification, durable locks and a trusted approval registry belong outside this package.
 
 ## Decision and authority

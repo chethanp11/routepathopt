@@ -2,9 +2,9 @@
 from copy import deepcopy
 from fractions import Fraction
 
-from .metering import label
+from routing_optimizer.metering import label
 from .resolver import digest, _time
-from .simulation import positive, number, fields
+from routing_optimizer.simulation import positive, number, fields
 
 
 def validate_limits(limits):

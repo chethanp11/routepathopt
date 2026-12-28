@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import patch
-from routing_optimizer.resolver import Resolver,digest
+from teaching.resolver import Resolver,digest
 
 
 def policy():

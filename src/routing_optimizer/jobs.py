@@ -2,6 +2,7 @@
 
 import threading, time, uuid, subprocess, sys, importlib.util
 from copy import deepcopy
+from .ranking import describe_selection
 from .local import Store, encode, parse
 from .nomination import (
     fields,
@@ -265,7 +266,12 @@ class Workspace:
 
     def action(self, q):
         with self.lock:
-            return self.handle(q)
+            result = self.handle(q)
+            data = result.get("data") if isinstance(result, dict) else None
+            if isinstance(data, dict) and data.get("packet"):
+                packet = data["packet"]
+                return {**result, "ranking": describe_selection(data["scope"], packet["result"])}
+            return result
 
     def handle(self, q):
         op = q["op"]
