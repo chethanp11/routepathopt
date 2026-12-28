@@ -153,27 +153,39 @@ def reconcile_attempts(recording, charges):
     import math
     result = nominate(recording)["result"]
     scope = recording["scope"]
-    expected = {}
+    expected, attempts = {}, {}
     for split in ("selection", "holdout"):
         for row in recording[split]:
             for a in row["attempts"]:
                 expected[a["id"]] = attempt_cost(a)
+                attempts[a["id"]] = a
     for event in scope.get("entry", {}).get("events", {}).values():
         if event["basis"] == "separate":
             require(event["id"] not in expected, "Entry and attempt receipt IDs overlap")
             expected[event["id"]] = entry_cost(event)
     received = {}
+    counts = ("input_tokens", "output_tokens")
+    conflicts, compared = [], 0
     for line in charges:
-        fields(line, ["id", "usd"])
+        fields(line, ["id", "usd"], counts)
         ref = key(line["id"])
         require(ref not in received, "Duplicate owner receipt")
         received[ref] = number(line["usd"])
+        supplied = [k for k in counts if k in line]
+        for k in supplied:
+            require(type(line[k]) is int and number(line[k]) >= 0, "Invalid receipt token count")
+        if ref in expected and supplied:
+            if any(attempts.get(ref, {}).get(k) != line[k] for k in supplied):
+                conflicts.append(ref)
+            elif len(supplied) == len(counts):
+                compared += 1
     missing = sorted(expected.keys() - received.keys())
     unknown = sorted(k for k,v in expected.items() if v is None)
     unmatched = sorted(received.keys() - expected.keys())
     changed = sorted(k for k in received.keys() & expected.keys() if expected[k] is not None
                      and not math.isclose(expected[k], received[k], rel_tol=1e-10, abs_tol=1e-12))
-    return dict(matched=not (missing or unknown or unmatched or changed),
+    return dict(matched=not (missing or unknown or unmatched or changed or conflicts),
+                usage_conflicts=sorted(conflicts), usage_pairs_matched=compared,
                 missing=missing, unknown=unknown, unmatched=unmatched, changed=changed,
                 owner_usd=math.fsum(received.values()) if received else None,
                 execution_usd=math.fsum(expected.values()) if not unknown else None,

@@ -1,5 +1,7 @@
 # Routing Optimizer visual guide
 
+[Measured application walkthrough](ENTRY.md#measured-portfolio-run) · [Investment decision](https://github.com/chethanp11/routing-decider/blob/main/docs/HANDOFF.md#when-the-cheaper-plan-loses)
+
 [Verify the billing handoff](ENTRY.md#verify-the-billing-handoff)
 
 [From classification to a tested policy](ENTRY.md#from-entry-to-a-tested-policy)

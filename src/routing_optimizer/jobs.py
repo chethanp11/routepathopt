@@ -25,7 +25,10 @@ from .nomination import (
 
 def receiver_env():
     # Source credentials are never required for a local handoff.
-    return {k: v for k, v in os.environ.items() if k != "ROUTING_TOKEN"}
+    return {
+        k: v for k, v in os.environ.items()
+        if not k.upper().endswith(("_TOKEN", "_API_KEY", "_SECRET", "_PASSWORD", "_ACCESS_KEY_ID"))
+    }
 
 
 def saved_receipt(code):

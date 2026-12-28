@@ -1,5 +1,7 @@
 # Command line and Python reference
 
+[Measured application walkthrough](ENTRY.md#measured-portfolio-run) · [Investment decision](https://github.com/chethanp11/routing-decider/blob/main/docs/HANDOFF.md#when-the-cheaper-plan-loses)
+
 **Selection API** · `from routing_optimizer import selection_report, assignments`. Use `selection_report(scope, selection)` for measured plans, or `routing-optimizer rank --config selection.json` with the same two keys. Optional frozen and holdout fields are ignored. Exit 0 means a selection candidate exists, 2 means no eligible candidate or invalid input. Inspect status before drawing conclusions. [Read the shortlist](WORKSPACE.md#read-the-shortlist).
 
 [Current workspace and handoff](WORKSPACE.md) · Use `nominate` to compare measured execution alone. The scenario and profile APIs below remain separate.

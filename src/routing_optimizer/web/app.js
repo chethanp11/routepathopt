@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id),
   money = (x) =>
     x == null || !Number.isFinite(x)
       ? "Unknown"
-      : "$" + x.toLocaleString("en-US", { maximumFractionDigits: 8 }),
+      : "$" + x.toLocaleString("en-US", { maximumFractionDigits: 12 }),
   entries = Object.entries;
 const secret = location.hash.slice(1) || sessionStorage.getItem("session");
 sessionStorage.setItem("session", secret);
@@ -219,11 +219,11 @@ function reviewTransfer({ id, evidence, result }) {
         esc(result.handoff.pricing_revision) +
         ". Direct amounts and metered amounts are supplied by the application. Verify them against owner billing.</p>" +
         table(["Phase", "Requests", "Direct amounts", "Priced from usage", "Missing charges",
-               "Model calls missing usage", "Missing evaluation costs"],
+               "Model calls missing usage", "Missing evaluation costs", "Input tokens", "Output tokens"],
           ["selection", "holdout"].map(k => {
             const a = result.handoff[k];
             return [k, a.requests, a.direct_amounts, a.metered_amounts, a.missing_amounts,
-                    a.incomplete_usage, a.missing_evaluation];
+                    a.incomplete_usage, a.missing_evaluation, a.input_tokens ?? "Unknown", a.output_tokens ?? "Unknown"];
           }))
       : "<p>Pricing revision unavailable in this recording. Confirm the source before relying on the amounts.</p>") +
     (result.entry
@@ -378,6 +378,8 @@ function comparison(packet, ranking) {
       "Best fixed": r.fixed,
       "Benchmark spend": money(r.experiment.total_usd),
     }) +
+    (r.handoff && [r.handoff.selection,r.handoff.holdout].some(h=>h.metered_amounts)
+      ? "<p>Includes estimates from measured usage and rates. Confirm final charges with the provider.</p>" : "") +
     shortlist(ranking) +
     (points.length ? '<h3>Held-out results · cost versus final score</h3><svg viewBox="0 0 530 195" role="img" aria-label="Cost increases to the right, group scores increase upwards. Exact values below."><path d="M42 12 V160 H510" fill="none" stroke="#7794ac"/><text x="0" y="12" font-size="11">Score</text><text x="300" y="186" font-size="12">USD per accepted answer →</text>' +
     points

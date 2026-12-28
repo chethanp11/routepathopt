@@ -72,6 +72,25 @@ class Revision(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Fresh holdout"):
             self.preview()
 
+    def test_equal_cost_does_not_hide_counter_mismatch(self):
+        recording = capture(EntryApp("included"))
+        items = [a for split in ("selection", "holdout") for row in recording[split] for a in row["attempts"]]
+        from routing_optimizer.nomination import rank
+        items[0].update(input_tokens=12, output_tokens=8)
+        recording["frozen"] = digest(rank(recording["scope"], recording["selection"]))
+        bills = [dict(id=a["id"], usd=a["usd"]) for a in items]
+        bills[0].update(input_tokens=12, output_tokens=8)
+        good = reconcile_attempts(recording, bills)
+        self.assertTrue(good["matched"])
+        self.assertEqual(good["usage_pairs_matched"], 1)
+        bills[0].update(input_tokens=13)
+        result = reconcile_attempts(recording, bills)
+        self.assertFalse(result["matched"])
+        self.assertEqual(result["usage_conflicts"], [items[0]["id"]])
+        bills[0].update(input_tokens=True)
+        with self.assertRaises(ValueError):
+            reconcile_attempts(recording, bills)
+
     def test_bills(self):
         for basis in ("included","separate"):
             recording = capture(EntryApp(basis))

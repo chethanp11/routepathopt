@@ -1,5 +1,7 @@
 # Routing Optimizer workspace
 
+[Measured application walkthrough](ENTRY.md#measured-portfolio-run) · [Investment decision](https://github.com/chethanp11/routing-decider/blob/main/docs/HANDOFF.md#when-the-cheaper-plan-loses)
+
 [Use one application-supplied entry class](ENTRY.md) for new class-based assessments.
 
 [README](../README.md) · [API](REFERENCE.md) · [Routing Decider](https://github.com/chethanp11/routing-decider)

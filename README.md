@@ -10,6 +10,8 @@
 
 **Step 1 of Model Routing Toolkit.** Routing Optimizer compares permitted model assignments for an existing workflow at the required final quality. The Routing Decision Engine framework calls this Optimized Routing. Step 2, Routing Decider, checks whether the execution savings justify the investment.
 
+**Measured example** · Switching only summaries saved an estimated $0.00022365 per accepted answer on a small validation set. [Trace the four matched answers](docs/ENTRY.md#measured-portfolio-run) · [See the investment reversal](https://github.com/chethanp11/routing-decider/blob/main/docs/HANDOFF.md#when-the-cheaper-plan-loses).
+
 [Quick start](#quick-start) · [All guides](#documentation) · [Diagrams](docs/VISUALS.md) · [Python and CLI](docs/REFERENCE.md) · [Interactive walkthrough](https://chethan-space.vercel.app/projects/model-routing-toolkit) · [Contribute](CONTRIBUTING.md)
 
 **Classify once in your application.** Compare one model everywhere, a global assignment by stage and a fixed assignment for each entry class. See how much the extra variation saves at matched final quality. [Capture entry evidence and read the comparison](docs/ENTRY.md).

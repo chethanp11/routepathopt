@@ -1,5 +1,9 @@
 # One stage changes the decision
 
+[Measured application walkthrough](ENTRY.md#measured-portfolio-run) · [Investment decision](https://github.com/chethanp11/routing-decider/blob/main/docs/HANDOFF.md#when-the-cheaper-plan-loses)
+
+The older source examples below illustrate individual calculations. For the 0.8.0 installed workflow, start with measured evidence in Routing Optimizer and send the same nomination to Routing Decider.
+
 [Current workspace and handoff](WORKSPACE.md) · Use `nominate` to compare measured execution alone. The scenario and profile APIs below remain separate.
 
 [Documentation](../README.md#documentation) · [Scenario](../examples/card_portfolio.json) · [Costs and search](ALGORITHM.md)

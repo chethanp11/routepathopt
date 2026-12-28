@@ -81,10 +81,11 @@ class Audit(unittest.TestCase):
 
     def test_receipt_probe_is_bound_to_saved_plan(self):
         p = nominate(priced())
-        with patch.dict(os.environ, ROUTING_TOKEN="test-private"), patch("subprocess.run") as run:
+        with patch.dict(os.environ, ROUTING_TOKEN="test-private", PROVIDER_API_KEY="test-only"), patch("subprocess.run") as run:
             run.return_value.stdout = "other"
             self.assertFalse(saved_receipt(p["id"]))
             self.assertNotIn("ROUTING_TOKEN",run.call_args.kwargs["env"])
+            self.assertNotIn("PROVIDER_API_KEY",run.call_args.kwargs["env"])
             self.assertNotIn(p["id"],run.call_args.args[0])
             run.return_value.stdout = p["id"]
             self.assertTrue(saved_receipt(p["id"]))
