@@ -98,3 +98,24 @@ class Revision(unittest.TestCase):
         self.assertNotIn("entry", result)
         self.assertTrue(all(fixed(app.s["plans"][k]) for k in result["holdout"]))
         self.assertNotEqual(result["status"], "qualified")
+
+    def test_cannot_relabel_old_validation(self):
+        from unittest.mock import patch
+        from routing_optimizer.jobs import resolve
+        caps = discover(self.app)
+        d = dict(scope_data(caps.pop("scope")), access=caps, source_id="same")
+        impact(d, self.old)
+        row = self.app.execute("fresh0", "current")
+        row["attempts"][0]["id"] = self.snapshot["holdout"][0]["attempts"][0]["id"]
+        d["pending"] = dict(plan="current",case="fresh0",split="holdout",cap_usd=1)
+        with patch("routing_optimizer.jobs.read_receipt",return_value=row):
+            with self.assertRaisesRegex(ValueError, "Prior validation receipt"):
+                resolve(d, row)
+        self.assertFalse(d["holdout"])
+
+    def test_good_average_does_not_override_mandatory_failure(self):
+        data = capture()
+        r = next(row for row in data["holdout"] if row["plan"] == "mixed")
+        r["checks"]["reconciles"] = False
+        self.assertEqual(r["score"], 1)
+        self.assertEqual(nominate(data)["result"]["status"], "blocked")

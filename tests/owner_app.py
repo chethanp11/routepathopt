@@ -128,8 +128,8 @@ class Owner:
                 )
             )
 
-        case = int(cid[-1]) + (10 if cid.startswith("holdout") else 0)
-        a, b = 25000 + case, -5000 - case
+        case = int("".join(c for c in cid if c.isdigit())) + (1000 if cid.startswith("holdout") else 2000 if cid.startswith("fresh") else 0)
+        a, b = 25000 + case, -5000 - case * 2
         plan = classify(text, 2)
         record("planner", "model", 0, 0.002)
         t = stamp()

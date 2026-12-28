@@ -10,6 +10,8 @@ from routing_optimizer.nomination import validate, digest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
 from test_shortlist import Application
 from test_revision import RevisionApp
+from entry_app import EntryApp, capture
+from owner_app import now
 from owner_app import Owner, endpoint, run
 
 with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
@@ -139,6 +141,8 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
             case = time.perf_counter() - start
             print(width, "launch, restore, inspect ms", [round(i*1000) for i in (launch,restore,case)])
             assert case < .5
+            page.select_option("#caseId","selection4")
+            expect(page.locator("#caseTrace")).to_contain_text("missing")
             owner.revise(packet)
             request = dict(schema="routing-recheck/1", plan_id=packet["id"],
                            scope=digest(packet["evidence"]["scope"]), reason="deployment",
@@ -163,6 +167,37 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
             assert len(owner.dispatched) == 34, len(owner.dispatched)
             assert len({e["run"] for e in owner.dispatched}) == 2
             expect(page.locator("#live")).to_contain_text("Reused selection")
+            expect(page.locator("#view")).to_contain_text("Limited selection coverage")
+            click("back")
+            page.fill("#title", "no-gain")
+            tied = EntryApp()
+            del tied.s["plans"]["mixed"]
+            page.set_input_files("#file",dict(name="tied.json",mimeType="application/json",
+                                              buffer=json.dumps(capture(tied)).encode()))
+            click("import")
+            expect(page.locator("#outcome")).to_contain_text("Keep the current assignment")
+            expect(page.locator("#send")).to_be_disabled()
+            click("back")
+            page.fill("#title", "long")
+            large = EntryApp()
+            for part, cases in large.s["cases"].items():
+                for i in range(4, 80):
+                    cid, prior = part + str(i), part + str(i%2)
+                    cases[cid] = cases[prior]
+                    events = large.s["entry"]["events"]
+                    events[cid] = dict(events[prior],id="obs."+cid,at=now())
+            large.s["limits"].update(requests=480,usd=60)
+            page.set_input_files("#file", dict(name="large.json",mimeType="application/json",
+                buffer=json.dumps(capture(large)).encode()))
+            start = time.perf_counter()
+            click("import")
+            expect(page.locator("#outcome")).to_contain_text("mixed")
+            print(width,"400 executions import ms",round(1000*(time.perf_counter()-start)))
+            page.press("#inspect summary","Enter")
+            assert page.locator("#events table").last.locator("tbody tr").count()==500
+            page.select_option("#caseId","selection4")
+            expect(page.locator("#caseTrace")).to_contain_text("obs.selection4")
+            assert len(owner.dispatched)==34
             assert not errors, errors
             page.close()
             http.shutdown()

@@ -44,6 +44,8 @@ def impact(d, previous, request=None):
     require(not ({e["id"] for e in old_events.values()} &
                  {events[c]["id"] for c in cases["holdout"] if c in events}),
             "Fresh holdout observations required")
+    require(not ({old_events[c]["id"] for c in old_cases["holdout"] if c in old_events}
+                 & {e["id"] for e in events.values()}), "Fresh holdout observations required")
     rows = {(r["case"],r["plan"]):r for r in packet["evidence"]["selection"]}
     reuse, rerun, seen, carried = [], [], set(), []
     for cid, group in cases["selection"].items():
@@ -66,6 +68,10 @@ def impact(d, previous, request=None):
             reuse.append(deepcopy(row))
             carried.append(dict(id=digest([packet["id"],cid,name]), reused=True,
                                 case=cid, plan=name, split="selection", usd=cost, ms=row["ms"]))
+    d["previous_attempts"] = {
+        split: {digest(a["id"]): True for row in packet["evidence"][split] for a in row["attempts"]}
+        for split in ("selection","holdout")
+    }
     d.update(selection=reuse, events=carried, impact=dict(
         previous=packet["id"], changed=changed, reused=len(reuse), rerun=rerun,
         previous_usd=sum(e["usd"] for e in carried), fresh_cases=len(cases["holdout"]),

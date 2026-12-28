@@ -130,6 +130,13 @@ def resolve(d, row):
         for r in d[part]
         for a in r["attempts"]
     }
+    if d.get("impact"):
+        # A new case label alone cannot establish independence of the actual receipt.
+        for a in row["attempts"]:
+            old = d["previous_attempts"]
+            ref = digest(a["id"])
+            require(ref not in old["holdout"] and (split != "holdout" or ref not in old["selection"]),
+                "Prior validation receipt. Reconcile before resuming.")
     cost = check_row(d["scope"], row, split, prior)
     require(
         cost is not None and row["evaluation_usd"] is not None,
